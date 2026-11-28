@@ -55,7 +55,7 @@
   var state = {
     selectedId: "",
     graphMode: "focus",
-    graphDepth: 3,
+    graphDepth: 1,
     dependencyMode: "all",
     layoutMode: "natural",
     graphviz: null,
@@ -224,7 +224,7 @@
   function renderLegend() {
     var fragment = document.createDocumentFragment();
     [
-      ["Paper dependency →", "unclassified"]
+      ["Paper proof", "proof"]
     ].forEach(function (entry) {
       var edgeEntry = document.createElement("span");
       var line = document.createElement("i");
@@ -540,8 +540,8 @@
   function buildReviewerGraphDot(model, highlight) {
     var lines = [
       "digraph G {",
-      '  graph [rankdir="LR", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="0.34", outputorder="edgesfirst", splines="spline"];',
-      '  node [style="rounded,filled", fontname="Segoe UI", fontsize="15", margin="0.10,0.06"];',
+      '  graph [rankdir="LR", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="0.72", outputorder="edgesfirst", splines="spline"];',
+      '  node [style="rounded,filled", fontname="Segoe UI", fontsize="10", margin="0.15,0.09"];',
       '  edge [arrowhead="normal", arrowsize="0.7"];'
     ];
     model.ids.forEach(function (id) {
@@ -1390,12 +1390,21 @@
     }
     data = payload;
     project = data.project;
-    preferencePrefix += ":" + String(project.id || "project") + ":latest";
+    preferencePrefix += ":" + String(project.id || "project") + ":mp20251124";
+    var paperProofs = new Map();
+    (data.edgeWitnesses || []).forEach(function (witness) {
+      if (witness.evidence !== "curated-paper-proof") return;
+      if (!paperProofs.has(witness.target)) paperProofs.set(witness.target, []);
+      paperProofs.get(witness.target).push(witness.source);
+    });
     items = data.items.map(function (item) {
       var statementDependencies = Array.isArray(item.statementDependencies)
         ? item.statementDependencies.slice() : [];
       var proofDependencies = Array.isArray(item.proofDependencies)
         ? item.proofDependencies.slice() : [];
+      if (item.dependencyEvidence === "curated-paper-dependencies") {
+        proofDependencies = Array.from(new Set(proofDependencies.concat(paperProofs.get(item.id) || [])));
+      }
       var dependencies = Array.isArray(item.dependencies)
         ? item.dependencies.slice()
         : statementDependencies.concat(proofDependencies).filter(function (id, index, values) {
@@ -1407,7 +1416,8 @@
         dependencies: dependencies,
         dependencyEvidence: item.dependencyEvidence === "source-only" ||
           (!item.dependencyEvidence && data.generation && data.generation.mode === "source-fallback")
-          ? "source-only" : item.dependencyEvidence === "curated" ? "curated" : "compiled"
+          ? "source-only" : (item.dependencyEvidence === "curated" || item.dependencyEvidence === "curated-paper-dependencies")
+            ? "curated" : "compiled"
       });
     });
     sections = Array.isArray(data.sections) ? data.sections.slice() : [];
@@ -1462,11 +1472,10 @@
     window.dispatchEvent(new CustomEvent("reasbook-layoutchange", {
       detail: { mode: state.layoutMode }
     }));
-    // This compact paper graph starts with all numbered results visible.
     var savedMode = readPreference("graph-mode-v2");
-    state.graphMode = savedMode === "focus" ? "focus" : "full";
+    state.graphMode = savedMode === "full" ? "full" : "focus";
     var savedDepth = Number(readPreference("graph-depth"));
-    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : 3;
+    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : 1;
     state.sidebarCollapsed = readPreference("sidebar-collapsed") === "true";
     state.detailCollapsed = readPreference("detail-collapsed") === "true";
     setSidebarCollapsed(state.sidebarCollapsed);
