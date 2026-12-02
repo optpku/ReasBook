@@ -73,3 +73,44 @@ The paper directory (including the classical proof) contains 86 Lean files,
 24,191 lines and 1,178 explicit declarations: 198 theorems, 787 lemmas and
 193 definitions. All 985 theorem and lemma declarations have proof terms.
 Source placeholders: 0 `sorry`, 0 `admit`.
+
+### Comparator verification
+
+The [comparison project](../../verification/HigherDerivativeSendov_2026) checks
+ten interfaces from `Paper.lean`: Theorem A, its extremal example, uniform
+sharpness and equality classification, Theorem 1.2, Corollary 1.3, and the
+bound and equality criterion in each of Theorems B and 1.4.
+
+**Recorded status.** The corrected comparison is awaiting a full kernel replay.
+The first Linux run stopped during statement comparison. Six reference types
+had elaborated a different, definitionally equal typeclass path for the complex
+metric or the structures used by the convex hull. The Challenge now selects
+the source instances locally. All ten elaborated reference types and all ten
+Solution types were then compared directly with their source types and matched
+exactly. The preliminary macOS attempt was stopped during export to preserve
+local disk space. [First run and diagnostic](https://github.com/czdg7tg2jk-crypto/ReasBook/actions/runs/46836333803)
+
+The Challenge spells out the ten reference propositions and proves them using
+the paper. The Solution takes its types and proofs directly from the published
+Lean declarations. Both import the same project definitions. This checks the
+frozen theorem interfaces and their transitive proof dependencies. Comparing
+the Lean definitions with the mathematical manuscript is a separate task.
+
+To reproduce, use the [ReasBook Comparator SDK](https://github.com/optpku/ReasBook/tree/01343e7059a2dcb1d0c84fa27cd054a48eaa11fe/sdk/comparator)
+and an upstream [Comparator v4.32.0 checkout](https://github.com/leanprover/comparator/tree/07bc4ea40f2266dcb861820a2ec1fa3244ed307f).
+Set `REASBOOK_MAIN` and `COMPARATOR_ROOT` to their absolute checkout paths.
+Set `LANDRUN_ADAPTER` to the absolute path of the Landrun adapter described below.
+After building the paper, run from the repository's `ReasBook/` directory:
+
+```sh
+cd verification/HigherDerivativeSendov_2026
+MATHLIB_NO_CACHE_ON_UPDATE=1 lake update --keep-toolchain
+"$REASBOOK_MAIN/sdk/comparator/bin/comparator" compare "$PWD" config.json \
+  --comparator-root "$COMPARATOR_ROOT" \
+  --lean4export-bin "$COMPARATOR_ROOT/.lake/packages/lean4export/.lake/build/bin/lean4export" \
+  --landrun-bin "$LANDRUN_ADAPTER" --verify-outputs
+```
+
+The Linux run used real Landrun v0.1.17. Its adapter inserted `--` before the
+child command and preserved every sandbox argument. The exact command and
+adapter are in the [verification workflow](https://github.com/czdg7tg2jk-crypto/ReasBook/blob/1454856/.github/workflows/sendov-comparison-run.yml).
