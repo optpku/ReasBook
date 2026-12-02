@@ -1,0 +1,12 @@
+name = "sendov_comparison"
+packagesDir = "../../.lake/packages"
+
+[[require]]
+name = "ReasBook"
+path = "../.."
+
+[[lean_lib]]
+name = "SendovChallenge"
+
+[[lean_lib]]
+name = "SendovSolution"
