@@ -29,7 +29,7 @@
 
 | 分支 | Lean/mathlib | 注册状态 | 书籍/论文 |
 | --- | --- | --- | ---: |
-| `v4.32.0` | `v4.32.0` | 活跃 | 1 / 3 |
+| `v4.32.0` | `v4.32.0` | 活跃 | 1 / 4 |
 | `v4.32.2` | `v4.32.2` | 活跃 | 0 / 2 |
 | `v4.30.0` | `v4.30.0` | 活跃 | 9 / 2 |
 | `v4.26.0` | `v4.26.0` | 活跃 | 4 / 2 |
@@ -167,6 +167,7 @@ GitHub Pages 继续发布静态站点，公众评论需要运行 reviewer 后端
 
 | 形式化项目 | 源代码 | 贡献者 | 资源 |
 | --- | :---: | --- | --- |
+| **[Higher-derivative conjectures of Sendov](ReasBook/Papers/HigherDerivativeSendov_2026/)**<br><sub>Mukhiddin Ismoilov、Zhiqiang Li、Karim Rakhimov 与 Chengliang Tan (2026)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/) | Chengliang Tan (Quokka) | — |
 | **[Smooth Minimization of Non-Smooth Functions](ReasBook/Papers/SmoothMinimization_Nesterov_2004/)**<br><sub>Yurii Nesterov (2005)</sub> | [`v4.26.0`](https://github.com/optpku/ReasBook/tree/v4.26.0/ReasBook/Papers/SmoothMinimization_Nesterov_2004/)<br>[`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Papers/SmoothMinimization_Nesterov_2004/) | Wanli Ma, Zichen Wang, Zaiwen Wen | [文档](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/SmoothMinimization_Nesterov_2004/Paper.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/papers/smoothminimization_nesterov_2004/) &#124; [定理依赖图](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/papers/smoothminimization_nesterov_2004/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/smoothminimization_nesterov_2004/) |
 | **[On Some Local Rings](ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/)**<br><sub>Mohamad Maassarani (2025)</sub> | [`v4.26.0`](https://github.com/optpku/ReasBook/tree/v4.26.0/ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/)<br>[`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/) | Liang Xiao, Haochen Ju, Zichen Wang, Zaiwen Wen | [文档](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/OnSomeLocalRings_Maassaran_2025/Paper.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/papers/onsomelocalrings_maassaran_2025/) &#124; [定理依赖图](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/papers/onsomelocalrings_maassaran_2025/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/onsomelocalrings_maassaran_2025/) |
 

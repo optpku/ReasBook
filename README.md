@@ -38,7 +38,7 @@ as a separate entry point. For self-hosting, see
 
 | Branch | Lean/mathlib | Registry status | Books/Papers |
 | --- | --- | --- | ---: |
-| `v4.32.0` | `v4.32.0` | Active | 1 / 3 |
+| `v4.32.0` | `v4.32.0` | Active | 1 / 4 |
 | `v4.32.2` | `v4.32.2` | Active | 0 / 2 |
 | `v4.30.0` | `v4.30.0` | Active | 9 / 2 |
 | `v4.26.0` | `v4.26.0` | Active | 4 / 2 |
@@ -197,6 +197,7 @@ questions.
 
 | Formalization | Source | Contributors | Resources |
 | --- | :---: | --- | --- |
+| **[Higher-derivative conjectures of Sendov](ReasBook/Papers/HigherDerivativeSendov_2026/)**<br><sub>Mukhiddin Ismoilov, Zhiqiang Li, Karim Rakhimov, and Chengliang Tan (2026)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/) | Chengliang Tan (Quokka) | — |
 | **[Smooth Minimization of Non-Smooth Functions](ReasBook/Papers/SmoothMinimization_Nesterov_2004/)**<br><sub>Yurii Nesterov (2005)</sub> | [`v4.26.0`](https://github.com/optpku/ReasBook/tree/v4.26.0/ReasBook/Papers/SmoothMinimization_Nesterov_2004/)<br>[`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Papers/SmoothMinimization_Nesterov_2004/) | Wanli Ma, Zichen Wang, Zaiwen Wen | [Docs](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/SmoothMinimization_Nesterov_2004/Paper.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/papers/smoothminimization_nesterov_2004/) &#124; [Theorem map](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/papers/smoothminimization_nesterov_2004/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/smoothminimization_nesterov_2004/) |
 | **[On Some Local Rings](ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/)**<br><sub>Mohamad Maassarani (2025)</sub> | [`v4.26.0`](https://github.com/optpku/ReasBook/tree/v4.26.0/ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/)<br>[`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Papers/OnSomeLocalRings_Maassaran_2025/) | Liang Xiao, Haochen Ju, Zichen Wang, Zaiwen Wen | [Docs](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/OnSomeLocalRings_Maassaran_2025/Paper.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/papers/onsomelocalrings_maassaran_2025/) &#124; [Theorem map](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/papers/onsomelocalrings_maassaran_2025/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/onsomelocalrings_maassaran_2025/) |
 
