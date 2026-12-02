@@ -1544,7 +1544,7 @@
   };
 
   var dataFile = "./data.json";
-  var paperFile = document.body.dataset.paperFile;
+  var paperFile = document.body && document.body.dataset ? document.body.dataset.paperFile : "";
   if (paperFile) {
     var requested = new URLSearchParams(location.search).get("view");
     var paper = requested === "paper" || (requested !== "lean" && document.body.dataset.defaultView === "paper");
