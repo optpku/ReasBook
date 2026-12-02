@@ -43,7 +43,7 @@ def link_book_verso(site: Path) -> int:
                 by_name[html.unescape(match.group("name"))].append(match)
             changed = False
             for item in items:
-                found = by_name.get(item.get("declaration", ""))
+                found = by_name.get(item.get("declaration", "")) or []
                 if len(found) != 1:
                     continue
                 anchor = "lean-" + str(item["id"])
