@@ -1117,3 +1117,20 @@ path.graph-edge.active {
 .graph-selection-label { flex: 1 0 auto; min-width: max-content; white-space: nowrap; text-align: left; font-weight: 650; }
 .graph-scope-heading > .segmented { flex-shrink: 0; }
 .toolbar-actions > .graph-depth-control, .toolbar-actions > .zoom-controls { flex-shrink: 0; }
+
+.graph-toolbar { flex-wrap: wrap; gap: 5px 8px; }
+.graph-options { display: flex; flex-wrap: wrap; margin-left: auto; }
+.graph-options .segmented { display: inline-flex; gap: 2px; }
+.graph-options button { min-height: 28px; padding: 0 8px; font-size: 11px; }
+.graph-options button[data-dependency-mode="statement"]::before,
+.graph-options button[data-dependency-mode="proof"]::before {
+  content: ""; display: inline-block; width: 10px; height: 3px;
+  margin-right: 4px; vertical-align: middle;
+}
+.graph-options button[data-dependency-mode="statement"]::before { background: #7654a6; }
+.graph-options button[data-dependency-mode="proof"]::before { background: #28768a; }
+@media (max-width: 560px) {
+  .graph-options { margin-left: 0; width: 100%; }
+  .graph-options .segmented { width: 100%; }
+  .graph-options button { flex: 1; }
+}

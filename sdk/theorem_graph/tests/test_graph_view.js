@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../src/theorem_graph_sdk/resources/assets/app.js"), "utf8");
 const elements = new Map();
 const context = {
-  document: { getElementById: (id) => {
+  document: { body: { dataset: {} }, getElementById: (id) => {
     if (!elements.has(id)) elements.set(id, {
       value: "all", attributes: {},
       setAttribute(name, value) { this.attributes[name] = value; },
@@ -18,7 +18,7 @@ const context = {
   window: {},
   fetch: () => new Promise(() => {}),
 };
-vm.runInNewContext(source.replace('  fetch("./data.json"', `
+vm.runInNewContext(source.replace('  fetch(dataFile', `
   window.testGraph = {
     set: function (input, selected, mode, depth, dependencyMode) {
       items = input;

@@ -600,7 +600,10 @@ def deduplicate_theorem_map_runtime(site: Path, base_path: str) -> dict[str, int
     runtime, including its complete third-party notices, stays byte-identical.
     """
     digest = '2e4fe91072268d06387a7b91d7ba11db9a235280df764d49399519faa5f5368d'
+    from theorem_graph_sdk.generator import RESOURCE_ROOT
+
     applications = {
+        hashlib.sha256((RESOURCE_ROOT / "assets/app.js").read_bytes()).hexdigest(),
         '04856d2078a6d85256a11ec194db838c26f31ca23666f3cd24b812e5cf19a0f3',  # Current SDK app; relocated Viz covered by browser canary.
         '39b8a52288092cc0e9b40c3d4445dab7d71a8dc28bee033ab53a0a286ec5ad41',
         'ba7d9b5219e591e5018467b079de9538aade4c39d49bb800c10adede25ae9c28',
