@@ -76,25 +76,28 @@ Source placeholders: 0 `sorry`, 0 `admit`.
 
 ### Comparator verification
 
+**Accepted on 2 December 2026.** ReasBook's Comparator SDK returned
+`accepted: true` and exit code `0`. The Lean 4.32.0 default kernel replayed
+the exported proofs and reported `Lean default kernel accepts the solution`.
+The only permitted axioms were `propext`, `Classical.choice` and `Quot.sound`.
+The run used real Landrun on Linux with the external Nanoda kernel disabled.
+[Verification log and structured verdict](https://github.com/czdg7tg2jk-crypto/ReasBook/actions/runs/46841110530/job/143321663481)
+
 The [comparison project](../../verification/HigherDerivativeSendov_2026) checks
-ten interfaces from `Paper.lean`: Theorem A, its extremal example, uniform
+ten declarations from `Paper.lean`: Theorem A, its extremal example, uniform
 sharpness and equality classification, Theorem 1.2, Corollary 1.3, and the
-bound and equality criterion in each of Theorems B and 1.4.
+bound and equality criterion in each of Theorems B and 1.4. The Challenge
+spells out the reference propositions. The Solution takes its types and proofs
+directly from the paper. Both import the same definitions and use the project’s
+proofs. The verdict covers these ten interfaces and their transitive proof
+dependencies. Their correspondence with the mathematical manuscript is a
+separate question.
 
-**Recorded status.** The corrected comparison is awaiting a full kernel replay.
-The first Linux run stopped during statement comparison. Six reference types
-had elaborated a different, definitionally equal typeclass path for the complex
-metric or the structures used by the convex hull. The Challenge now selects
-the source instances locally. All ten elaborated reference types and all ten
-Solution types were then compared directly with their source types and matched
-exactly. The preliminary macOS attempt was stopped during export to preserve
-local disk space. [First run and diagnostic](https://github.com/czdg7tg2jk-crypto/ReasBook/actions/runs/46836333803)
-
-The Challenge spells out the ten reference propositions and proves them using
-the paper. The Solution takes its types and proofs directly from the published
-Lean declarations. Both import the same project definitions. This checks the
-frozen theorem interfaces and their transitive proof dependencies. Comparing
-the Lean definitions with the mathematical manuscript is a separate task.
+The first comparison identified definitionally equal but syntactically
+different typeclass paths for the complex metric and related structures.
+Selecting the source instances locally in the Challenge gave an exact match
+for every exported type. The paper’s declarations and proofs were unchanged.
+[First run](https://github.com/czdg7tg2jk-crypto/ReasBook/actions/runs/46836333803)
 
 To reproduce, use the [ReasBook Comparator SDK](https://github.com/optpku/ReasBook/tree/01343e7059a2dcb1d0c84fa27cd054a48eaa11fe/sdk/comparator)
 and an upstream [Comparator v4.32.0 checkout](https://github.com/leanprover/comparator/tree/07bc4ea40f2266dcb861820a2ec1fa3244ed307f).
@@ -113,4 +116,4 @@ MATHLIB_NO_CACHE_ON_UPDATE=1 lake update --keep-toolchain
 
 The Linux run used real Landrun v0.1.17. Its adapter inserted `--` before the
 child command and preserved every sandbox argument. The exact command and
-adapter are in the [verification workflow](https://github.com/czdg7tg2jk-crypto/ReasBook/blob/1454856/.github/workflows/sendov-comparison-run.yml).
+adapter are in the [verification workflow](https://github.com/czdg7tg2jk-crypto/ReasBook/blob/201522dfbc690f5b54a4c2198ca698d7ee694f93/.github/workflows/sendov-comparison-run.yml).
