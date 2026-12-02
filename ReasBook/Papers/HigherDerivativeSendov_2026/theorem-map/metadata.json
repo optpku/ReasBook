@@ -1,0 +1,22 @@
+{
+  "edges": 32,
+  "generation": {
+    "compiledItemCount": 29,
+    "dependencyModel": "statement-and-proof-v1",
+    "mode": "lean-environment",
+    "rawDeclarationCount": 2355,
+    "rootModule": "HigherDerivativeSendov_2026.Paper",
+    "sourceOnlyItemCount": 0
+  },
+  "nodes": 29,
+  "project": {
+    "branch": "v4.32.0",
+    "commit": "ce44123d4b2e43bdbd327e02ae3165a56e52319a",
+    "id": "HigherDerivativeSendov_2026",
+    "kind": "papers",
+    "repository": "https://github.com/optpku/ReasBook",
+    "sourceRoot": "ReasBook/Papers/HigherDerivativeSendov_2026/",
+    "title": "Higher-derivative conjectures of Sendov"
+  },
+  "schemaVersion": 1
+}
