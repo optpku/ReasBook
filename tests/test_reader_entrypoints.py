@@ -99,7 +99,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
                         r"(?:docs/[A-Za-z0-9_]+/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.html"
                         r"|(?:books|papers)/[^/]+/(?:sections/[^/]+/|chapters/chap[0-9]+/)?"
                         r"|[a-z0-9_]+/(?:paper|section[0-9]+(?:_part[0-9]+)?)/"
-                        r"|theorem-maps/(?:books|papers)/[^/]+/(?:v[0-9]+/)?(?:\?view=(?:paper|lean))?)$",
+                        r"|theorem-maps/(?:books|papers)/[^/]+/(?:v[0-9]+/)?(?:\?view=(?:paper|lean)(?:#[A-Za-z0-9_.-]+)?)?)$",
                     )
             self.assertNotIn("https://reasbook.reaslab.io/artifacts/", text)
             self.assertNotIn("https://reasbook.reaslab.io/ReasBook", text)
