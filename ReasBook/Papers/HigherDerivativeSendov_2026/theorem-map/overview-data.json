@@ -1,0 +1,613 @@
+{
+  "generation": {
+    "compiledItemCount": 29,
+    "dependencyModel": "statement-and-proof-v1",
+    "mode": "lean-environment",
+    "rawDeclarationCount": 2355,
+    "rootModule": "HigherDerivativeSendov_2026.Paper",
+    "sourceOnlyItemCount": 0
+  },
+  "items": [
+    {
+      "declaration": "Polynomial.rootExcess_le",
+      "dependencies": [
+        "Polynomial.existsRootNearIterateDerivative"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sendov.lean",
+      "id": "Polynomial.rootExcess_le",
+      "label": "Theorem A",
+      "line": 96,
+      "proofDependencies": [
+        "Polynomial.existsRootNearIterateDerivative"
+      ],
+      "section": "Sendov",
+      "statement": "**Theorem A.**\nFor a complex polynomial of degree at least two whose zeros lie in the closed unit\ndisk, the directed distance from its distinct zeros to those of its `s`-fold ordinary\nderivative is at most `2 * s / (s + 1)`, for `1 ≤ s < p.natDegree`.",
+      "statementDependencies": [],
+      "title": "**Theorem A.** For a complex polynomial of degree at least two whose zeros lie in the closed unit disk, the directed...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Polynomial.existsRootNearIterateDerivative",
+      "dependencies": [
+        "Polynomial.existsRootNearDerivativeCombination",
+        "Sendov.Classical.sendov"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sendov.lean",
+      "id": "Polynomial.existsRootNearIterateDerivative",
+      "label": "Pointwise reduction (§2.1)",
+      "line": 50,
+      "proofDependencies": [
+        "Polynomial.existsRootNearDerivativeCombination",
+        "Sendov.Classical.sendov"
+      ],
+      "section": "Sendov",
+      "statement": "**§2.1. Reduction of Theorem A.**\nEvery prescribed root of a complex polynomial of degree at least two whose zeros lie\nin the closed unit disk has a root of its `s`-fold ordinary derivative within distance\n`2 * s / (s + 1)`, for `1 ≤ s < p.natDegree`.",
+      "statementDependencies": [],
+      "title": "**§2.1. Reduction of Theorem A.** Every prescribed root of a complex polynomial of degree at least two whose zeros li...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Sendov.Classical.sendov",
+      "dependencies": [
+        "Sendov.Classical.phelps_rodriguez"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "Sendov/Classical/Conjecture.lean",
+      "id": "Sendov.Classical.sendov",
+      "label": "Classical Sendov (s = 1)",
+      "line": 163,
+      "proofDependencies": [
+        "Sendov.Classical.phelps_rodriguez"
+      ],
+      "section": "Classical Sendov",
+      "statement": "**Sendov.Classical's conjecture.**  Every zero of a degree `n ≥ 2` polynomial with all zeroes in the\nclosed unit disk has a critical point within distance `1`.",
+      "statementDependencies": [],
+      "title": "**Sendov.Classical's conjecture.** Every zero of a degree n ≥ 2 polynomial with all zeroes in the closed unit disk ha...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Sendov.Classical.phelps_rodriguez",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "Sendov/Classical/Conjecture.lean",
+      "id": "Sendov.Classical.phelps_rodriguez",
+      "label": "Phelps–Rodriguez",
+      "line": 88,
+      "proofDependencies": [],
+      "section": "Classical Sendov",
+      "statement": "**The Phelps–Rodriguez conjecture.**  Every zero `a` of a degree `n ≥ 2` polynomial with all\nzeroes in the closed unit disk has a critical point strictly within distance `1`, unless `a` is\non the unit circle and `p` is a scalar multiple of `zⁿ - aⁿ`.",
+      "statementDependencies": [],
+      "title": "**The Phelps–Rodriguez conjecture.** Every zero a of a degree n ≥ 2 polynomial with all zeroes in the closed unit dis...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Polynomial.sharpnessPolynomial_excess",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sharpness.lean",
+      "id": "Polynomial.sharpnessPolynomial_excess",
+      "label": "Sharpness example",
+      "line": 135,
+      "proofDependencies": [],
+      "section": "Sharpness",
+      "statement": "The directed distance from the roots of `(X - 1) * (X + 1) ^ s` to the roots\nof its `s`-fold ordinary derivative is `2 * s / (s + 1)` for positive `s`.",
+      "statementDependencies": [],
+      "title": "The directed distance from the roots of (X - 1) * (X + 1) ^ s to the roots of its s-fold ordinary derivative is 2 * s...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Polynomial.sharpnessConstant_le",
+      "dependencies": [
+        "Polynomial.sharpnessPolynomial_excess"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sharpness.lean",
+      "id": "Polynomial.sharpnessConstant_le",
+      "label": "Optimal uniform constant",
+      "line": 175,
+      "proofDependencies": [
+        "Polynomial.sharpnessPolynomial_excess"
+      ],
+      "section": "Sharpness",
+      "statement": "Any bound on directed distance from polynomial roots in the closed unit disk\nto roots of the `s`-fold ordinary derivative, uniform over all degrees greater than the positive\norder `s`, is at least `2 * s / (s + 1)`.",
+      "statementDependencies": [],
+      "title": "Any bound on directed distance from polynomial roots in the closed unit disk to roots of the s-fold ordinary derivati...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Polynomial.rootExcess_eq_iff",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Sharpness.0.Polynomial.iterateDerivativeRootSetMean"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sharpness.lean",
+      "id": "Polynomial.rootExcess_eq_iff",
+      "label": "Equality in degree s + 1",
+      "line": 341,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Sharpness.0.Polynomial.iterateDerivativeRootSetMean"
+      ],
+      "section": "Sharpness",
+      "statement": "For a complex polynomial of degree `s + 1` with positive `s` and all roots in the\nclosed unit disk, the directed distance to the roots of its `s`-fold ordinary derivative\nequals `2 * s / (s + 1)` exactly for nonzero scalar multiples of\n`(X - C a) * (X + C a) ^ s` with `‖a‖ = 1`.",
+      "statementDependencies": [],
+      "title": "For a complex polynomial of degree s + 1 with positive s and all roots in the closed unit disk, the directed distance...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Sharpness.0.Polynomial.iterateDerivativeRootSetMean",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Sharpness.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Sharpness.0.Polynomial.iterateDerivativeRootSetMean",
+      "label": "Root mean in degree s + 1",
+      "line": 188,
+      "proofDependencies": [],
+      "section": "Sharpness",
+      "statement": "The final nonconstant derivative vanishes at the multiplicity-weighted root mean.",
+      "statementDependencies": [],
+      "title": "The final nonconstant derivative vanishes at the multiplicity-weighted root mean",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "Polynomial.existsRootNearDerivativeCombination",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.normalizedWeightedDerivative",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexampleBounds",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexample_impossible"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "Polynomial.existsRootNearDerivativeCombination",
+      "label": "Theorem 1.2",
+      "line": 5915,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.normalizedWeightedDerivative",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexample_impossible",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexampleBounds"
+      ],
+      "section": "WeightedDerivative",
+      "statement": "**Theorem 1.2 (§3.3).**\nIf `s ≥ 2` and `g` has positive degree `r` with all its zeros in\nthe closed unit disk, then for every `a` in that disk the weighted derivative\n`(X - C a) * derivative g + C (s : ℂ) * g` has a zero `ζ` satisfying\n`‖a - ζ‖ ≤ 2 * (s : ℝ) / ((s : ℝ) + 1)`.",
+      "statementDependencies": [],
+      "title": "**Theorem 1.2 (§3.3).** If s ≥ 2 and g has positive degree r with all its zeros in the closed unit disk, then for eve...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "rootConvexHullExcess_le",
+      "dependencies": [
+        "Polynomial.rootExcess_le"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "Sendov/ConvexHull.lean",
+      "id": "rootConvexHullExcess_le",
+      "label": "Corollary 1.3",
+      "line": 19,
+      "proofDependencies": [
+        "Polynomial.rootExcess_le"
+      ],
+      "section": "ConvexHull",
+      "statement": "Corollary 1.3. Under the hypotheses of Theorem A, the directed distance from\nthe distinct zeros of `p` to the real convex hull of the distinct zeros of its\n`s`-fold ordinary derivative is at most `2 * s / (s + 1)` for `1 ≤ s < p.natDegree`.",
+      "statementDependencies": [],
+      "title": "Corollary 1.3. Under the hypotheses of Theorem A, the directed distance from the distinct zeros of p to the real conv...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.normalizedWeightedDerivative",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.normalizedWeightedDerivative",
+      "label": "Weighted derivative normalization",
+      "line": 134,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "A unit rotation and a nonzero scalar normalize a polynomial to be monic and its\ndistinguished point to be nonnegative real, preserving the weighted root problem.",
+      "statementDependencies": [],
+      "title": "A unit rotation and a nonzero scalar normalize a polynomial to be monic and its distinguished point to be nonnegative...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexampleBounds",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexampleBounds",
+      "label": "Counterexample bounds",
+      "line": 387,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "A counterexample forces the distinguished real point into the strict interior and\nprevents it from being a root of the original polynomial.",
+      "statementDependencies": [],
+      "title": "A counterexample forces the distinguished real point into the strict interior and prevents it from being a root of th...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_originMoment_bound",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_originMoment_bound",
+      "label": "Origin moment estimate",
+      "line": 782,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "The weighted origin moment is bounded by the reciprocal-root bound to the degree,\ndivided by degree plus weight.",
+      "statementDependencies": [],
+      "title": "The weighted origin moment is bounded by the reciprocal-root bound to the degree, divided by degree plus weight",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_polarNorm_lower",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_polarNorm_lower",
+      "label": "Polar integral estimate",
+      "line": 632,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "The polar root product has a weighted integral norm at least the reciprocal weight.",
+      "statementDependencies": [],
+      "title": "The polar root product has a weighted integral norm at least the reciprocal weight",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.betaAffineMoment_le",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.betaAffineMoment_le",
+      "label": "Lemma 3.6 (integer exponent, B < A)",
+      "line": 1551,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "Lemma 3.6, specialized to integer exponents `p ≥ 3` and `0 ≤ B < A`.\nThe manuscript allows real exponents and includes `B = A`.",
+      "statementDependencies": [],
+      "title": "Lemma 3.6, specialized to integer exponents p ≥ 3 and 0 ≤ B < A. The manuscript allows real exponents and includes B = A",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.positive_of_bernsteinExpansion",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.positive_of_bernsteinExpansion",
+      "label": "Lemma A.1 (positivity implication)",
+      "line": 4244,
+      "proofDependencies": [],
+      "section": "WeightedDerivative",
+      "statement": "Positivity implication of Lemma A.1. Given a Bernstein expansion on `[L, U]` and\npositive coefficients, the function is positive on that interval. The certificates below\nsupply the expansions for the individual polynomials.",
+      "statementDependencies": [],
+      "title": "Positivity implication of Lemma A.1. Given a Bernstein expansion on [L, U] and positive coefficients, the function is...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedMajorants_lt_one",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.positive_of_bernsteinExpansion"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedMajorants_lt_one",
+      "label": "Majorant estimate",
+      "line": 5699,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.positive_of_bernsteinExpansion"
+      ],
+      "section": "WeightedDerivative",
+      "statement": "The scalar endpoint and remainder majorants have sum below one in the large-degree range.",
+      "statementDependencies": [],
+      "title": "The scalar endpoint and remainder majorants have sum below one in the large-degree range",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedProductMoments_incompatible",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.betaAffineMoment_le",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedMajorants_lt_one"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedProductMoments_incompatible",
+      "label": "Incompatible moment bounds",
+      "line": 5781,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.betaAffineMoment_le",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedMajorants_lt_one"
+      ],
+      "section": "WeightedDerivative",
+      "statement": "Reciprocal factors confined by the disk constraints cannot simultaneously satisfy\nthe weighted origin upper bound and the weighted polar lower bound.",
+      "statementDependencies": [],
+      "title": "Reciprocal factors confined by the disk constraints cannot simultaneously satisfy the weighted origin upper bound and...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexample_impossible",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_originMoment_bound",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_polarNorm_lower",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedProductMoments_incompatible"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/WeightedDerivative.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedCounterexample_impossible",
+      "label": "Exclusion of a counterexample",
+      "line": 5832,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_originMoment_bound",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedDerivative_polarNorm_lower",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.WeightedDerivative.0.Polynomial.weightedProductMoments_incompatible"
+      ],
+      "section": "WeightedDerivative",
+      "statement": "For a monic polynomial, a counterexample in the strict real interior contradicts\nthe weighted origin and polar moment estimates.",
+      "statementDependencies": [],
+      "title": "For a monic polynomial, a counterexample in the strict real interior contradicts the weighted origin and polar moment...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "Polynomial.rootExcess_le_two_div_sqrt_three",
+      "dependencies": [
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Quartic.lean",
+      "id": "Polynomial.rootExcess_le_two_div_sqrt_three",
+      "label": "Theorem B (bound)",
+      "line": 178,
+      "proofDependencies": [
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "section": "Quartic",
+      "statement": "**Theorem B (§2.2), bound.**\nFor a complex quartic with all zeros in the closed unit disk, the directed distance\nfrom its distinct zeros to those of its second ordinary derivative is at most\n`2 / Real.sqrt 3`.",
+      "statementDependencies": [],
+      "title": "**Theorem B (§2.2), bound.** For a complex quartic with all zeros in the closed unit disk, the directed distance from...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Polynomial.rootExcess_eq_two_div_sqrt_three_iff",
+      "dependencies": [
+        "Polynomial.rootExcess_le_two_div_sqrt_three",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Quartic.0.Polynomial.sharpQuarticUnitForm"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Quartic.lean",
+      "id": "Polynomial.rootExcess_eq_two_div_sqrt_three_iff",
+      "label": "Theorem B (equality)",
+      "line": 588,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Quartic.0.Polynomial.sharpQuarticUnitForm",
+        "Polynomial.rootExcess_le_two_div_sqrt_three"
+      ],
+      "section": "Quartic",
+      "statement": "**Theorem B (§2.2), equality.**\nA complex quartic with all zeros in the closed unit disk attains directed distance\n`2 / Real.sqrt 3` to the zeros of its second ordinary derivative exactly when it is a\nnonzero scalar multiple of a rotation of `(X - 1) ^ 2 * (X ^ 2 + C (2 / 3) * X + 1)`.",
+      "statementDependencies": [],
+      "title": "**Theorem B (§2.2), equality.** A complex quartic with all zeros in the closed unit disk attains directed distance 2...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Quartic.0.Polynomial.sharpQuarticUnitForm",
+      "dependencies": [
+        "Complex.enclosingRadius_eq_sqrt_three_div_two_iff",
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/Polynomial/Quartic.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.Polynomial.Quartic.0.Polynomial.sharpQuarticUnitForm",
+      "label": "Extremal quartic factorization",
+      "line": 428,
+      "proofDependencies": [
+        "Complex.enclosingRadius_eq_sqrt_three_div_two_iff",
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "section": "Quartic",
+      "statement": "A quartic with a root at the sharp distance from every second-derivative\nroot belongs to the unit-parameter extremal family.",
+      "statementDependencies": [],
+      "title": "A quartic with a root at the sharp distance from every second-derivative root belongs to the unit-parameter extremal...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "Complex.enclosingRadius_ge_sqrt_three_div_two",
+      "dependencies": [
+        "Metric.enclosingRadius_exists_center",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "Complex.enclosingRadius_ge_sqrt_three_div_two",
+      "label": "Theorem 1.4 (bound)",
+      "line": 1833,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "section": "FourPointRadius",
+      "statement": "**Theorem 1.4 (§4.5), bound.**\nThe norm bound on `λ` and the two symmetric-sum identities force the enclosing\nradius of `{0, w2, w3, w4}` to be at least `Real.sqrt 3 / 2`.\nThe points may repeat.",
+      "statementDependencies": [],
+      "title": "**Theorem 1.4 (§4.5), bound.** The norm bound on λ and the two symmetric-sum identities force the enclosing radius of...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Complex.enclosingRadius_eq_sqrt_three_div_two_iff",
+      "dependencies": [
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.sharpDiskProductsAtOne",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "Complex.enclosingRadius_eq_sqrt_three_div_two_iff",
+      "label": "Theorem 1.4 (equality)",
+      "line": 1872,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.sharpDiskProductsAtOne",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity",
+        "Complex.enclosingRadius_ge_sqrt_three_div_two",
+        "Metric.enclosingRadius_exists_center"
+      ],
+      "section": "FourPointRadius",
+      "statement": "**Theorem 1.4 (§4.5), equality.**\nUnder the norm bound and symmetric-sum identities, the enclosing radius equals\n`Real.sqrt 3 / 2` exactly when `λ = 1` and the triple product is\n`(88 + 4 * (Real.sqrt 2 : ℂ) * Complex.I) / 27` or\n`(88 - 4 * (Real.sqrt 2 : ℂ) * Complex.I) / 27`. The points may repeat.",
+      "statementDependencies": [],
+      "title": "**Theorem 1.4 (§4.5), equality.** Under the norm bound and symmetric-sum identities, the enclosing radius equals Real...",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "Metric.enclosingRadius_exists_center",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/EnclosingRadius.lean",
+      "id": "Metric.enclosingRadius_exists_center",
+      "label": "Attaining disk center",
+      "line": 57,
+      "proofDependencies": [],
+      "section": "EnclosingRadius",
+      "statement": "A nonempty finite set has a center attaining its enclosing radius.",
+      "statementDependencies": [],
+      "title": "A nonempty finite set has a center attaining its enclosing radius",
+      "type": "Theorem"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds",
+      "label": "Centered ellipse bounds",
+      "line": 1242,
+      "proofDependencies": [],
+      "section": "FourPointRadius",
+      "statement": "A centered triple with negative real second moment satisfies the two\nellipse bounds for every containing disk, including a degenerate ellipse.",
+      "statementDependencies": [],
+      "title": "A centered triple with negative real second moment satisfies the two ellipse bounds for every containing disk, includ...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.normalizedAlgebraicConditions",
+      "dependencies": [],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.normalizedAlgebraicConditions",
+      "label": "Normalized algebraic conditions",
+      "line": 967,
+      "proofDependencies": [],
+      "section": "FourPointRadius",
+      "statement": "The centered, rotated mean satisfies all strict algebraic ellipse\nconditions, and its discriminant vanishes exactly for `lam = 1`.",
+      "statementDependencies": [],
+      "title": "The centered, rotated mean satisfies all strict algebraic ellipse conditions, and its discriminant vanishes exactly f...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.normalizedAlgebraicConditions"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.smallDiskRigidity",
+      "label": "Small-disk rigidity",
+      "line": 1519,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds",
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.normalizedAlgebraicConditions"
+      ],
+      "section": "FourPointRadius",
+      "statement": "A containing disk of squared radius at most `3 / 4` must have exactly\nthat squared radius, and the original parameter must equal one.",
+      "statementDependencies": [],
+      "title": "A containing disk of squared radius at most 3 / 4 must have exactly that squared radius, and the original parameter m...",
+      "type": "Lemma"
+    },
+    {
+      "declaration": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.sharpDiskProductsAtOne",
+      "dependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds"
+      ],
+      "dependencyEvidence": "compiled",
+      "file": "ReasLib/Analysis/Complex/FourPointRadius.lean",
+      "id": "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.sharpDiskProductsAtOne",
+      "label": "Extremal triple products",
+      "line": 1709,
+      "proofDependencies": [
+        "_private.HigherDerivativeSendov_2026.ReasLib.Analysis.Complex.FourPointRadius.0.Complex.centeredTripleDiskBounds"
+      ],
+      "section": "FourPointRadius",
+      "statement": "At `lam = 1`, a sharp containing disk forces one of the two explicitly\nsigned third symmetric sums.",
+      "statementDependencies": [],
+      "title": "At lam = 1, a sharp containing disk forces one of the two explicitly signed third symmetric sums",
+      "type": "Lemma"
+    }
+  ],
+  "project": {
+    "branch": "v4.32.0",
+    "commit": "ce44123d4b2e43bdbd327e02ae3165a56e52319a",
+    "id": "HigherDerivativeSendov_2026",
+    "kind": "papers",
+    "repository": "https://github.com/optpku/ReasBook",
+    "sourceRoot": "ReasBook/Papers/HigherDerivativeSendov_2026/",
+    "title": "Higher-derivative conjectures of Sendov"
+  },
+  "schemaVersion": 2,
+  "sections": [
+    {
+      "color": "#315fb5",
+      "id": "Classical Sendov",
+      "label": "Classical Sendov",
+      "short": "Classical Sendov",
+      "wash": "#e9effa"
+    },
+    {
+      "color": "#23745d",
+      "id": "ConvexHull",
+      "label": "ConvexHull",
+      "short": "ConvexHull",
+      "wash": "#e4f2ed"
+    },
+    {
+      "color": "#a14d3d",
+      "id": "EnclosingRadius",
+      "label": "EnclosingRadius",
+      "short": "EnclosingRadius",
+      "wash": "#f8eae6"
+    },
+    {
+      "color": "#9a6a12",
+      "id": "FourPointRadius",
+      "label": "FourPointRadius",
+      "short": "FourPointRadius",
+      "wash": "#fbf1d8"
+    },
+    {
+      "color": "#7654a6",
+      "id": "Quartic",
+      "label": "Quartic",
+      "short": "Quartic",
+      "wash": "#eee8f8"
+    },
+    {
+      "color": "#28768a",
+      "id": "Sendov",
+      "label": "Sendov",
+      "short": "Sendov",
+      "wash": "#e2f1f4"
+    },
+    {
+      "color": "#315fb5",
+      "id": "Sharpness",
+      "label": "Sharpness",
+      "short": "Sharpness",
+      "wash": "#e9effa"
+    },
+    {
+      "color": "#23745d",
+      "id": "WeightedDerivative",
+      "label": "WeightedDerivative",
+      "short": "WeightedDerivative",
+      "wash": "#e4f2ed"
+    }
+  ]
+}

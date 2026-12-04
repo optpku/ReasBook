@@ -7,8 +7,9 @@
   <meta name="description" content="Interactive theorem dependency map for a ReasBook formalization.">
   <title>ReasBook Theorem Map</title>
   <link rel="stylesheet" href="./styles.css">
+
 </head>
-<body>
+<body data-paper-file="overview-data.json" data-default-view="paper">
   <div class="app-shell" id="appShell">
     <aside class="sidebar" id="sidebar">
       <header class="brand">
@@ -22,7 +23,7 @@
       </header>
 
       <div class="index-controls">
-        <a href="./declarations.html">All Lean declarations</a>
+<nav class="view-switch" aria-label="Node labels"><a id="paperViewLink" href="?view=paper">Paper numbers</a><a id="leanViewLink" href="?view=lean">Lean declarations</a></nav>
         <label class="search-field">
           <span class="visually-hidden">Search literature items</span>
           <input id="searchInput" type="search"
@@ -93,6 +94,7 @@
         <section class="graph-panel" aria-label="Theorem dependency graph">
           <div class="graph-toolbar">
             <div class="graph-stats" id="graphStats">Loading graph</div>
+            <div class="graph-options" aria-label="Dependency evidence"><div class="segmented" role="group"><button type="button" data-dependency-mode="all">All</button><button type="button" data-dependency-mode="statement">Stmt</button><button type="button" data-dependency-mode="proof">Proof</button></div></div>
             <div class="legend" id="legend" aria-label="Section colors"></div>
           </div>
           <p class="graph-view-hint" id="graphViewHint" role="status" hidden></p>

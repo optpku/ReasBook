@@ -36,7 +36,7 @@ of Theorem A uses classical Sendov for the first derivative and Theorem 1.2 for
 higher orders. Theorem B uses the four-point radius bound and its equality criterion.
 
 The [interactive paper map](theorem-map/index.html) has 29 results and proof steps.
-The [declaration map](theorem-map/declarations.html) covers all 1,178 source
+The [declaration map](theorem-map/index.html?view=lean) covers all 1,178 source
 declarations, including private lemmas. Both views let readers inspect proof and
 statement dependencies separately and open the declaration in the Lean source.
 Edges come from the compiled environment. Paths through omitted helpers are
@@ -53,7 +53,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory theorem-map
 To regenerate, build the paper with the commands below, then run this from the
 paper directory using Python 3.11+ and Node.js. The generator uses ReasBook's
 compiled-environment extractor, dependency contraction and Graphviz viewer
-from the [theorem graph SDK](https://github.com/optpku/ReasBook/tree/01343e7059a2dcb1d0c84fa27cd054a48eaa11fe/sdk/theorem_graph).
+from the [theorem graph SDK](https://github.com/optpku/ReasBook/tree/c90cfd9263dc1017944b0b84d53ba7a11928287a/sdk/theorem_graph).
 
 ```sh
 python3 tools/generate_map.py /path/to/ReasBook-main

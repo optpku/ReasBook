@@ -137,6 +137,27 @@ def draw_overview(paper_items, raw, output, contract):
     (output / "overview.svg").write_text(svg)
 
 
+def write_views(resources, output, paper_graph, declarations_graph):
+    """Publish both inventories with the same reader used by ReasBook Pages."""
+    from reasbook_sdk_common import atomic_write_json
+    from theorem_graph_sdk.reader import install_reader
+    from theorem_graph_sdk.render import copy_generic_map
+
+    copy_generic_map(resources / "assets", output, declarations_graph)
+    atomic_write_json(output / "overview-data.json", paper_graph)
+    install_reader(output)
+    # Preserve bookmarks to the original standalone declaration view.
+    (output / "declarations.html").write_text("""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sendov Lean declarations</title>
+<script>location.replace("./index.html?view=lean" + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=./index.html?view=lean">
+<a href="./index.html?view=lean">Lean declarations</a>
+</html>
+""", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk_checkout", type=Path, help="ReasBook main checkout with sdk/theorem_graph")
@@ -146,7 +167,6 @@ def main():
     from theorem_graph_sdk.analysis import PALETTE, clean_title_text, contract_dependencies
     from theorem_graph_sdk.extractor import LeanEnvironmentExtractor
     from theorem_graph_sdk.models import Project
-    from theorem_graph_sdk.render import copy_generic_map
 
     resources = sdk / "theorem_graph/src/theorem_graph_sdk/resources"
     project = Project("papers", "Papers", "Paper", PROJECT, PAPER, PROJECT + ".Paper")
@@ -168,38 +188,17 @@ def main():
                     branch="v4.32.0", commit=commit, repository="https://github.com/optpku/ReasBook",
                     sourceRoot=project.source_root)
     output = PAPER / "theorem-map"
-    for filename, subset in (("data.json", paper_items), ("declarations.json", {**{n: items[n] for n in paper_items}, **items})):
+
+    def graph_for(subset):
         sections = []
         for i, label in enumerate(sorted({item["section"] for item in subset.values()})):
             color, wash = PALETTE[i % len(PALETTE)]
             sections.append(dict(id=label, label=label, short=label, color=color, wash=wash))
-        graph = make_graph(subset, raw, identity, sections, contract_dependencies, clean_title_text)
-        if filename == "data.json":
-            copy_generic_map(resources / "assets", output, graph)
-        else:
-            (output / filename).write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n")
-        print(filename, len(subset), "nodes,", sum(len(i["dependencies"]) for i in graph["items"]), "edges")
+        return make_graph(subset, raw, identity, sections, contract_dependencies, clean_title_text)
 
+    declarations = {**{name: items[name] for name in paper_items}, **items}
+    write_views(resources, output, graph_for(paper_items), graph_for(declarations))
     draw_overview(paper_items, raw, output, contract_dependencies)
-
-    # Both views share the SDK renderer and its bundled Graphviz runtime.
-    index = output / "index.html"
-    html = index.read_text()
-    marker = '<div class="index-controls">'
-    if html.count(marker) != 1:
-        raise ValueError("Unexpected SDK HTML")
-    for page, other, label in (("index.html", "declarations.html", "All Lean declarations"),
-                               ("declarations.html", "index.html", "Paper results")):
-        view = html.replace(marker, marker + f'\n        <a href="./{other}">{label}</a>')
-        if page == "declarations.html":
-            view = view.replace('<html lang="en">', '<html lang="en" data-map="./declarations.json">')
-        (output / page).write_text(view)
-    app = output / "app.js"
-    script = app.read_text()
-    loader = 'fetch("./data.json",'
-    if script.count(loader) != 1:
-        raise ValueError("Unexpected SDK data loader")
-    app.write_text(script.replace(loader, 'fetch(document.documentElement.dataset.map || "./data.json",'))
 
 
 if __name__ == "__main__":

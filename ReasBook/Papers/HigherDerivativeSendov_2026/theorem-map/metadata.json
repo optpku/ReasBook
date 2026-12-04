@@ -1,14 +1,14 @@
 {
-  "edges": 32,
+  "edges": 3546,
   "generation": {
-    "compiledItemCount": 29,
+    "compiledItemCount": 1178,
     "dependencyModel": "statement-and-proof-v1",
     "mode": "lean-environment",
     "rawDeclarationCount": 2355,
     "rootModule": "HigherDerivativeSendov_2026.Paper",
     "sourceOnlyItemCount": 0
   },
-  "nodes": 29,
+  "nodes": 1178,
   "project": {
     "branch": "v4.32.0",
     "commit": "ce44123d4b2e43bdbd327e02ae3165a56e52319a",
