@@ -10,7 +10,10 @@ The 20251124 manuscript is exported separately through
 interface keeps the current general polar proofs and exposes the fixed
 construction, limiting map, continuation, geometry, interpolation, identity
 initialization, and planar degeneration under the manuscript's 13-result
-counter.
+counter. The [20251124 theorem map](../theorem-map/mp20251124/index.html?view=paper)
+records 19 proof dependencies. Its Theorem 4 entry covers the fixed recurrence
+and reference cycle. The nonlinear continuation and realization for that
+recurrence are still open.
 
 Each numbered paper statement has its own `.lean` file directly in this
 directory. The first column links to that file; the last column links to the
