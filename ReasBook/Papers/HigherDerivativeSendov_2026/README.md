@@ -2,7 +2,7 @@
 
 Mukhiddin Ismoilov, Zhiqiang Li, Karim Rakhimov, and Chengliang Tan (2026).
 
-[Lean source on v4.32.0](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/) · [Paper.lean](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/Paper.lean)
+[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/) · [Paper.lean](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/HigherDerivativeSendov_2026/Paper.lean)
 
 Chengliang Tan formalized the higher-derivative estimates with Quokka.
 The development includes the sharpness example, the equality classification in

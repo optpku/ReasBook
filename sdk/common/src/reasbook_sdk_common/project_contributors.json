@@ -17,6 +17,7 @@
     "ComputationalMethodsInverseProblems_Vogel_2002": ["Yifan Bai", "Wanli Ma", "Zichen Wang"]
   },
   "papers": {
+    "HigherDerivativeSendov_2026": ["Chengliang Tan"],
     "DFP_wolfe_local": ["Zichen Wang"],
     "TR_LALM_theory": ["Zichen Wang", "Zaiwen Wen"],
     "BFGSMinimumQOrder_Liu_2026": ["Chenyi Li"],
