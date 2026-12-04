@@ -27,6 +27,9 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("Chenyi Li", records["bfgsminimumqorder_liu_2026"].authors)
         self.assertIn("Kangkang Deng", records["tr_lalm_theory"].authors)
         self.assertIn("Lyndon", records["combinatorialgrouptheory_magnus_2004"].authors)
+        sendov = records["higherderivativesendov_2026"]
+        self.assertEqual(sendov.branches, ("v4.32.0",))
+        self.assertIn("Chengliang Tan", sendov.authors)
         self.assertTrue(all(record.branches for record in records.values()))
         self.assertTrue(all("quokka-workspace" not in url for record in records.values() for url in record.source_urls))
 
@@ -64,13 +67,13 @@ class CatalogTests(unittest.TestCase):
         records = discover_books(REPOSITORY_ROOT, include_papers=True)
         papers = [record for record in records if record.kind == "paper"]
 
-        self.assertEqual(len(papers), 7)
         self.assertEqual(
             {paper.slug for paper in papers},
             {
                 "bfgsminimumqorder_liu_2026",
                 "dfp_wolfe_local",
                 "glowinski_admm_counterexample",
+                "higherderivativesendov_2026",
                 "onsomelocalrings_maassaran_2025",
                 "rockafellarsum_2026",
                 "smoothminimization_nesterov_2004",
