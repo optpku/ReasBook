@@ -1,0 +1,22 @@
+{
+  "challenge_module": "SendovChallenge",
+  "solution_module": "SendovSolution",
+  "theorem_names": [
+    "SendovComparison.rootExcess_le",
+    "SendovComparison.sharpnessPolynomial_excess",
+    "SendovComparison.sharpnessConstant_le",
+    "SendovComparison.rootExcess_eq_iff",
+    "SendovComparison.existsRootNearDerivativeCombination",
+    "SendovComparison.rootConvexHullExcess_le",
+    "SendovComparison.rootExcess_le_two_div_sqrt_three",
+    "SendovComparison.rootExcess_eq_two_div_sqrt_three_iff",
+    "SendovComparison.enclosingRadius_ge_sqrt_three_div_two",
+    "SendovComparison.enclosingRadius_eq_sqrt_three_div_two_iff"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": false
+}

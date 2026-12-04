@@ -66,6 +66,12 @@ lean_lib «glowinski_admm_counterexample» where
   globs := #[.submodules `glowinski_admm_counterexample]
   weakLeanArgs := #["-j1", "-M16384"]
 
+/-- Higher-derivative conjectures of Sendov. -/
+lean_lib «HigherDerivativeSendov_2026» where
+  srcDir := "Papers"
+  roots := #[`HigherDerivativeSendov_2026.Paper]
+  globs := #[.submodules `HigherDerivativeSendov_2026]
+
 lean_exe "literate-extract" where
   root := `LiterateExtract
   supportInterpreter := true

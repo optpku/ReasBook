@@ -595,7 +595,17 @@ path.graph-edge {
 
 path.graph-edge.dependency-statement {
   stroke: #7654a6;
-  stroke-dasharray: 7 4;
+}
+
+g.edge.dependency-statement path,
+path.graph-edge.dependency-statement {
+  stroke-dasharray: 5 5;
+  stroke-linecap: round;
+}
+
+g.edge.dependency-statement polygon {
+  stroke-dasharray: none;
+  stroke-linejoin: round;
 }
 
 path.graph-edge.dependency-proof {
@@ -608,13 +618,17 @@ path.graph-edge.dependency-both {
 }
 
 .graph-edge.dim {
-  opacity: 0.6;
+  opacity: 0.22;
 }
 
 path.graph-edge.active {
   stroke: #315fc0;
   stroke-width: 2.2;
   marker-end: url(#arrowActive);
+}
+
+.dependency-graph marker path {
+  fill: context-stroke;
 }
 
 .graph-node {
@@ -626,7 +640,7 @@ path.graph-edge.active {
 }
 
 .graph-node.dim {
-  opacity: 0.7;
+  opacity: 0.34;
 }
 
 .graph-node .node-box {
