@@ -21,6 +21,7 @@ from ..git import version_key
 from .models import ProjectSpec, ReleaseSpec
 from .results import BranchBuildResult, ReleaseBuildReport
 from .store import ReleaseLayout
+from .verso_graph_links import link_book_verso
 
 
 class ReleaseSiteAssembler:
@@ -71,6 +72,7 @@ class ReleaseSiteAssembler:
                 self._copy_versions(spec, by_branch, monolith)
                 self._write_versions_index(spec, by_branch, monolith)
             self._run_repository_assembler(spec, workspace)
+            link_book_verso(output)
             atomic_write_json(output / "release-spec.json", spec.public_dict())
             self._publish(output)
             return self.layout.site

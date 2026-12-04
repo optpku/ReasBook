@@ -577,7 +577,7 @@
     model.ids.forEach(function (id) {
       var item = itemById.get(id);
       var style = reviewerGraphNodeStyle(item, highlight);
-      var shape = item.type === "Theorem" || item.type === "Proposition" ? "ellipse" : "box";
+      var shape = "box";
       lines.push(
         '  "' + escapeReviewerDot(id) + '" ' +
         '[id="node-' + escapeReviewerDot(reviewerGraphDomId(id)) + '" ' +
@@ -832,7 +832,7 @@
         }
         refs.graphViewport.removeAttribute("aria-busy");
         state.layoutMode = "layered";
-        writePreference("layout-mode", state.layoutMode);
+        // A runtime download failure must not become a saved layout choice.
         window.console.warn("Graphviz layout unavailable:", error);
         renderGraph({ fit: true });
         window.dispatchEvent(new CustomEvent("reasbook-layoutchange", {
@@ -1401,7 +1401,7 @@
     }
     data = payload;
     project = data.project;
-    preferencePrefix += ":" + String(project.id || "project");
+    preferencePrefix += ":" + String(project.id || "project") + ":" + location.pathname.replace(/index\.html$/, "") + ":" + dataFile;
     items = data.items.map(function (item) {
       var statementDependencies = Array.isArray(item.statementDependencies)
         ? item.statementDependencies.slice() : [];
@@ -1472,7 +1472,7 @@
     renderLegend();
     var hashId = decodeURIComponent(window.location.hash.replace(/^#/, ""));
     state.selectedId = itemById.has(hashId) ? hashId : (items[0] ? items[0].id : "");
-    var savedLayout = readPreference("layout-mode");
+    var savedLayout = readPreference("layout-choice");
     state.layoutMode = savedLayout === "layered" ? "layered" : "natural";
     window.dispatchEvent(new CustomEvent("reasbook-layoutchange", {
       detail: { mode: state.layoutMode }
@@ -1482,12 +1482,14 @@
     var savedMode = readPreference("graph-mode-v2");
     state.graphMode = savedMode === "full" ? "full" : "focus";
     var savedDepth = Number(readPreference("graph-depth"));
-    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : 3;
+    var defaultDepth = paperFile && dataFile !== "./data.json" ? 1 : 3;
+    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : defaultDepth;
     state.sidebarCollapsed = readPreference("sidebar-collapsed") === "true";
     state.detailCollapsed = readPreference("detail-collapsed") === "true";
     setSidebarCollapsed(state.sidebarCollapsed);
     setDetailCollapsed(state.detailCollapsed);
     setMobileView("graph");
+    bindGraphOptions();
     bindEvents();
     renderHeader();
     renderList();
@@ -1501,7 +1503,7 @@
     },
     setMode: function (mode) {
       state.layoutMode = mode === "natural" ? "natural" : "layered";
-      writePreference("layout-mode", state.layoutMode);
+      writePreference("layout-choice", state.layoutMode);
       if (data) {
         renderGraph({ fit: true });
       }
@@ -1511,6 +1513,24 @@
     }
   };
 
+  function syncGraphOptions() {
+    document.querySelectorAll("[data-dependency-mode]").forEach(function (button) {
+      var active = button.dataset.dependencyMode === state.dependencyMode;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function bindGraphOptions() {
+    var options = document.querySelector(".graph-options");
+    if (!options) return;
+    options.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-dependency-mode]");
+      if (button) window.__reasbookTheoremMapDependencies.setMode(button.dataset.dependencyMode);
+    });
+    syncGraphOptions();
+  }
+
   window.__reasbookTheoremMapDependencies = {
     getMode: function () { return state.dependencyMode; },
     setMode: function (mode) {
@@ -1519,11 +1539,21 @@
       var sharedLayout = ["proof", "statement-edges"];
       var preserveCamera = sharedLayout.indexOf(next) >= 0 && sharedLayout.indexOf(state.dependencyMode) >= 0;
       state.dependencyMode = next;
+      syncGraphOptions();
       if (data) renderGraph({ fit: !preserveCamera });
     }
   };
 
-  fetch("./data.json", { cache: "no-cache" })
+  var dataFile = "./data.json";
+  var paperFile = document.body && document.body.dataset ? document.body.dataset.paperFile : "";
+  if (paperFile) {
+    var requested = new URLSearchParams(location.search).get("view");
+    var paper = requested === "paper" || (requested !== "lean" && document.body.dataset.defaultView === "paper");
+    if (paper) dataFile = "./" + paperFile;
+    var viewLink = document.getElementById(paper ? "paperViewLink" : "leanViewLink");
+    if (viewLink) viewLink.setAttribute("aria-current", "page");
+  }
+  fetch(dataFile, { cache: "no-cache" })
     .then(function (response) {
       if (!response.ok) {
         throw new Error("Could not load data.json (HTTP " + response.status + ").");

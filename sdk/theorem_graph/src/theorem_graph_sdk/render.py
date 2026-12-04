@@ -13,6 +13,7 @@ from reasbook_sdk_common import atomic_write_json, atomic_write_text
 
 from .analysis import project_title
 from .errors import GraphRenderError
+from .reader import install_reader
 
 REQUIRED_ASSETS = ("index.html", "app.js", "styles.css")
 RELEASE_CONTEXT = "release-context.json"
@@ -230,6 +231,7 @@ def copy_curated_map(
     _write_json(output / "metadata.json", metadata)
     _write_json(output / RELEASE_CONTEXT, _release_context(identity))
     _normalize_curated_app(output, identity)
+    install_reader(output)
 
 
 def curated_counts(source: Path) -> tuple[int, int]:
