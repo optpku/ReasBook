@@ -438,10 +438,9 @@ select:focus-visible,
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(360px, 1fr) minmax(320px, 390px);
+  grid-template-columns: minmax(0, 1fr) var(--detail-width, 390px);
   min-width: 0;
   min-height: 0;
-  transition: grid-template-columns 160ms ease;
 }
 
 .app-shell.detail-collapsed .workspace {
@@ -729,7 +728,27 @@ path.graph-edge.active {
   background: var(--surface);
 }
 
+.detail-resize {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.detail-resize:hover, .detail-resize:focus-visible { background: var(--accent-wash); }
+.detail-resize::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 15px);
+  left: 3px;
+  width: 2px;
+  height: 30px;
+  background: var(--line-strong);
+}
+.app-shell.detail-collapsed .detail-resize { display: none; }
+
 .detail-rail {
+  position: relative;
   display: flex;
   justify-content: center;
   padding-top: 9px;
@@ -831,7 +850,8 @@ path.graph-edge.active {
   border-bottom: 1px solid var(--line);
 }
 
-.detail-section h3 {
+.detail-section summary { cursor: pointer; }
+.detail-section h3, .detail-section summary {
   margin: 0 0 10px;
   color: #4a5865;
   font-size: 10px;
@@ -959,10 +979,6 @@ path.graph-edge.active {
 }
 
 @media (max-width: 980px) {
-  .workspace {
-    grid-template-columns: minmax(320px, 1fr) minmax(290px, 340px);
-  }
-
   .toolbar {
     align-items: flex-start;
   }
@@ -1057,7 +1073,7 @@ path.graph-edge.active {
   }
 
   .detail-panel {
-    grid-template-columns: 0 minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     border-left: 0;
   }
 
@@ -1161,3 +1177,15 @@ path.graph-edge.active {
   font-weight: 600;
 }
 .view-switch a:hover { background: var(--surface-soft); }
+
+/* Keep numbered equations and their tags together inside a scrollable line. */
+.statement .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: .2em;
+}
+.statement .katex-display > .katex { min-width: max-content; }
+.statement .katex-display > .katex > .katex-html > .tag {
+  position: static;
+  margin-inline-start: 1em;
+}
