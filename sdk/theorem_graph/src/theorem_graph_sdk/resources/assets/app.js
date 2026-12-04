@@ -85,7 +85,8 @@
     // Lossless text forms for notation used in the current compact titles.
     // Unknown TeX is retained, never guessed or silently dropped.
     return String(value || "").replace(/\$([^$]+)\$/g, function (original, math) {
-      var text = math.replace(/\\Gamma(?![A-Za-z])/g, "Γ")
+      var text = math.replace(/\\sigma(?![A-Za-z])/g, "σ")
+        .replace(/\\Gamma(?![A-Za-z])/g, "Γ")
         .replace(/\\mathcal\s*(?:\{E\}|E(?![A-Za-z]))/g, "𝓔")
         .replace(/\\ge(?![A-Za-z])/g, "≥");
       return /[\\{}]/.test(text) ? original : text;
@@ -104,7 +105,11 @@
         .replace(/[_-]+/g, " ");
       return name ? name[0].toUpperCase() + name.slice(1) : displayItemLabel(item);
     }
-    return displayMathTitle(item.title);
+    var text = displayMathTitle(item.title);
+    if (!/\*\*|`/.test(text)) return text;
+    var title = document.createElement("span");
+    appendInline(title, text);
+    return title.textContent;
   }
 
   function readPreference(key) {
@@ -998,13 +1003,19 @@
   }
 
   function appendInline(parent, text) {
-    String(text).split(/(`[^`]*`)/g).forEach(function (part) {
-      if (part.length >= 2 && part[0] === "`" && part[part.length - 1] === "`") {
+    // Parse paired delimiters only. Code spans keep their literal contents.
+    var tokens = /(`[^`]+`|\*\*(?=\S)(?:`[^`]*`|[^`*]|\*(?!\*))+?\*\*)/g;
+    String(text).split(tokens).forEach(function (part, index) {
+      if (index % 2 === 0) {
+        parent.appendChild(document.createTextNode(displayMathTitle(part)));
+      } else if (part[0] === "`") {
         var code = document.createElement("code");
         code.textContent = part.slice(1, -1);
         parent.appendChild(code);
       } else {
-        parent.appendChild(document.createTextNode(part));
+        var strong = document.createElement("strong");
+        appendInline(strong, part.slice(2, -2));
+        parent.appendChild(strong);
       }
     });
   }
@@ -1126,7 +1137,7 @@
     heading.textContent = item.label;
     var subheading = document.createElement("p");
     subheading.className = "detail-heading";
-    subheading.textContent = item.title;
+    appendInline(subheading, displayMathTitle(item.rawTitle === item.rawLabel ? item.title : item.rawTitle));
     var source = document.createElement("a");
     source.className = "detail-source-link";
     source.href = sourceUrl(item);
@@ -1142,9 +1153,13 @@
     header.appendChild(subheading);
     header.appendChild(source);
 
-    var statementSection = document.createElement("section");
+    var statementSection = document.createElement("details");
+    statementSection.open = readPreference("statement-closed") !== "true";
+    statementSection.addEventListener("toggle", function () {
+      if (statementSection.isConnected) writePreference("statement-closed", String(!statementSection.open));
+    });
     statementSection.className = "detail-section";
-    var statementHeading = document.createElement("h3");
+    var statementHeading = document.createElement("summary");
     statementHeading.textContent = "Natural-language statement";
     var statement = document.createElement("article");
     statement.className = "statement";
@@ -1248,6 +1263,55 @@
     refs.sidebarToggle.title = state.sidebarCollapsed ? "Expand index" : "Collapse index";
     writePreference("sidebar-collapsed", String(state.sidebarCollapsed));
     window.setTimeout(fitGraph, 170);
+  }
+
+  function bindDetailResize() {
+    var handle = document.getElementById("detailResize");
+    var panel = document.getElementById("detailPanel");
+    var saved = Number(readPreference("detail-width"));
+    var preferred = saved > 0 ? saved : 390;
+    var start = null;
+
+    function resize(width) {
+      var max = Math.max(240, refs.workspace.clientWidth - 260);
+      var applied = Math.max(240, Math.min(width, max));
+      refs.workspace.style.setProperty("--detail-width", applied + "px");
+      handle.setAttribute("aria-valuemax", Math.round(max));
+      handle.setAttribute("aria-valuenow", Math.round(applied));
+      return applied;
+    }
+
+    function remember(width) {
+      preferred = resize(width);
+      writePreference("detail-width", String(preferred));
+      fitGraph();
+    }
+
+    handle.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0 || start) return;
+      start = { x: event.clientX, width: panel.getBoundingClientRect().width };
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener("pointermove", function (event) {
+      if (start && handle.hasPointerCapture(event.pointerId)) {
+        resize(start.width + start.x - event.clientX);
+      }
+    });
+    handle.addEventListener("lostpointercapture", function () {
+      if (start) remember(panel.getBoundingClientRect().width);
+      start = null;
+    });
+    handle.addEventListener("keydown", function (event) {
+      var width = panel.getBoundingClientRect().width;
+      var sizes = { ArrowLeft: width + 32, ArrowRight: width - 32, Home: 240, End: refs.workspace.clientWidth };
+      if (Object.prototype.hasOwnProperty.call(sizes, event.key)) {
+        event.preventDefault();
+        remember(sizes[event.key]);
+      }
+    });
+    new ResizeObserver(function () { resize(preferred); }).observe(refs.workspace);
+    resize(preferred);
   }
 
   function setDetailCollapsed(collapsed) {
@@ -1489,6 +1553,7 @@
     setSidebarCollapsed(state.sidebarCollapsed);
     setDetailCollapsed(state.detailCollapsed);
     setMobileView("graph");
+    bindDetailResize();
     bindGraphOptions();
     bindEvents();
     renderHeader();
