@@ -27,9 +27,10 @@ Project-level formalization credit is recorded in the [catalog](https://github.c
 
 ## Build
 
-From the repository root, build the complete book:
+From the repository root, enter the Lean project and build the complete book:
 
 ```bash
+cd ReasBook
 lake build ComputationalMethodsInverseProblems_Vogel_2002
 ```
 

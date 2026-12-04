@@ -55,7 +55,7 @@
   var state = {
     selectedId: "",
     graphMode: "focus",
-    graphDepth: 3,
+    graphDepth: 1,
     dependencyMode: "all",
     layoutMode: "natural",
     graphviz: null,
@@ -224,7 +224,7 @@
   function renderLegend() {
     var fragment = document.createDocumentFragment();
     [
-      ["Paper dependency →", "unclassified"]
+      ["Paper proof", "proof"]
     ].forEach(function (entry) {
       var edgeEntry = document.createElement("span");
       var line = document.createElement("i");
@@ -444,17 +444,20 @@
     groups.forEach(function (group) { group.sort(itemSort); });
     var maximumRows = 1;
     groups.forEach(function (group) { maximumRows = Math.max(maximumRows, group.length); });
+    var width = 80 + (maximumLevel + 1) * NODE_WIDTH + maximumLevel * LEVEL_GAP;
+    var height = Math.max(390, 70 + maximumRows * NODE_HEIGHT + (maximumRows - 1) * ROW_GAP);
     var positions = new Map();
     groups.forEach(function (group, level) {
+      var groupHeight = group.length * NODE_HEIGHT + Math.max(0, group.length - 1) * ROW_GAP;
+      var startY = Math.max(35, (height - groupHeight) / 2);
       group.forEach(function (id, row) {
         positions.set(id, {
-          x: 40 + row * (NODE_WIDTH + LEVEL_GAP),
-          y: 35 + level * (NODE_HEIGHT + LEVEL_GAP)
+          x: 40 + level * (NODE_WIDTH + LEVEL_GAP),
+          y: startY + row * (NODE_HEIGHT + ROW_GAP)
         });
       });
     });
-    return { positions: positions, width: 80 + maximumRows * (NODE_WIDTH + LEVEL_GAP),
-      height: 70 + (maximumLevel + 1) * (NODE_HEIGHT + LEVEL_GAP) };
+    return { positions: positions, width: width, height: height };
   }
 
   function escapeReviewerDot(value) {
@@ -537,20 +540,19 @@
   function buildReviewerGraphDot(model, highlight) {
     var lines = [
       "digraph G {",
-      '  graph [rankdir="TB", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="0.72", outputorder="edgesfirst", splines="spline"];',
-      '  node [style="rounded,filled", fontname="Arial", fontsize="13", margin="0.15,0.09"];',
-      '  edge [arrowhead="normal", arrowsize="0.7", tailport="s", headport="n"];'
+      '  graph [rankdir="LR", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="0.72", outputorder="edgesfirst", splines="spline"];',
+      '  node [style="rounded,filled", fontname="Segoe UI", fontsize="10", margin="0.15,0.09"];',
+      '  edge [arrowhead="normal", arrowsize="0.7"];'
     ];
     model.ids.forEach(function (id) {
       var item = itemById.get(id);
       var style = reviewerGraphNodeStyle(item, highlight);
-      var shape = item.type === "Theorem" || item.type === "Proposition" ? "ellipse" : "box";
       lines.push(
         '  "' + escapeReviewerDot(id) + '" ' +
         '[id="node-' + escapeReviewerDot(reviewerGraphDomId(id)) + '" ' +
         'label="' + escapeReviewerDot(item.label) + '" ' +
         'tooltip="' + escapeReviewerDot(item.label + " - " + item.title) + '" ' +
-        'shape="' + shape + '" ' +
+        'shape="ellipse" ' +
         'style="' + (item.dependencyEvidence === "source-only" ? "rounded,dashed,filled" : "rounded,filled") + '" ' +
         'fillcolor="' + style.fill + '" ' +
         'color="' + style.stroke + '" ' +
@@ -809,14 +811,14 @@
   }
 
   function edgePath(source, target) {
-    var startX = source.x + NODE_WIDTH / 2;
-    var startY = source.y + NODE_HEIGHT;
-    var endX = target.x + NODE_WIDTH / 2;
-    var endY = target.y;
-    var control = Math.max(25, (endY - startY) * 0.48);
+    var startX = source.x + NODE_WIDTH;
+    var startY = source.y + NODE_HEIGHT / 2;
+    var endX = target.x;
+    var endY = target.y + NODE_HEIGHT / 2;
+    var control = Math.max(30, (endX - startX) * 0.48);
     return "M " + startX + " " + startY + " C " +
-      startX + " " + (startY + control) + ", " +
-      endX + " " + (endY - control) + ", " + endX + " " + endY;
+      (startX + control) + " " + startY + ", " +
+      (endX - control) + " " + endY + ", " + endX + " " + endY;
   }
 
   function renderGraph(options) {
@@ -887,12 +889,12 @@
       }
       var title = svgElement("title");
       title.textContent = item.label + " - " + item.title;
-      var box = svgElement("rect", {
+      var box = svgElement("ellipse", {
         class: "node-box",
-        width: NODE_WIDTH,
-        height: NODE_HEIGHT,
-        rx: "5",
-        ry: "5"
+        cx: NODE_WIDTH / 2,
+        cy: NODE_HEIGHT / 2,
+        rx: NODE_WIDTH / 2,
+        ry: NODE_HEIGHT / 2
       });
       var label = svgElement("text", {
         class: "node-label",
@@ -1388,12 +1390,21 @@
     }
     data = payload;
     project = data.project;
-    preferencePrefix += ":" + String(project.id || "project") + ":latest";
+    preferencePrefix += ":" + String(project.id || "project") + ":mp20251124";
+    var paperProofs = new Map();
+    (data.edgeWitnesses || []).forEach(function (witness) {
+      if (witness.evidence !== "curated-paper-proof") return;
+      if (!paperProofs.has(witness.target)) paperProofs.set(witness.target, []);
+      paperProofs.get(witness.target).push(witness.source);
+    });
     items = data.items.map(function (item) {
       var statementDependencies = Array.isArray(item.statementDependencies)
         ? item.statementDependencies.slice() : [];
       var proofDependencies = Array.isArray(item.proofDependencies)
         ? item.proofDependencies.slice() : [];
+      if (item.dependencyEvidence === "curated-paper-dependencies") {
+        proofDependencies = Array.from(new Set(proofDependencies.concat(paperProofs.get(item.id) || [])));
+      }
       var dependencies = Array.isArray(item.dependencies)
         ? item.dependencies.slice()
         : statementDependencies.concat(proofDependencies).filter(function (id, index, values) {
@@ -1405,7 +1416,8 @@
         dependencies: dependencies,
         dependencyEvidence: item.dependencyEvidence === "source-only" ||
           (!item.dependencyEvidence && data.generation && data.generation.mode === "source-fallback")
-          ? "source-only" : item.dependencyEvidence === "curated" ? "curated" : "compiled"
+          ? "source-only" : (item.dependencyEvidence === "curated" || item.dependencyEvidence === "curated-paper-dependencies")
+            ? "curated" : "compiled"
       });
     });
     sections = Array.isArray(data.sections) ? data.sections.slice() : [];
@@ -1454,17 +1466,16 @@
     populateFilters();
     renderLegend();
     var hashId = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-    state.selectedId = itemById.has(hashId) ? hashId : "latest-main";
+    state.selectedId = itemById.has(hashId) ? hashId : (items.length ? items[0].id : "");
     var savedLayout = readPreference("layout-mode");
     state.layoutMode = savedLayout === "layered" ? "layered" : "natural";
     window.dispatchEvent(new CustomEvent("reasbook-layoutchange", {
       detail: { mode: state.layoutMode }
     }));
-    // This compact paper graph starts with all numbered results visible.
     var savedMode = readPreference("graph-mode-v2");
-    state.graphMode = savedMode === "focus" ? "focus" : "full";
+    state.graphMode = savedMode === "full" ? "full" : "focus";
     var savedDepth = Number(readPreference("graph-depth"));
-    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : 3;
+    state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : 1;
     state.sidebarCollapsed = readPreference("sidebar-collapsed") === "true";
     state.detailCollapsed = readPreference("detail-collapsed") === "true";
     setSidebarCollapsed(state.sidebarCollapsed);
