@@ -1,0 +1,15 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1_AddSubPorts
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1_BankRun
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1_ScaleCopy
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1_UnitAlgebra
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch17.Theorem_17_1_1`. -/
+
+#check @ANTLocal.Ch17.polynomial_basic_arithmetic

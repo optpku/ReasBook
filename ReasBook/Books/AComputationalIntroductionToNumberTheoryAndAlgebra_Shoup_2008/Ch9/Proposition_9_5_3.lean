@@ -1,0 +1,16 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Ch9.Assumption_9_5_2
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Ch9.Proposition_9_5_4
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Ch9.Theorem_9_4_1
+
+@[expose] public section
+namespace AntStatements.Ch9
+alias rp_acceptance_decomposition := rp_first_iteration_prime_density
+alias rp_expected_rounds_bound := rp_acceptance_and_round_count
+alias rp_total_runtime_analysis := rp_actual_expected_runtime
+alias rp_expected_time_product := GenerateTest.actual_generate_test_analysis
+end AntStatements.Ch9

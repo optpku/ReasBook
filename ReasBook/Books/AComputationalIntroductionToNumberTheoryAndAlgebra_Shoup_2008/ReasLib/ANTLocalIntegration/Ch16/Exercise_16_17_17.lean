@@ -1,0 +1,14 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Ch16.Exercise_16_17_19
+@[expose] public section
+namespace ANTLocal.Ch16.Gaussian.Exercise_16_17_17
+theorem gaussian_quadratic_gcd :
+    ∃ (code : ANTLocal.IntRAM.Program) (C D : ℕ), 0 < C ∧
+      ∀ a b : GaussianInt, ∃ d : GaussianInt, IsGCD a b d ∧
+        ANTLocal.IntRAM.ComputesWithin code (pairInput a b) (integerOutput d)
+          (C*(max (inputLength a) (inputLength b))^2) C D := by sorry
+end ANTLocal.Ch16.Gaussian.Exercise_16_17_17

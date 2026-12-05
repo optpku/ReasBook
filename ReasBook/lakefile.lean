@@ -40,6 +40,12 @@ lean_lib ComputationalMethodsInverseProblems_Vogel_2002 where
   globs := #[.submodules `ComputationalMethodsInverseProblems_Vogel_2002]
   weakLeanArgs := #["-j1"]
 
+/-- Book-facing module tree for the Shoup number-theory formalization. -/
+lean_lib «AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008» where
+  srcDir := "Books"
+  roots := #[`AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Book]
+  globs := #[.submodules `AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008]
+
 /-- Reusable infrastructure for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_ReasLib» where
   srcDir := "Papers/DFP_wolfe_local"
