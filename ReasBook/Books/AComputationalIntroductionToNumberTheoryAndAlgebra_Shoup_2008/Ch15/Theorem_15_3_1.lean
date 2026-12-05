@@ -1,0 +1,17 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.SEFPivotSearch
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.SEFParitySweep
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.OptimalSmoothDensity
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.SEFRoundedSmoothnessCost
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.Theorem_15_3_1
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch15.Theorem_15_3_1_FactorExtraction
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch15.Theorem_15_3_1`. -/
+
+#check @AntStatements.Ch15.sourceSEFOptimalY
+#check @AntStatements.Ch15.sef_optimal_subexponential_actual_program

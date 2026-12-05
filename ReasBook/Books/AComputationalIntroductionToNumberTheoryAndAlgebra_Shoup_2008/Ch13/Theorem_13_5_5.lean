@@ -1,0 +1,12 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch13.Theorem_13_5_5
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch13.Theorem_13_5_5`. -/
+
+#check @exists_basis_subfamily_of_span_range
+#check @span_range_subset_of_spanning

@@ -1,0 +1,11 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch17.Exercise_17_1_7
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch17.Exercise_17_1_7`. -/
+
+#check @ANTLocal.Ch17.sliding_window_evaluations

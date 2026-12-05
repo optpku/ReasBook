@@ -1,0 +1,11 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch8.Exercise_8_8_7
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch8.Exercise_8_8_7`. -/
+
+#check @HashFamily.card_le_card_of_injective_map_uniform_statisticalDistance_le

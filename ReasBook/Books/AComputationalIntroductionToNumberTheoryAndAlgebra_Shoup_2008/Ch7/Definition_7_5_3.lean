@@ -1,0 +1,11 @@
+/-
+Authors: 王彦焜
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch7.Definition_7_5_3
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch7.Definition_7_5_3`. -/
+
+#check @Ch7.span_range_eq_sum_principal
