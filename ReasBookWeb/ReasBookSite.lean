@@ -26,7 +26,7 @@ def sidebarItemStateScript : String := r##"
   // mathematical markup or copy type information into replacement text.
   const numberedTitle = /^(\s*)((?:(?:Chapter|Part|Section|Appendix)\s+(?:\d+(?:\.\d+)*|[IVXLCDM]+|[A-Z])|§+\s*\d+(?:\.\d+)*|\d+(?:\.\d+)+|[A-Z]\.\d+(?:\.\d+)*|(?:Definition|Theorem|Lemma|Corollary|Proposition|Remark|Example|Problem|Exercise|Algorithm|Assumption|Notation|Construction)\s+\d+(?:\.\d+)*))(\s*(?:—|–|--|:)\s*|\s+-\s+|\.\s+)(\S[\s\S]*?)\s*$/i;
   window.__reasbookFormatReadingTitle = function (node) {
-    if (!node || node.classList.contains("reader-numbered-title") || node.closest("pre, code, [aria-disabled]")) return;
+    if (!node || node.matches(".reader-numbered-title, .reader-verbatim-title") || node.closest("pre, code, [aria-disabled]")) return;
     const raw = node.textContent;
     const parts = raw.match(numberedTitle);
     if (!parts) return;
@@ -617,7 +617,8 @@ def sidebarFallbackScript : String := r##"
     }
     for (const item of (work.home_items || [])) {
       const href = siteRoot + trimSlashes(work.home) + "/#" + encodeURIComponent(item.anchor);
-      html += '<li class="nav-file-item"><a data-chapter-target="true" href="' + escapeHtml(href)
+      const titleClass = item.verbatim_title ? ' class="reader-verbatim-title"' : '';
+      html += '<li class="nav-file-item"><a' + titleClass + ' data-chapter-target="true" href="' + escapeHtml(href)
         + '" title="' + escapeHtml(item.source || item.module || "") + '">' + escapeHtml(item.title) + '</a></li>';
     }
     html += "</ul></li>";
@@ -1068,6 +1069,7 @@ def navLinkRewriteScript : String := r##"
       const item = mkItem(routeHref(work.home) + "#" + encodeURIComponent(source.anchor), source.title, false);
       item.classList.add("nav-file-item");
       item.firstChild.setAttribute("data-chapter-target", "true");
+      if (source.verbatim_title) item.firstChild.classList.add("reader-verbatim-title");
       item.firstChild.title = source.source || source.module || "";
       sectionList.appendChild(item);
     }

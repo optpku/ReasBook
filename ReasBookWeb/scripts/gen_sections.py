@@ -18,6 +18,7 @@ from typing import Iterable
 from urllib.parse import quote
 
 from lean_headers import author_field, header_span, opening_header, outer_header_text
+from paper_overviews import PAPER_OVERVIEWS, ResultGroup
 from statement_previews import ITEM_PREVIEWS
 from site_config import (
     PROJECT_FRAGMENT,
@@ -160,6 +161,7 @@ BOOK_TITLES = {
 }
 
 PAPER_TITLES = {
+    "HigherDerivativeSendov_2026": "Higher-Derivative Conjectures of Sendov",
     "BFGSMinimumQOrder_Liu_2026": "The Minimum Q-Order of BFGS with Exact Line Search Is One (Liu et al., 2026)",
     "RockafellarSum_2026": "A Counterexample to the Rockafellar Sum Conjecture on c₀ (2026)",
     "DFP_wolfe_local": "A Counterexample to Global Convergence of Classical DFP Under the Standard Strong Wolfe Conditions",
@@ -2620,14 +2622,18 @@ def item_statement_blocks(source_root: Path, item: BookItem | PaperItem) -> list
 
 def statement_blocks(source: str, label: str, links: str, anchor: str,
                      *, limit: int | None = 1, declaration: str | None = None,
-                     note: str = "", module: str | None = None, source_path: str = "") -> list[str]:
+                     note: str = "", module: str | None = None, source_path: str = "",
+                     group: ResultGroup | None = None) -> list[str]:
     """Select source excerpts; checked modules retain their native Lean hovers."""
     excerpts = statement_excerpts(source, label=label)
-    if declaration is not None:
-        matches = tuple(item for item in excerpts if item.name == declaration)
-        if len(matches) != 1:
-            raise ValueError(f"Selected statement must resolve exactly once: {label}: {declaration}")
-        selected = matches
+    names = group.declarations if group else ((declaration,) if declaration is not None else ())
+    if names:
+        selected = []
+        for name in names:
+            matches = [item for item in excerpts if item.name == name]
+            if len(matches) != 1:
+                raise ValueError(f"Selected statement must resolve exactly once: {label}: {name}")
+            selected.append(matches[0])
     else:
         selected = excerpts if limit is None else excerpts[:limit]
     if not excerpts:
@@ -2639,23 +2645,34 @@ def statement_blocks(source: str, label: str, links: str, anchor: str,
                        lambda match: "[Lean source](" +
                        statement_source_url(source, match[1], selected[0]) + ")", links)
     # Verso requires outer directive fences to be wider than nested fences.
-    lines = [f':::::html div (id := {lean_string(anchor)}) '
+    title_class = "reader-statement-title" + (" reader-verbatim-title" if group else "")
+    principal = group is not None and group.principal
+    card_class = '(class := "reader-principal-result") ' if principal else ''
+    lines = [f':::::html div (id := {lean_string(anchor)}) {card_class}'
              '(«data-reasbook-statement» := "true") '
              '(«data-reasbook-verso-standalone» := "true")',
              '::::html div (class := "reader-statement-header")',
-             ':::html div (class := "reader-statement-title") '
-             '(role := "heading") («aria-level» := "3")',
+             f':::html div (class := "{title_class}") '
+             f'(role := "heading") («aria-level» := "{2 if principal else 3}")',
              label, ':::',
              ':::html div (class := "reader-statement-links")',
              links, ':::', '::::', ""]
     lines.extend(source_attribution_blocks(source, source_path))
     if note:
         lines.extend([note, ""])
+    if group:
+        description = [
+            '::::html details («open» := "open")',
+            ':::html summary', 'Mathematical description', ':::',
+            '', group.prose, '', '::::', '',
+        ]
+        if not group.definition_namespace:
+            lines.extend(description)
     for index, excerpt in enumerate(selected):
         if index and source_path:
             target = statement_source_url(source, github_blob_link(source_path), excerpt)
             lines.extend([f"[Lean source]({target})", ""])
-        if excerpt.prose:
+        if excerpt.prose and not group:
             # Treat upstream prose as text, not executable Verso directives.
             prose = ''.join(part if re.fullmatch(r'`[^`\n]+`', part)
                             else re.sub(r"([\\`*{}\[\]<>_#~$|])", r"\\\1", part)
@@ -2664,15 +2681,27 @@ def statement_blocks(source: str, label: str, links: str, anchor: str,
             if prose.startswith((':::', '%%%')):
                 prose = '\\' + prose
             lines.extend([prose, ""])
-        snippet = "\n".join((*excerpt.context, excerpt.signature))
+        ranges = excerpt.source_ranges
+        if group and group.definition_namespace:
+            # Include the closing command from this source in the native Lean block.
+            closing = f"end {group.definition_namespace}"
+            matches = list(re.finditer(rf"^{re.escape(closing)}$", source, re.M))
+            if len(matches) != 1 or matches[0].start() < ranges[-1][1]:
+                raise ValueError(f"Missing or ambiguous namespace closure for {label}")
+            # Preserve the definition's paragraph breaks between context commands.
+            ranges = tuple((start, stop + int(source[stop:stop + 2] == "\n\n"))
+                           for start, stop in ranges) + (matches[0].span(),)
+        snippet = "\n".join(source[start:stop] for start, stop in ranges)
         fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", snippet)), default=0))
         opening = fence
         if module and "[Documentation]" in links:
             selection = dict(module=module, source_path=source_path.removeprefix("ReasBook/"),
                              source_sha256=hashlib.sha256(source.encode("utf-8")).hexdigest(),
-                             ranges=excerpt.source_ranges)
+                             ranges=ranges)
             opening += " reasbookStatement " + lean_string(json.dumps(selection, separators=(",", ":")))
         lines.extend([opening, snippet, fence, ""])
+    if group and group.definition_namespace:
+        lines.extend(description)
     lines.extend([":::::" , ""])
     return lines
 
@@ -2724,8 +2753,18 @@ def module_statement_blocks(source_root: Path, module: str, category: str,
     return lines
 
 
+def paper_overview_item(source_root: Path, paper: str, group: ResultGroup) -> dict:
+    module = f"{paper}.{group.module}"
+    path = project_sources(source_root, "papers", paper)[module]
+    return {"title": re.sub(r"\$`([^`]+)`", r"\1", group.title), "verbatim_title": True, "module": module,
+            "source": path.relative_to(source_root.parent).as_posix(),
+            "anchor": f"{paper.lower()}-{group.anchor}"}
+
+
 def flat_paper_reading_items(source_root: Path, paper: str, entries: list[Entry]) -> list[dict]:
     """Index the exact source-file excerpts rendered on a flat paper's home."""
+    if paper in PAPER_OVERVIEWS:
+        return [paper_overview_item(source_root, paper, group) for group in PAPER_OVERVIEWS[paper]]
     if any(e.category == "papers" and e.book_or_paper == paper and e.section_num == 0
            and e.part_num == 0 and e.stem not in {"paper", "main"} for e in entries):
         return []  # Existing file reading routes already provide the contents.
@@ -3272,6 +3311,16 @@ def write_work_pages(
                 else:
                     lines.append(f"- [{label}]({portable_site_link(e.route)})")
             lines.append("")
+        elif paper in PAPER_OVERVIEWS:
+            for group in PAPER_OVERVIEWS[paper]:
+                item = paper_overview_item(source_root, paper, group)
+                source_path = item["source"]
+                links = statement_reading_links(source_root, item["module"], source_path, "papers", paper)
+                lines.extend(statement_blocks(
+                    (source_root.parent / source_path).read_text(encoding="utf-8"),
+                    group.title, links, item["anchor"], module=item["module"], source_path=source_path,
+                    group=group,
+                ))
         elif entry_points and item_reader is None:
             lines.extend(["", ':::html div (class := "reader-scope-note")',
                           "Source excerpts; proofs omitted.", ':::'])
