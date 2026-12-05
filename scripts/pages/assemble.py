@@ -482,6 +482,10 @@ def write_route_aliases(root: Path, project: dict[str, object]) -> None:
         book = source / "book"
         if has_index(book):
             mappings.append((book, destination / "book"))
+        elif has_index(destination):
+            overview_index = destination / "book" / "index.html"
+            if not overview_index.is_file():
+                write_redirect(overview_index, "../", "Open book home")
         for chapter in sorted(source.iterdir()):
             if chapter.is_dir() and re.fullmatch(r"chap\d+", chapter.name):
                 mappings.append((chapter, destination / "chapters" / chapter.name))
