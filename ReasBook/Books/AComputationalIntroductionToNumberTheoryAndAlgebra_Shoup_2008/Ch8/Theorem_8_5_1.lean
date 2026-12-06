@@ -1,0 +1,11 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch8.Theorem_8_5_1
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch8.Theorem_8_5_1`. -/
+
+#check @meas_ge_le_lintegral_div_ofReal

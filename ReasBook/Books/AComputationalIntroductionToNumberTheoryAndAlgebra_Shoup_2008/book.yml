@@ -1,0 +1,26 @@
+schema_version: 1
+id: AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008
+title: "A Computational Introduction to Number Theory and Algebra"
+authors:
+  - Victor Shoup
+edition: "Version 2 (second print edition)"
+publisher: Cambridge University Press
+year: 2008
+isbn: null
+toolchain: "leanprover/lean4:v4.32.0"
+mathlib: v4.32.0
+branch: v4.32.0
+contributors:
+  - name: Yankun Wang
+    github: yankunwang1028
+coverage: "Staged Lean 4 formalization of computational number theory and algebra aligned with the book's Version 2. Includes declarations and proofs at different stages, with remaining placeholders and open executable machine and complexity claims."
+statistics:
+  declarations: 42058
+  theorem_lemma_example: 26107
+  other_declarations: 15951
+  lean_files: 6663
+  lean_lines: 475494
+  proof_completion: "15205/26107"
+  sorry: 10648
+  admit: 0
+build_command: "cd ReasBook && lake build AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008"

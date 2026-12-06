@@ -1,0 +1,12 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch7.Exercise_7_4_6
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch7.Exercise_7_4_6`. -/
+
+#check @Ch7.exercise_7_4_6_rootMultiplicity_mul
+#check @Ch7.exercise_7_4_6_rootMultiplicity_mul_eq_zero

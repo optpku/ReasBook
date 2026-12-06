@@ -1,0 +1,22 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.FieldCardinalityParameters
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.DdfFirstFullRound
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.DdfFixedRound
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.DdfSquareWindows
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.DdfSquareAccounting
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.Theorem_20_5_4
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.Theorem_20_5_4_OddSplitter
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch20.Theorem_20_5_4`. -/
+
+#check @ANTLocal.Ch20.FullFactorization
+#check @ANTLocal.Ch20.cantor_zassenhaus_cost_and_tight_case
+#check @ANTLocal.Ch20.cantor_zassenhaus_cost_and_tight_case_counted
+#check @ANTLocal.Ch20.modularPowerSquareInputs
+#check @ANTLocal.Ch20.DenseSquareInstructions
+#check @ANTLocal.Ch20.dense_ddf_irreducible_actual_lower

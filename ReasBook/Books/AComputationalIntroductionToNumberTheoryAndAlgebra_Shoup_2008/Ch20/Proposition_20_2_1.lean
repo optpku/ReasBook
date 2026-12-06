@@ -1,0 +1,20 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.Proposition_20_2_1
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch20.Proposition_20_2_1`. -/
+
+#check @MinimalPolynomialQuotient.minpoly_aeval_eq_mk
+#check @MinimalPolynomialQuotient.mk_remainderRepresentative_minpoly
+#check @MinimalPolynomialQuotient.remainderRepresentative_minpoly_natDegree_lt
+#check @MinimalPolynomialQuotient.remainderRepresentative_minpoly_sub_dvd
+#check @MinimalPolynomialQuotient.eq_remainderRepresentative_minpoly_of_natDegree_lt
+#check @MinimalPolynomialQuotient.eq_remainderRepresentative_minpoly_of_natDegree_eq
+#check @MinimalPolynomialQuotient.minpoly_eq_remainderRepresentative_or_add
+#check @MinimalPolynomialQuotient.minpoly_eq_remainderRepresentative_add_C_mul
+#check @MinimalPolynomialQuotient.remainder_of_minpoly_equal_degree
+#check @MinimalPolynomialQuotient.minpoly_recovery_linear_field_cost

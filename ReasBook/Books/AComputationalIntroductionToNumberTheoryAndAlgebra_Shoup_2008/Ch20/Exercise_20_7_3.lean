@@ -1,0 +1,26 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch20.Exercise_20_7_3
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch20.Exercise_20_7_3`. -/
+
+#check @FiniteFieldFactor.exercise_20_7_3_isSeparatingSet
+#check @FiniteFieldFactor.exercise_20_7_3_isSeparatingSet_degree_lt
+#check @FiniteFieldFactor.factorRootProductCostE
+#check @FiniteFieldFactor.factorRootProductConstructionCostE
+#check @FiniteFieldFactor.factorRootProductConstructionCostE_le
+#check @FiniteFieldFactor.factorRootProductConstructionCostE_nonneg
+#check @FiniteFieldFactor.factorRootProductConstructionCostE_isBigO
+#check @FiniteFieldFactor.factorRootProductCostF
+#check @FiniteFieldFactor.factorRootProductConstructionCostF
+#check @FiniteFieldFactor.factorRootProductConstructionCostF_eq
+#check @FiniteFieldFactor.factorRootProductConstructionCostF_nonneg
+#check @FiniteFieldFactor.factorRootProductConstructionCostF_le_costF
+#check @FiniteFieldFactor.factorRootProductConstructionCostF_isBigO
+#check @FiniteFieldFactor.exercise_20_7_3_cost
+#check @FiniteFieldFactor.exercise_20_7_3_cost_F
+#check @FiniteFieldFactor.actual_factor_root_product_programs

@@ -1,0 +1,11 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Ch11.Remark_11_6_7
+
+/-! Library interface for the unchanged chapter module `Ch11.Remark_11_6_7`. -/
+
+#check @ShortExponent.shortExponentRecoveryCost

@@ -1,0 +1,20 @@
+/-
+Authors: Yankun Wang
+-/
+
+module
+
+public import AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.ReasLib.ANTLocalIntegration.Ch18.Theorem_18_1_1
+
+/-! This chapter entry re-exports its original declarations from `ReasLib.ANTLocalIntegration.Ch18.Theorem_18_1_1`. -/
+
+#check @GeneratingPolynomial.generatingPolynomials_eq_annIdeal
+#check @GeneratingPolynomial.isGeneratingPolynomialOfSequence_iff_mem_generatingPolynomials
+#check @GeneratingPolynomial.mem_generatingPolynomials_iff_annIdeal
+#check @GeneratingPolynomial.zero_mem_generatingPolynomials
+#check @GeneratingPolynomial.add_mem_generatingPolynomials
+#check @GeneratingPolynomial.smul_mem_generatingPolynomials
+#check @GeneratingPolynomial.mul_mem_generatingPolynomials
+#check @GeneratingPolynomial.mul_X_mem_generatingPolynomials
+#check @GeneratingPolynomial.generatingPolynomials_eq_span_minimalPoly
+#check @GeneratingPolynomial.mem_generatingPolynomials_iff_dvd_minimalPoly
