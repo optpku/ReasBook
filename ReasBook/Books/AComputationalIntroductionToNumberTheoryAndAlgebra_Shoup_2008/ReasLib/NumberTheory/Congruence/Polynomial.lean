@@ -1,6 +1,6 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: 王彦焜
+Authors: Yankun Wang
 -/
 
 module

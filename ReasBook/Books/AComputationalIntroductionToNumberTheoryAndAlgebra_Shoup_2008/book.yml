@@ -11,7 +11,7 @@ toolchain: "leanprover/lean4:v4.32.0"
 mathlib: v4.32.0
 branch: v4.32.0
 contributors:
-  - name: 王彦焜
+  - name: Yankun Wang
     github: yankunwang1028
 coverage: "Staged Lean 4 formalization of computational number theory and algebra aligned with the book's Version 2. Includes declarations and proofs at different stages, with remaining placeholders and open executable machine and complexity claims."
 statistics:

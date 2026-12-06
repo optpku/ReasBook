@@ -1,12 +1,12 @@
 # A Computational Introduction to Number Theory and Algebra
 
-This project formalizes parts of Victor Shoup's textbook *A Computational Introduction to Number Theory and Algebra*. The reference is the electronic Version 2, dated 2008, corresponding to the second print edition. Its bibliographic author is Victor Shoup. The author of the book-local Lean formalization is 王彦焜 (@yankunwang1028). The exact Lean toolchain is `leanprover/lean4:v4.32.0`. The mathlib revision is `81a5d257c8e410db227a6665ed08f64fea08e997`.
+This project formalizes parts of Victor Shoup's textbook *A Computational Introduction to Number Theory and Algebra*. The reference is the electronic Version 2, dated 2008, corresponding to the second print edition. Its bibliographic author is Victor Shoup. The author of the book-local Lean formalization is Yankun Wang (@yankunwang1028). The exact Lean toolchain is `leanprover/lean4:v4.32.0`. The mathlib revision is `81a5d257c8e410db227a6665ed08f64fea08e997`.
 
 The book entry is `Book.lean`. Definitions and results are represented with their chapter-based local proofs and library dependencies. The local alignment corpus has 2,699 entries. The contribution is staged, with remaining Lean placeholders, including the two item-level gaps for the executable machine and complexity claims in §10.4 (Job #1595 and #1597).
 
 ## Authorship and licensing
 
-王彦焜 (`@yankunwang1028`) confirmed authorship of this Lean project and, on 2026-12-05, confirmed authority to publish the 118 original M2F-exported Lean modules in the general `ReasLib` portion under Apache-2.0. The remaining three general library files were added by this project. The original export is identified by `m2f-export-v1-bc0783e6d5bb0da8`. An export-to-source audit and a comparison against the pinned Mathlib source and the checked ReasBook revisions found no third-party copyright notice or copied code requiring a separate attribution in those 121 files. The source of the mathematical text is Victor Shoup's book. Build dependencies retain their own licenses.
+Yankun Wang (`@yankunwang1028`) confirmed authorship of this Lean project and, on 2026-12-05, confirmed authority to publish the 118 original M2F-exported Lean modules in the general `ReasLib` portion under Apache-2.0. The remaining three general library files were added by this project. The original export is identified by `m2f-export-v1-bc0783e6d5bb0da8`. An export-to-source audit and a comparison against the pinned Mathlib source and the checked ReasBook revisions found no third-party copyright notice or copied code requiring a separate attribution in those 121 files. The source of the mathematical text is Victor Shoup's book. Build dependencies retain their own licenses.
 
 ## Source snapshot
 
