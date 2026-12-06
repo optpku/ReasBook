@@ -2,6 +2,7 @@
   "source": "https://github.com/optpku/ReasBook/blob/main/README.md#books",
   "scope": "project",
   "books": {
+    "AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008": ["Yankun Wang (@yankunwang1028)"],
     "AlgebraicTopology_May_1999": ["Ze Yuan", "Zichen Wang", "Zaiwen Wen"],
     "Analysis2_Tao_2022": ["Chenyi Li", "Min Cui", "Qiming Dai", "Shu Miao", "Wanli Ma", "Yi Yuan", "Zichen Wang", "Ziyu Wang", "Zaiwen Wen"],
     "CombinatorialGroupTheory_Magnus_2004": ["Zichen Wang", "Zaiwen Wen"],
