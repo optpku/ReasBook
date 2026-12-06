@@ -55,3 +55,6 @@ div.main .reader-attribution p:last-child:not(:first-child) { font-size: .8125re
 @media (max-width: 640px) {
     div.main code.hl.lean.block { padding: 0.875rem; font-size: 0.8125rem; }
 }
+
+div.main .reader-principal-result { border-top: 2px solid var(--reader-link); }
+div.main .reader-principal-result .reader-statement-title p { font-size: 1.5rem; }
