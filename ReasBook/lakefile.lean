@@ -80,6 +80,12 @@ lean_lib «HigherDerivativeSendov_2026» where
   roots := #[`HigherDerivativeSendov_2026.Paper]
   globs := #[.submodules `HigherDerivativeSendov_2026]
 
+/-- On the limiting distribution of the number of unitary coprime pairs of random integers. -/
+lean_lib «UnitaryCoprimePairs_LiuLu_2026» where
+  srcDir := "Papers"
+  roots := #[`UnitaryCoprimePairs_LiuLu_2026.Paper]
+  globs := #[.submodules `UnitaryCoprimePairs_LiuLu_2026]
+
 lean_exe "literate-extract" where
   root := `LiterateExtract
   supportInterpreter := true
