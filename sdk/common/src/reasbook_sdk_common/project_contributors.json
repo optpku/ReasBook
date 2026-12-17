@@ -24,6 +24,7 @@
     "BFGSMinimumQOrder_Liu_2026": ["Chenyi Li"],
     "RockafellarSum_2026": ["Zichen Wang"],
     "glowinski_admm_counterexample": ["Qiming Dai"],
+    "ErdosStrausCongruences_Lopez_2024": ["Yankun Wang"],
     "SmoothMinimization_Nesterov_2004": ["Wanli Ma", "Zichen Wang", "Zaiwen Wen"],
     "OnSomeLocalRings_Maassaran_2025": ["Liang Xiao", "Haochen Ju", "Zichen Wang", "Zaiwen Wen"]
   },
