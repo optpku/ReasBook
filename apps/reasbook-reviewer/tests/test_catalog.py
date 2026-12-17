@@ -23,6 +23,13 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(may.source_urls, (
             "https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/AlgebraicTopology_May_1999/",
         ))
+        congruences = records["erdosstrauscongruences_lopez_2024"]
+        self.assertIn("Miguel Angel Lopez", congruences.authors)
+        self.assertEqual(congruences.branches, ("v4.32.0",))
+        self.assertEqual(congruences.source_urls, (
+            "https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/"
+            "ErdosStrausCongruences_Lopez_2024/",
+        ))
         self.assertIn("Benqi Liu", records["dfp_wolfe_local"].authors)
         self.assertIn("Chenyi Li", records["bfgsminimumqorder_liu_2026"].authors)
         self.assertIn("Kangkang Deng", records["tr_lalm_theory"].authors)
@@ -79,6 +86,7 @@ class CatalogTests(unittest.TestCase):
             {
                 "bfgsminimumqorder_liu_2026",
                 "dfp_wolfe_local",
+                "erdosstrauscongruences_lopez_2024",
                 "glowinski_admm_counterexample",
                 "higherderivativesendov_2026",
                 "onsomelocalrings_maassaran_2025",
