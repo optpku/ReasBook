@@ -18,6 +18,7 @@
     "ComputationalMethodsInverseProblems_Vogel_2002": ["Yifan Bai", "Wanli Ma", "Zichen Wang"]
   },
   "papers": {
+    "UnitaryCoprimePairs_LiuLu_2026": ["Yankun Wang"],
     "HigherDerivativeSendov_2026": ["Chengliang Tan"],
     "DFP_wolfe_local": ["Zichen Wang"],
     "TR_LALM_theory": ["Zichen Wang", "Zaiwen Wen"],

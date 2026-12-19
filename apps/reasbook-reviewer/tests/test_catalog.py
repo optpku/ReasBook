@@ -34,6 +34,13 @@ class CatalogTests(unittest.TestCase):
             "https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/"
             "AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/",
         ))
+        unitary = records["unitarycoprimepairs_liulu_2026"]
+        self.assertIn("Kui Liu and Meijie Lu", unitary.authors)
+        self.assertEqual(unitary.branches, ("v4.32.0",))
+        self.assertEqual(unitary.source_urls, (
+            "https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/"
+            "UnitaryCoprimePairs_LiuLu_2026/",
+        ))
         sendov = records["higherderivativesendov_2026"]
         self.assertEqual(sendov.branches, ("v4.32.0",))
         self.assertIn("Chengliang Tan", sendov.authors)
@@ -85,6 +92,7 @@ class CatalogTests(unittest.TestCase):
                 "rockafellarsum_2026",
                 "smoothminimization_nesterov_2004",
                 "tr_lalm_theory",
+                "unitarycoprimepairs_liulu_2026",
             },
         )
 
