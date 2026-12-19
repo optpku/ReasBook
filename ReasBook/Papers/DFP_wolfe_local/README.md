@@ -1,44 +1,105 @@
 # On the nonconvergence of the DFP method
 
-**Published reading (v4.32.0):** [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/) · [Documentation](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFP_wolfe_local/Paper.html) · [Theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/)
+**Adaptive polar proof** · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) · [Theorem index](#theorem-index) · [Dependency graph](#proof-dependencies) · [Verso sources](#verso-reading-order)
 
-**Project-level formalization contributors:** Zichen Wang.
-
-Project-level formalization credit is recorded in the [catalog](https://github.com/optpku/ReasBook/blob/90ac3dd3a968313d0da7a3137680aa895af6a69a/README.md#papers); it is separate from the original reference authors and per-file Lean authorship.
-
-[Center-manifold statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/Paper.html) · [v21 statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/V21/Paper.html) · [v21 theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/v21/?view=paper)
-
-[Reviewer: deployed center-manifold snapshot](https://reasbook.reaslab.io/review/books/dfp_wolfe_local/)
-
-This is a catalog link folder on `main`. The `v4.32.0` source preserves the center-manifold construction and the v21, November 17, November 24 and December 18 polar routes.
-
-- The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
-- The [earlier arXiv version](https://arxiv.org/html/2608.21708v1) and the October 9, 2026 v21 submission are historical references.
-- Zichen Wang ([@imathwy](https://github.com/imathwy)) contributed the Lean formalization under the Apache License, Version 2.0.
+The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
+[Zichen Wang](https://github.com/imathwy) contributed the Lean formalization
+under the Apache License, Version 2.0. The [catalog](../../../README.md#papers)
+records project credit. Each Lean file lists its code authors.
 
 **[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/)**
 
 ## December 18 manuscript
 
-The [20251218 Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean)
-covers Theorems 1–2, Lemmas 3–6, Theorem 7, Corollary 8 and Lemma 9.
-Lemma 4 fixes the growth rates at `1/2` and `3/2` and separates the exact
-initial matrix from the even expansion that holds from cycle one onward.
-The construction works for arbitrary admissible strong Wolfe
-parameters and every Hessian exponent strictly between zero and one.
-The planar convergence theorem assumes weak Wolfe and a locally Lipschitz
-Hessian. Section 5 gives conditional finite-data certificates.
+For any admissible strong Wolfe parameters and any exponent 0 < β < 1,
+Theorem 1 constructs a strongly convex objective with a β-Hölder Hessian.
+The gradient norms tend to one and the iterates accumulate on a circle.
+In the plane, Theorem 2 proves convergence for strongly convex objectives
+with a locally Lipschitz Hessian near the initial level set, even under weak Wolfe.
 
-The [map sources](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/theorem-map/mp20251218/)
-contain a 9-result paper graph and a 313-theorem Lean graph.
-The [reading manifest](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/tools/verso_modules.json)
-adds 17 Verso sections. The December 18 Docs, Verso and map pages await
-publication. The published links above point to the earlier release.
+### Theorem index
 
-With this addition the DFP project has 570 Lean files and 175,073 lines on
+Select a result to see its Lean statement and proof in the [source snapshot](https://github.com/optpku/ReasBook/tree/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/).
+
+| Result | Statement |
+| --- | --- |
+| [Theorem 1](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean#L437-L446 "strongWolfeCounterexample") | Strong Wolfe counterexamples in every dimension ≥ 2, with a sharp Hessian Hölder exponent. |
+| [Theorem 2](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Planar.lean#L497-L514 "planarConvergenceOfStrongConvex") | Planar convergence under strong convexity, weak Wolfe and a locally Lipschitz Hessian near the initial level set. |
+| [Lemma 3](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Step.lean#L30-L49 "uniquePolarStep_iff") | The [polar step formula (i)](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Step.lean#L58-L78 "polarStepFormula") and the [inverse Hessian update (ii)](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Step.lean#L145-L174 "polarInverseUpdate_iff"). |
+| [Lemma 4](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Entries.lean#L388-L433 "concreteEntryContinuation") | Uniform odd and even matrix estimates and reciprocal scale bounds. |
+| [Lemma 5](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean#L336-L361 "Example.concreteGeometry") | Radial products, separation of iterates and Wolfe ratios. |
+| [Lemma 6](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean#L367-L388 "Example.concreteRealization") | Interpolation with a 1/2-Hölder Hessian. |
+| [Theorem 7](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Wolfe.lean#L616-L621 "Example.concreteCounterexample") | An explicit planar example with strong Wolfe parameters 1/4 and 1/2. |
+| [Corollary 8](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean#L450-L464 "identityInitialization") | A counterexample starting from the identity inverse Hessian approximation. |
+| [Lemma 9](https://github.com/optpku/ReasBook/blob/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Degeneration.lean#L664-L680 "planarDegeneration") | Vanishing projected distance and smallest eigenvalue under planar nonconvergence. |
+
+**Lemma 4.** The bounds for $\tau_j^{-3/2}$ use the fixed rates 1/2 and 3/2.
+The odd expansion starts at $j = 0$. The even expansion starts at $j = 1$,
+with the initial matrix $Z_0$ given separately.
+
+### Proof dependencies
+
+The numbers match the [theorem index](#theorem-index). Each arrow points
+from a result to one that uses it in the manuscript. Lemma 9 is used only
+in the planar convergence proof.
+
+```mermaid
+flowchart TD
+    L9["9 · Degeneration"] --> T2["2 · Convergence"]
+    L3["3 · Polar step"] --> L4["4 · Matrix bounds"]
+    L4 --> L5["5 · Orbit geometry"]
+    L5 --> L6["6 · Interpolation"]
+    L6 --> T7["7 · Planar example"]
+    L5 --> T7
+    L4 --> T7
+    L3 --> T7
+    L3 --> T1["1 · General case"]
+    L4 --> T1
+    L5 --> T1
+    L6 --> T1
+    T1 --> C8["8 · Identity start"]
+    classDef result fill:#e4f2ff,stroke:#3174ab,color:#123c61
+    classDef lemma fill:#e6f5ef,stroke:#33856b,color:#13503e
+    class T1,T2,T7,C8 result
+    class L3,L4,L5,L6,L9 lemma
+```
+
+The [paper graph](https://github.com/optpku/ReasBook/blob/4274e5012e2a9ba57ab6b2fba7eccf94797ecda1/ReasBook/Papers/DFP_wolfe_local/theorem-map/mp20251218/overview-data.json) records all 13 arrows.
+The [Lean graph](https://github.com/optpku/ReasBook/blob/4274e5012e2a9ba57ab6b2fba7eccf94797ecda1/ReasBook/Papers/DFP_wolfe_local/theorem-map/mp20251218/data.json) tracks 313 public results and 651 dependencies.
+
+### Verso reading order
+
+The 17 links below open the Lean sources in [Verso order](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/tools/verso_modules.json).
+The hosted Docs, Verso and interactive maps still cover the [earlier proofs](#published-reading).
+
+| Topic | Sections |
+| --- | --- |
+| Main results | [Reading guide](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) · [Counterexample and identity initialization](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean) · [Planar convergence](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Planar.lean) |
+| Polar recurrence | [Polar step](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Step.lean) · [First two updates](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/WorkedCycle.lean) · [Continuation](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Cycles.lean) · [Matrix entries](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Entries.lean) |
+| Construction | [Orbit geometry and interpolation](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Trajectory.lean) · [Explicit example](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Wolfe.lean) · [General parameters](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Parameters.lean) |
+| Convergence | [Secant degeneration](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Degeneration.lean) |
+| Asymptotics | [Projection](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Projection.lean) · [Spectrum](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Spectrum.lean) · [Orbit asymptotics](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Orbit.lean) |
+| Section 5 | [Cutoff](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Cutoff.lean) · [Finite interpolant](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Interpolant.lean) · [Adaptive turns and data conditions](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Prescription.lean) |
+
+Section 5 proves conditional certificates. The Wolfe ratio tests and the
+coefficient bound are hypotheses on the data. The
+[data checker](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/tools/check_mp20251218_data.py) verifies them separately.
+
+The DFP project has 570 Lean files and 175,073 lines on
 `leanprover/lean4:v4.32.0`. All 462 theorems and lemmas in the 17 new modules
 are proved. The 313 public results use only `propext`, `Classical.choice` and
 `Quot.sound` in the kernel audit.
+
+## Published reading
+
+The [earlier arXiv version](https://arxiv.org/html/2608.21708v1) and the
+October 9, 2026 v21 submission predate the December update.
+
+[Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/) · [Documentation](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFP_wolfe_local/Paper.html) · [Theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/)
+
+[Center-manifold statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/Paper.html) · [v21 statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/V21/Paper.html) · [v21 theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/v21/?view=paper)
+
+[Reviewer: deployed center-manifold snapshot](https://reasbook.reaslab.io/review/books/dfp_wolfe_local/)
 
 ## Proof versions
 
