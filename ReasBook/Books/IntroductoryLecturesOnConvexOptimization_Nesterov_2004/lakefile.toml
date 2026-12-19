@@ -1,0 +1,26 @@
+name = "NesterovBook"
+defaultTargets = ["IntroductoryLecturesOnConvexOptimization_Nesterov_2004"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "ReasLib"
+git = "https://github.com/optpku/ReasLib.git"
+rev = "c3dc0c3af1b62ae84f82e56787c1bc3e4fec3667"
+
+[[require]]
+name = "doc-gen4"
+git = "https://github.com/leanprover/doc-gen4"
+rev = "v4.32.0"
+
+[[lean_lib]]
+name = "Incoming"
+globs = ["Incoming.+"]
+
+[[lean_lib]]
+name = "IntroductoryLecturesOnConvexOptimization_Nesterov_2004"
+srcDir = ".."
+roots = ["IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Proofs"]
+globs = ["IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Proofs", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap01.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap02.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap03.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap04.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap05.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap06.*", "IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap07.*"]

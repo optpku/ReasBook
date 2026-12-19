@@ -1,0 +1,34 @@
+schema_version: 1
+id: IntroductoryLecturesOnConvexOptimization_Nesterov_2004
+title: Lectures on Convex Optimization
+authors:
+- Yurii Nesterov
+edition: 2nd ed.
+publisher: Springer
+year: 2018
+isbn: 978-3-319-91577-7
+toolchain: leanprover/lean4:v4.32.0
+mathlib: v4.32.0
+branch: v4.32.0
+contributors:
+- name: Chenyi Li
+  github: chenyili0818
+- name: Siyuan Shao
+- name: Yijie Wang
+- name: Feiming Wang
+- name: Weiran Shi
+- name: Yuhao Jiang
+- name: Zebo Liu
+- name: Wentao Long
+coverage: This edition covers Chapters 1–7 of the 2018 second edition. The directory
+  keeps its historical identifier. The 1,612 indexed items include definitions, algorithms,
+  exercises and references to existing declarations. Some source statements required
+  corrected hypotheses or counterexamples. See the audit in this directory for the
+  disposition of each historical placeholder.
+statistics:
+  lean_files: 1827
+  lean_lines: 342778
+  sorry: 0
+  admit: 0
+build_command: cd ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004
+  && lake build

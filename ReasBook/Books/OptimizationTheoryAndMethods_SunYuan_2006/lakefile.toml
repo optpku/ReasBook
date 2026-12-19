@@ -1,0 +1,30 @@
+name = "SunYuanBook"
+defaultTargets = ["OptimizationTheoryAndMethods_SunYuan_2006"]
+
+[leanOptions]
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "ReasLib"
+git = "https://github.com/optpku/ReasLib.git"
+rev = "c3dc0c3af1b62ae84f82e56787c1bc3e4fec3667"
+
+[[require]]
+name = "doc-gen4"
+git = "https://github.com/leanprover/doc-gen4"
+rev = "v4.32.0"
+
+[[lean_lib]]
+name = "Incoming"
+globs = ["Incoming.+"]
+
+[[lean_lib]]
+name = "SunYuanOptimizationTheoryMethods"
+globs = ["SunYuanOptimizationTheoryMethods.+"]
+
+[[lean_lib]]
+name = "OptimizationTheoryAndMethods_SunYuan_2006"
+srcDir = ".."
+roots = ["OptimizationTheoryAndMethods_SunYuan_2006.Book", "OptimizationTheoryAndMethods_SunYuan_2006.Proofs"]
+globs = ["OptimizationTheoryAndMethods_SunYuan_2006.Book", "OptimizationTheoryAndMethods_SunYuan_2006.Proofs", "OptimizationTheoryAndMethods_SunYuan_2006.Chap01.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap02.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap03.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap04.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap05.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap06.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap07.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap08.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap09.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap10.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap11.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap12.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap13.*", "OptimizationTheoryAndMethods_SunYuan_2006.Chap14.*"]
