@@ -3,9 +3,11 @@
 **Adaptive polar proof** · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) · [Theorem index](#theorem-index) · [Dependency graph](#proof-dependencies) · [Verso sources](#verso-reading-order)
 
 The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
-[Zichen Wang](https://github.com/imathwy) contributed the
-[Lean formalization](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/) under the Apache License, Version 2.0.
-The [catalog](../../../README.md#papers) records project credit. Each Lean file lists its code authors.
+[Zichen Wang](https://github.com/imathwy) contributed the Lean formalization
+under the Apache License, Version 2.0. The [catalog](../../../README.md#papers)
+records project credit. Each Lean file lists its code authors.
+
+**[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/)**
 
 ## December 18 manuscript
 
