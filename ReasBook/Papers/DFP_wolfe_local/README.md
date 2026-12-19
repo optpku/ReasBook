@@ -1,6 +1,6 @@
 # On the nonconvergence of the DFP method
 
-**Adaptive polar proof** · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) · [Theorem index](#theorem-index) · [Dependency graph](#proof-dependencies) · [Verso sources](#verso-reading-order)
+**Adaptive polar proof (20251218)** · [Interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) · [Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) · [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-guide/) · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean)
 
 The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
 [Zichen Wang](https://github.com/imathwy) contributed the Lean formalization
@@ -19,7 +19,7 @@ with a locally Lipschitz Hessian near the initial level set, even under weak Wol
 
 ### Theorem index
 
-Select a result to see its Lean statement and proof in the [source snapshot](https://github.com/optpku/ReasBook/tree/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/).
+Select a result to open its Lean statement and proof in the [source snapshot](https://github.com/optpku/ReasBook/tree/9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/).
 
 | Result | Statement |
 | --- | --- |
@@ -39,47 +39,28 @@ with the initial matrix $Z_0$ given separately.
 
 ### Proof dependencies
 
-The numbers match the [theorem index](#theorem-index). Each arrow points
-from a result to one that uses it in the manuscript. Lemma 9 is used only
-in the planar convergence proof.
+The [interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) shows all nine numbered results and
+the 13 dependencies in the paper. Select [Lemma 4](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper#mp18-lemma-4) to read the
+matrix estimates alongside the Lean proof. The two views use the same
+[ReasBook theorem graph reader](../../../sdk/theorem_graph/) as the other papers.
 
-```mermaid
-flowchart TD
-    L9["9 · Degeneration"] --> T2["2 · Convergence"]
-    L3["3 · Polar step"] --> L4["4 · Matrix bounds"]
-    L4 --> L5["5 · Orbit geometry"]
-    L5 --> L6["6 · Interpolation"]
-    L6 --> T7["7 · Planar example"]
-    L5 --> T7
-    L4 --> T7
-    L3 --> T7
-    L3 --> T1["1 · General case"]
-    L4 --> T1
-    L5 --> T1
-    L6 --> T1
-    T1 --> C8["8 · Identity start"]
-    classDef result fill:#e4f2ff,stroke:#3174ab,color:#123c61
-    classDef lemma fill:#e6f5ef,stroke:#33856b,color:#13503e
-    class T1,T2,T7,C8 result
-    class L3,L4,L5,L6,L9 lemma
-```
-
-The [paper graph](https://github.com/optpku/ReasBook/blob/4274e5012e2a9ba57ab6b2fba7eccf94797ecda1/ReasBook/Papers/DFP_wolfe_local/theorem-map/mp20251218/overview-data.json) records all 13 arrows.
-The [Lean graph](https://github.com/optpku/ReasBook/blob/4274e5012e2a9ba57ab6b2fba7eccf94797ecda1/ReasBook/Papers/DFP_wolfe_local/theorem-map/mp20251218/data.json) tracks 313 public results and 651 dependencies.
+The [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) covers 313 public results and 651 dependencies.
+Choose **Neighborhood** to trace a single proof, or **Full graph** to
+explore all declarations. **Stmt** and **Proof** filter the edges by origin.
 
 ### Verso reading order
 
-The 17 links below open the Lean sources in [Verso order](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/tools/verso_modules.json).
-The hosted Docs, Verso and interactive maps still cover the [earlier proofs](#published-reading).
+Start with the [reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-guide/) or use the
+[API index](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) to find a declaration. Each section links to its Lean source.
 
 | Topic | Sections |
 | --- | --- |
-| Main results | [Reading guide](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) · [Counterexample and identity initialization](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Counterexample.lean) · [Planar convergence](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Planar.lean) |
-| Polar recurrence | [Polar step](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Step.lean) · [First two updates](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/WorkedCycle.lean) · [Continuation](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Cycles.lean) · [Matrix entries](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Polar/Entries.lean) |
-| Construction | [Orbit geometry and interpolation](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Trajectory.lean) · [Explicit example](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Wolfe.lean) · [General parameters](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Construction/Parameters.lean) |
-| Convergence | [Secant degeneration](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Convergence/Degeneration.lean) |
-| Asymptotics | [Projection](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Projection.lean) · [Spectrum](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Spectrum.lean) · [Orbit asymptotics](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Asymptotics/Orbit.lean) |
-| Section 5 | [Cutoff](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Cutoff.lean) · [Finite interpolant](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Interpolant.lean) · [Adaptive turns and data conditions](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Finite/Prescription.lean) |
+| Main results | [Reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-guide/) · [Counterexample and identity initialization](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-counterexample/) · [Planar convergence](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-planar/) |
+| Polar recurrence | [Polar step](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-step/) · [First two updates](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-worked-cycle/) · [Continuation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-cycles/) · [Matrix entries](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-entries/) |
+| Construction | [Orbit geometry and interpolation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-trajectory/) · [Explicit example](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-wolfe/) · [General parameters](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-parameters/) |
+| Convergence | [Secant degeneration](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-degeneration/) |
+| Asymptotics | [Projection](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-projection/) · [Spectrum](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-spectrum/) · [Orbit asymptotics](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-orbit/) |
+| Section 5 | [Cutoff](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-cutoff/) · [Finite interpolant](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-interpolant/) · [Adaptive turns and data conditions](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-prescription/) |
 
 Section 5 proves conditional certificates. The Wolfe ratio tests and the
 coefficient bound are hypotheses on the data. The
@@ -92,14 +73,15 @@ are proved. The 313 public results use only `propext`, `Classical.choice` and
 
 ## Published reading
 
-The [earlier arXiv version](https://arxiv.org/html/2608.21708v1) and the
-October 9, 2026 v21 submission predate the December update.
+The [December 18 edition](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/) includes 17 new Verso sections.
+The [earlier proofs](#proof-versions) retain their own source links.
+The [previous site release](https://github.com/optpku/ReasBook/releases/tag/reasbook-site-20261205T153722Z-a231f3e9204f)
+contains the archived interactive graphs.
 
-[Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/) · [Documentation](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFP_wolfe_local/Paper.html) · [Theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/)
-
-[Center-manifold statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/Paper.html) · [v21 statements](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/V21/Paper.html) · [v21 theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/v21/?view=paper)
-
-[Reviewer: deployed center-manifold snapshot](https://reasbook.reaslab.io/review/books/dfp_wolfe_local/)
+[Earlier arXiv version](https://arxiv.org/html/2608.21708v1) ·
+[Center-manifold Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/Paper.html) ·
+[v21 Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/V21/Paper.html) ·
+[Reviewer for the center-manifold proof](https://reasbook.reaslab.io/review/books/dfp_wolfe_local/)
 
 ## Proof versions
 
@@ -114,15 +96,15 @@ October 9, 2026 v21 submission predate the December update.
 The v21 counterexample retains the source polar recurrence and explicit cutoff
 interpolation. Its independent Proposition 8 follows graph-transform iterate
 bounds and Arzelà–Ascoli. The separate Section 6 interpolation retains the
-manuscript's disjoint-open-ball premise and eventual support-radius orders;
-it does not assert a hatted Wolfe counterexample.
+manuscript's disjoint-open-ball premise and eventual support-radius orders.
+It does not assert a hatted Wolfe counterexample.
 
 The [v21 graph source](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/theorem-map/v21/)
 has an eight-node paper-numbered view and a detailed compiled-declaration view.
 Numbered nodes quote the exact manuscript statement above the corresponding
-Lean code; all projected edges retain compiled witness paths and immutable
+Lean code. All projected edges retain compiled witness paths and immutable
 GitHub source links. The original proof's graph and quoted statements remain
-available separately.
+available in the previous release.
 
 The earlier two-route snapshot had 502 Lean files, 144,521 physical lines and 5,550
 declaration heads, with no `sorry`, `admit` or custom axioms. The final v21 audit
