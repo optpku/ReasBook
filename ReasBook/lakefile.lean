@@ -74,6 +74,12 @@ lean_lib «glowinski_admm_counterexample» where
   globs := #[.submodules `glowinski_admm_counterexample]
   weakLeanArgs := #["-j1", "-M16384"]
 
+/-- A Complete Congruence System for the Erdos-Straus Conjecture. -/
+lean_lib «ErdosStrausCongruences_Lopez_2024» where
+  srcDir := "Papers"
+  roots := #[`ErdosStrausCongruences_Lopez_2024.Paper]
+  globs := #[.submodules `ErdosStrausCongruences_Lopez_2024]
+
 /-- Higher-derivative conjectures of Sendov. -/
 lean_lib «HigherDerivativeSendov_2026» where
   srcDir := "Papers"
