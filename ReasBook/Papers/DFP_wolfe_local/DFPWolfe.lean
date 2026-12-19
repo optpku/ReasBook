@@ -9,13 +9,12 @@ public import DFPWolfe.Paper
 public import DFPWolfe.V21.Paper
 public import DFPWolfe.Latest.Paper
 public import DFPWolfe.MP20251124.Paper
+public import DFPWolfe.MP20251218.Paper
 
-/-! # DFP under Wolfe line searches
+/-! # On the nonconvergence of the DFP method
 
-The latest general polar proof is exported by `DFPWolfe.Latest.Paper`, and the
-20251124 paper-numbered interface by `DFPWolfe.MP20251124.Paper`.
-The original center-manifold proof and v21 fixed-exponent polar proof are
-preserved through `DFPWolfe.Paper` and `DFPWolfe.V21.Paper`. Each route includes
-source-facing counterexample, identity initialization and planar convergence results.
-See `DFPWolfe/README.md` for the original result index.
+The December 18 manuscript is exported by `DFPWolfe.MP20251218.Paper`.
+It shares polar update and scaling lemmas with the November 24 route.
+The center-manifold, v21, November 17 and November 24 entries remain available
+under their original module names.
 -/
