@@ -104,8 +104,93 @@
       "module": "DFPWolfe.V21.FullTurn",
       "title": "v21: complete-turn distance on the same Wolfe witness",
       "slug": "v21-full-turn"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Paper",
+      "title": "20251218 · Reading guide and theorem index",
+      "slug": "mp20251218-guide"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Counterexample",
+      "title": "20251218 · Theorem 1 and Corollary 8 · Counterexample and identity initialization",
+      "slug": "mp20251218-counterexample"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Convergence.Planar",
+      "title": "20251218 · Theorem 2 · Planar convergence under weak Wolfe",
+      "slug": "mp20251218-planar"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Polar.Step",
+      "title": "20251218 · Lemma 3 · Polar steps and uniform estimates",
+      "slug": "mp20251218-step"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Polar.WorkedCycle",
+      "title": "20251218 · The first two DFP updates",
+      "slug": "mp20251218-worked-cycle"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Polar.Cycles",
+      "title": "20251218 · Lemma 4 · Continuation and the reciprocal scale",
+      "slug": "mp20251218-cycles"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Polar.Entries",
+      "title": "20251218 · Lemma 4 · Uniform entry estimates along the adaptive orbit",
+      "slug": "mp20251218-entries"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Construction.Trajectory",
+      "title": "20251218 · Lemmas 5–6 · Geometry and interpolation",
+      "slug": "mp20251218-trajectory"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Construction.Wolfe",
+      "title": "20251218 · Theorem 7 · Explicit planar counterexample",
+      "slug": "mp20251218-wolfe"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Construction.Parameters",
+      "title": "20251218 · General Wolfe parameters and Hölder exponents",
+      "slug": "mp20251218-parameters"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Convergence.Degeneration",
+      "title": "20251218 · Lemma 9 · Planar secant degeneration",
+      "slug": "mp20251218-degeneration"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Asymptotics.Projection",
+      "title": "20251218 · Projection estimates for the adaptive orbit",
+      "slug": "mp20251218-projection"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Asymptotics.Spectrum",
+      "title": "20251218 · Spectral estimates along the orbit",
+      "slug": "mp20251218-spectrum"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Asymptotics.Orbit",
+      "title": "20251218 · Asymptotics of the adaptive orbit",
+      "slug": "mp20251218-orbit"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Finite.Cutoff",
+      "title": "20251218 · Section 5 · Quintic cutoff and Hessian estimates",
+      "slug": "mp20251218-cutoff"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Finite.Interpolant",
+      "title": "20251218 · Section 5 · Finite interpolant",
+      "slug": "mp20251218-interpolant"
+    },
+    {
+      "module": "DFPWolfe.MP20251218.Finite.Prescription",
+      "title": "20251218 · Section 5 · Adaptive turns and data conditions",
+      "slug": "mp20251218-prescription"
     }
   ],
   "schemaVersion": 1,
-  "description": "Preserve the original eight routes and three v21 foundation URLs; add the complete v21 numbered results and source refinements from the same immutable snapshot."
+  "description": "Eight center-manifold routes, thirteen v21 routes and seventeen sections for the December 18 manuscript."
 }
