@@ -6,6 +6,7 @@ import subprocess
 import unittest
 
 from generate_paper_graph import verify
+from historical_source import snapshot_bytes
 
 
 class V21ResourceTests(unittest.TestCase):
@@ -25,8 +26,8 @@ class V21ResourceTests(unittest.TestCase):
             'main-theorems', 'global-convergence', 'level-set-convergence',
             'holder-regularity', 'holder-sharpness', 'secant-degeneration',
             'planar-convergence', 'hessian-holder'])
-        self.assertEqual(len(routes), 21)
-        self.assertTrue(all(row['slug'].startswith('v21-') for row in routes[8:]))
+        self.assertEqual(len(routes), 38)
+        self.assertTrue(all(row['slug'].startswith('v21-') for row in routes[8:21]))
         self.assertNotEqual(self.graph['project']['commit'],
             json.loads((self.paper / 'theorem-map/data.json').read_text())['project']['commit'])
 
@@ -38,13 +39,19 @@ class V21ResourceTests(unittest.TestCase):
         self.assertIn('Complete v21 numbered results 1–8', self.graph['generation']['scope'])
         names = {item['id'] for item in items}
         commit = self.graph['project']['commit']
-        checked_files = set()
+        checked_files = {}
         for item in items:
             self.assertEqual(item['dependencyEvidence'], 'compiled')
             self.assertTrue(item['file'].startswith(('DFPWolfe/', 'ReasLib/')))
             source = self.paper / item['file']
-            self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), item['sourceSha256'])
-            lines = source.read_text().splitlines(keepends=True)
+            if source not in checked_files:
+                relative = source.relative_to(self.repo).as_posix()
+                pinned = subprocess.check_output(['git', 'show', f'{commit}:{relative}'], cwd=self.repo)
+                self.assertEqual(pinned, snapshot_bytes(source))
+                checked_files[source] = pinned
+            content = checked_files[source]
+            self.assertEqual(hashlib.sha256(content).hexdigest(), item['sourceSha256'])
+            lines = content.decode().splitlines(keepends=True)
             start = item['line'] - 1
             self.assertIn(item['leanCode'], ''.join(lines[start:item['endLine']]))
             self.assertRegex(item['leanCode'].lstrip(), r'^(?:theorem|lemma)\s')
@@ -52,11 +59,6 @@ class V21ResourceTests(unittest.TestCase):
                 set(item['statementDependencies']) | set(item['proofDependencies']))
             self.assertTrue(set(item['dependencies']) <= names)
             self.assertNotIn(item['id'], item['dependencies'])
-            if item['file'] not in checked_files:
-                relative = source.relative_to(self.repo).as_posix()
-                pinned = subprocess.check_output(['git', 'show', f'{commit}:{relative}'], cwd=self.repo)
-                self.assertEqual(pinned, source.read_bytes())
-                checked_files.add(item['file'])
 
     def test_exact_statement_inventory_and_scope(self):
         statements = json.loads((self.paper / 'theorem-map/v21/paper-statements.json').read_text())

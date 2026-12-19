@@ -123,7 +123,8 @@ def main():
             lean_root, row['slug'] + '.log')
         if before != hashlib.sha256(source.read_bytes()).hexdigest():
             raise RuntimeError(f'Source changed during extraction: {module}')
-        if not json.loads(output.read_text()).get('items'):
+        highlighted = json.loads(output.read_text())
+        if not (highlighted if isinstance(highlighted, list) else highlighted.get('items')):
             raise RuntimeError(f'No source items extracted for {module}')
         sources.append({**row, 'file': relative.as_posix(), 'sourceSha256': before,
                         'literateSha256': hashlib.sha256(output.read_bytes()).hexdigest()})
@@ -140,26 +141,22 @@ def main():
     spec.loader.exec_module(gen)
     entries = [gen.Entry('papers', row['module'], row['title'],
         f"papers/dfp_wolfe_local/sections/{row['slug']}/", 'DFP_wolfe_local',
-        0, index + 1, 0, row['slug']) for index, row in enumerate(modules)]
-    gen.PAPER_TITLES['DFP_wolfe_local'] = 'DFP: nonconvergence and planar convergence'
+        0, index + 1, 0, row['slug'], from_reading_manifest=True) for index, row in enumerate(modules)]
+    gen.PAPER_TITLES['DFP_wolfe_local'] = 'On the nonconvergence of the DFP method'
     gen.collect_entries = lambda *args: entries
     gen.parse_args = lambda: argparse.Namespace(repo_root=str(workspace), repo_root_option=None)
     gen.main()
 
-    sections = web / 'ReasBookSite/Sections.lean'
-    contents = sections.read_text()
-    contents = contents.replace('/ReasBook/versions/v4.32.0/docs/ReasBook/',
-                                '/ReasBook/versions/v4.32.0/docs/DFP_wolfe_local/')
-    sections.write_text(contents)
     landing = web / 'ReasBookSite/WorkPages/Papers/DFP_wolfe_local.lean'
     lines = ['import VersoBlog', 'open Verso Genre Blog', '',
-        '#doc (Page) "Classical DFP under Wolfe conditions" =>', '',
-        'The formalization covers a strong Wolfe nonconvergence counterexample, its sharp one-half Hölder Hessian regularity, and planar convergence under a locally Lipschitz Hessian.', '',
-        '[API documentation](/ReasBook/sites/dfp_wolfe_local/docs/) · '
+        '#doc (Page) "On the nonconvergence of the DFP method" =>', '',
+        'For every exponent strictly between zero and one, a strongly convex function with a Hölder Hessian can admit a nonconvergent DFP orbit under strong Wolfe. In the plane, a locally Lipschitz Hessian gives convergence under weak Wolfe.', '',
+        '[20251218 theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/mp20251218/?view=paper) · '
+        '[API documentation](/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) · '
         '[Original dependency map](/ReasBook/theorem-maps/papers/dfp_wolfe_local/) · '
         '[v21 dependency map](/ReasBook/theorem-maps/papers/dfp_wolfe_local/v21/) · '
         f'[Lean source](https://github.com/optpku/ReasBook/tree/{revision}/ReasBook/Papers/DFP_wolfe_local/)', '',
-        'The original eight routes retain the center-manifold proof and convergence results. The v21 routes cover the complete polar proof, numbered results 1–8, quantitative identity initialization and comparisons on the same Wolfe witness. The independent Section 6 interpolation retains the manuscript’s disjoint-open-ball premise and eventual support-radius orders.', '',
+        'The December 18 sections cover the nine numbered results and the conditional finite experiment. The original eight routes retain the center-manifold proof and convergence results. The v21 routes cover the complete polar proof, numbered results 1–8, quantitative identity initialization and comparisons on the same Wolfe witness. The independent Section 6 interpolation retains the manuscript’s disjoint-open-ball premise and eventual support-radius orders.', '',
         '# Reading guide', '']
     for row in modules:
         lines.append(f"- [{row['title']}](/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/{row['slug']}/)")

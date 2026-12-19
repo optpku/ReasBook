@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 
 from extract_paper_lean import excerpt
+from historical_source import snapshot_bytes
 
 
 class LeanExcerptTests(unittest.TestCase):
@@ -25,7 +26,7 @@ class LeanExcerptTests(unittest.TestCase):
         self.assertEqual(len(expected), 32)
         self.assertEqual(data['sourceCommit'], graph['project']['commit'])
         for name, row in data['declarations'].items():
-            source = (root / row['file']).read_bytes()
+            source = snapshot_bytes(root / row['file'])
             self.assertEqual(hashlib.sha256(source).hexdigest(), row['sourceSha256'])
             exact = excerpt(source.decode(), row['startLine'], row['endLine'], row['endColumn'])
             self.assertEqual(row['code'], exact, name)

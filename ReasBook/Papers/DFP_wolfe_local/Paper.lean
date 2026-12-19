@@ -10,14 +10,14 @@ public import DFPWolfe
 public import DFPWolfe.Paper
 public import DFPWolfe.V21.Paper
 public import DFPWolfe.Latest.Paper
+public import DFPWolfe.MP20251124.Paper
+public import DFPWolfe.MP20251218.Paper
 
 /-!
-# A counterexample to global convergence of classical DFP under the standard
-strong Wolfe conditions
+# On the nonconvergence of the DFP method
 
-This ReasBook entry preserves the original center-manifold route, the earlier
-fixed-exponent v21 polar route, and the current `20251117-DFP/arXiv.tex`
-general polar route. The current manuscript uses one shared theorem counter: Lemmas 1–2,
-Proposition 3, Lemmas 4–9, Theorem 10, Corollary 11, Lemma 12, and
-Theorem 13.
+The 20251218 manuscript numbers Theorems 1–2, Lemmas 3–6, Theorem 7,
+Corollary 8 and Lemma 9 in a shared sequence. Its entry is
+`DFPWolfe.MP20251218.Paper`. Section 5 isolates the hypotheses on finite data.
+All four earlier proof routes are preserved.
 -/
