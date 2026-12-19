@@ -217,7 +217,14 @@ if not SITE_ROOT.endswith("/"):
 
 DOCS_BASE = f"{SITE_BASE}docs/ReasBook/"
 
+# These book targets publish doc-gen4 output under their Lean module names.
+FLAT_OPTIMIZATION_BOOKS = {
+    "IntroductoryLecturesOnConvexOptimization_Nesterov_2004": "Lectures on Convex Optimization (Nesterov, 2018)",
+    "OptimizationTheoryAndMethods_SunYuan_2006": "Optimization Theory and Methods (Sun and Yuan, 2006)",
+}
+
 BOOK_TITLES = {
+    **FLAT_OPTIMIZATION_BOOKS,
     "ConvexAnalysis_Rockafellar_1970": "Convex Analysis (Rockafellar, 1970)",
     "IntegerProgramming_Conforti_2014": "Integer Programming (Conforti et al., 2014)",
     "Analysis2_Tao_2022": "Analysis II (Tao, 2022)",
@@ -750,6 +757,8 @@ def _module_to_docs_path(source_root: Path, module_name: str) -> str:
     books_prefix = _layout_prefix(source_root, "books")
     papers_prefix = _layout_prefix(source_root, "papers")
     parts = module_name.split(".")
+    if parts[0] in FLAT_OPTIMIZATION_BOOKS:
+        return "/".join(parts)
     if books_prefix == "" and not module_name.startswith("Books."):
         parts = ["Books"] + parts
     elif papers_prefix == "" and not module_name.startswith("Papers."):
@@ -1450,7 +1459,7 @@ def write_work_pages(repo_root: Path, source_root: Path, entries: list[Entry]) -
         lines.append(f'#doc (Page) {lean_string(title)} =>')
         lines.append("")
         page_route = home_entry.route if home_entry is not None else f"books/{book.lower()}/"
-        docs_path = f"Books/{book}/Book"  # physical path, always correct
+        docs_path = f"{book}/Book" if book in FLAT_OPTIMIZATION_BOOKS else f"Books/{book}/Book"
         lines.append(f"- [Documentation]({portable_site_link(f'docs/ReasBook/{docs_path}.html')})")
         if (book_dir / "Book.lean").exists():
             lines.append(f"- [Lean source path]({github_tree_link(f'ReasBook/Books/{book}/')})")
