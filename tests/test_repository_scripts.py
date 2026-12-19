@@ -329,25 +329,36 @@ class RepositoryScriptTests(unittest.TestCase):
                 self.assertEqual(update_readme.update_resource_cells(
                     readme, projects, language=language), 0)
 
-    def test_regeneration_preserves_specific_dfp_proof_routes(self) -> None:
-        project = {"kind": "papers", "name": "DFP_wolfe_local", "slug": "dfp_wolfe_local"}
-        for filename, language in (("README.md", "en"), ("README.zh-CN.md", "zh-CN")):
-            with self.subTest(language=language), tempfile.TemporaryDirectory() as temp:
-                text = (ROOT / filename).read_text()
-                rows = "\n".join(line for line in text.splitlines() if "ReasBook/Papers/DFP_wolfe_local/" in line) + "\n"
-                self.assertEqual(len(rows.splitlines()), 3)
-                self.assertIn("DFPWolfe/Paper.html", rows)
-                self.assertIn("DFPWolfe/V21/Paper.html", rows)
-                self.assertIn("/sections/main-theorems/", rows)
-                self.assertIn("/sections/v21-main/", rows)
-                self.assertIn("/dfp_wolfe_local/v21/?view=paper", rows)
-                self.assertIn("https://optpku.github.io/ReasBook/versions/v4.32.0/", rows)
-                self.assertNotIn("reasbook.reaslab.io/artifacts", rows)
-                readme = Path(temp) / filename
-                readme.write_text(rows)
-                self.assertEqual(update_readme.update_resource_cells(
-                    readme, {("papers", "DFP_wolfe_local"): project}, language=language), 0)
-                self.assertEqual(readme.read_text(), rows)
+    def test_dfp_catalogs_show_only_the_current_proof(self) -> None:
+        graph = "theorem-maps/papers/dfp_wolfe_local/"
+        for filename in ("README.md", "README.zh-CN.md", "ReasBook/Papers/README.md"):
+            with self.subTest(filename=filename):
+                text = (ROOT / filename).read_text(encoding="utf-8")
+                rows = [line for line in text.splitlines() if "ReasBook/Papers/DFP_wolfe_local/" in line]
+                self.assertEqual(len(rows), 1)
+                row = rows[0]
+                self.assertIn("On the nonconvergence of the DFP method", row)
+                self.assertIn(graph + "?view=paper)", row)
+                self.assertIn(graph + "?view=lean#strongWolfeCounterexample", row)
+                self.assertIn(graph + "?view=paper#mp18-lemma-4", row)
+                self.assertIn("DFPWolfe/MP20251218/Paper.html", row)
+                self.assertIn("DFPWolfe/MP20251218/Paper.lean", row)
+                self.assertIn("/sections/mp20251218-guide/", row)
+                self.assertNotIn("2608.21708v1", text)
+                self.assertNotIn("dfp_wolfe_local/v21/", text)
+
+    def test_regeneration_preserves_curated_proof_routes(self) -> None:
+        project = {"kind": "papers", "name": "Example", "slug": "example"}
+        rows = (
+            "| **[Example](ReasBook/Papers/Example/)** | source | author | overview |\n"
+            "| ↳ **Proof** | [Lean](ReasBook/Papers/Example/Proof.lean) | | details |\n"
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            readme = Path(temp) / "README.md"
+            readme.write_text(rows)
+            self.assertEqual(update_readme.update_resource_cells(
+                readme, {("papers", "Example"): project}, language="en"), 0)
+            self.assertEqual(readme.read_text(), rows)
 
     def test_public_readmes_keep_build_details_out_of_homepage(self) -> None:
         english = (ROOT / "README.md").read_text(encoding="utf-8")

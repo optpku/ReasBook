@@ -153,8 +153,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
                         end += 1
                     block = "\n".join(lines[index:end])
                     self.assertIn(url, block)
-                    if name != "DFP_wolfe_local":
-                        self.assertIn(url, resource_cell(project, language=language))
+                    self.assertIn(url, resource_cell(project, language=language))
                     with tempfile.TemporaryDirectory() as temp:
                         readme = Path(temp) / filename
                         readme.write_text(original, encoding="utf-8")
@@ -166,7 +165,10 @@ class ReaderEntrypointsTests(unittest.TestCase):
     def test_regeneration_keeps_original_papers_and_source_notes(self):
         projects = {
             ("papers", name): {"kind": "papers", "name": name, "slug": name.lower()}
-            for name in ("DFP_wolfe_local", "RockafellarSum_2026", "BFGSMinimumQOrder_Liu_2026")
+            for name in (
+                "DFP_wolfe_local", "RockafellarSum_2026", "BFGSMinimumQOrder_Liu_2026",
+                "glowinski_admm_counterexample",
+            )
         }
         for filename, language in (("README.md", "en"), ("README.zh-CN.md", "zh-CN")):
             with self.subTest(language=language), tempfile.TemporaryDirectory() as temp:
@@ -176,7 +178,8 @@ class ReaderEntrypointsTests(unittest.TestCase):
                 update_resource_cells(readme, projects, language=language)
                 regenerated = readme.read_text(encoding="utf-8")
                 self.assertEqual(regenerated, original)
-                self.assertIn("https://arxiv.org/html/2608.21708v1", regenerated)
+                self.assertIn("DFPWolfe/MP20251218/Paper.lean", regenerated)
+                self.assertIn("https://arxiv.org/abs/2611.09169", regenerated)
                 self.assertIn("note/rockafellar_sum_technical_note.pdf", regenerated)
                 self.assertIn("note/rockafellar_sum_technical_note.tex", regenerated)
                 self.assertEqual(update_resource_cells(readme, projects, language=language), 0)
@@ -184,6 +187,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
     def test_published_docs_use_the_actual_module_entry_points(self):
         for name, entry in (
             ("BFGSMinimumQOrder_Liu_2026", "ReasBook/BFGSMinimumQOrder_Liu_2026.html"),
+            ("DFP_wolfe_local", "ReasBook/DFPWolfe/MP20251218/Paper.html"),
             ("TR_LALM_theory", "ReasBook/TR_LALM_theory.html"),
             ("glowinski_admm_counterexample", "ReasBook/glowinski_admm_counterexample/Paper.html"),
         ):

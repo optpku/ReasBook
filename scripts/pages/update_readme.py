@@ -18,7 +18,7 @@ from project_catalog import EXCLUDED_PROJECTS, NO_VERSO_PROJECTS
 
 SITE_BASE = "https://optpku.github.io/ReasBook"
 REVIEWER_BASE = "https://reasbook.reaslab.io/review"
-# Verified deployment entry points (release site-20261105T034713Z-fe8615a941bf), relative to each project's
+# Verified deployment entry points relative to each project's
 # docs/ directory. Build outputs use different module roots across toolchains.
 PUBLISHED_DOCS = {
     ("books", "AlgebraicTopology_May_1999"): "ReasBook/AlgebraicTopology_May_1999/Book.html",
@@ -33,7 +33,7 @@ PUBLISHED_DOCS = {
     ("books", "OptimizationTheoryAndMethods_SunYuan_2006"): "ReasBook/OptimizationTheoryAndMethods_SunYuan_2006/Book.html",
     ("books", "RiemannSurfaces_Forster_1981"): "ReasBook/RiemannSurfaces_Forster_1981/Book.html",
     ("papers", "BFGSMinimumQOrder_Liu_2026"): "ReasBook/BFGSMinimumQOrder_Liu_2026.html",
-    ("papers", "DFP_wolfe_local"): "ReasBook/DFP_wolfe_local/Paper.html",
+    ("papers", "DFP_wolfe_local"): "ReasBook/DFPWolfe/MP20251218/Paper.html",
     ("papers", "glowinski_admm_counterexample"): "ReasBook/glowinski_admm_counterexample/Paper.html",
     ("papers", "OnSomeLocalRings_Maassaran_2025"): "ReasBook/OnSomeLocalRings_Maassaran_2025/Paper.html",
     ("papers", "RockafellarSum_2026"): "ReasBook/RockafellarSum_2026/Paper.html",
@@ -54,6 +54,7 @@ PUBLISHED_THEOREM_MAPS = set(PUBLISHED_DOCS) - {
     ("papers", "RockafellarSum_2026"),
 }
 PUBLISHED_VERSO = {
+    ("papers", "DFP_wolfe_local"): "papers/dfp_wolfe_local/sections/mp20251218-guide/",
     ("papers", "glowinski_admm_counterexample"): "glowinski_admm_counterexample/paper/",
 }
 UNPUBLISHED_DOCUMENTATION: set[tuple[str, str]] = set()
@@ -65,6 +66,9 @@ RESOURCE_LABELS = {
     "en": {
         "docs": "Docs",
         "theorem_map": "Theorem map",
+        "paper_map": "Theorem map",
+        "lean_graph": "Lean graph",
+        "lemma_4": "Lemma 4",
         "source_only": "Source only (excluded from the current release profile)",
         "verso_unpublished": "Verso not published",
         "skeleton": "Project skeleton; no statements or Verso reading pages yet",
@@ -73,6 +77,9 @@ RESOURCE_LABELS = {
     "zh-CN": {
         "docs": "文档",
         "theorem_map": "定理依赖图",
+        "paper_map": "交互式定理图",
+        "lean_graph": "Lean 依赖图",
+        "lemma_4": "引理 4",
         "source_only": "仅源代码（不包含在当前发布配置中）",
         "verso_unpublished": "尚未发布 Verso",
         "skeleton": "项目骨架；尚无命题或 Verso 阅读页",
@@ -104,6 +111,16 @@ def resource_cell(project: dict[str, str], *, language: str = "en") -> str:
         pieces.append(f"[Verso]({project_base}/{reading_route})")
     else:
         pieces.append(labels["verso_unpublished"])
+
+    if (kind, name) == ("papers", "DFP_wolfe_local"):
+        # The DFP Reviewer routes still open earlier proofs.
+        graph = f"{project_base}/theorem-maps/{kind}/{slug}/"
+        return " &#124; ".join([
+            f"[{labels['paper_map']}]({graph}?view=paper)",
+            f"[{labels['lean_graph']}]({graph}?view=lean#strongWolfeCounterexample)",
+            f"[{labels['lemma_4']}]({graph}?view=paper#mp18-lemma-4)",
+            *pieces,
+        ])
 
     if (kind, name) in PUBLISHED_THEOREM_MAPS:
         pieces.append(

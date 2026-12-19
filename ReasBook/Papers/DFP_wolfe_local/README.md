@@ -66,55 +66,8 @@ Section 5 proves conditional certificates. The Wolfe ratio tests and the
 coefficient bound are hypotheses on the data. The
 [data checker](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/tools/check_mp20251218_data.py) verifies them separately.
 
-The DFP project has 570 Lean files and 175,073 lines on
-`leanprover/lean4:v4.32.0`. All 462 theorems and lemmas in the 17 new modules
-are proved. The 313 public results use only `propext`, `Classical.choice` and
-`Quot.sound` in the kernel audit.
+### Lean verification
 
-## Published reading
-
-The [December 18 edition](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/) includes 17 new Verso sections.
-The [earlier proofs](#proof-versions) retain their own source links.
-The [previous site release](https://github.com/optpku/ReasBook/releases/tag/reasbook-site-20261205T153722Z-a231f3e9204f)
-contains the archived interactive graphs.
-
-[Earlier arXiv version](https://arxiv.org/html/2608.21708v1) ·
-[Center-manifold Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/Paper.html) ·
-[v21 Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/V21/Paper.html) ·
-[Reviewer for the center-manifold proof](https://reasbook.reaslab.io/review/books/dfp_wolfe_local/)
-
-## Proof versions
-
-| Version | Source | Coverage |
-| --- | --- | --- |
-| Original center-manifold construction | [Original entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/Paper.lean) | Complete counterexample, identity initialization, sharp Hölder regularity and planar convergence. |
-| October 9, 2026 v21 polar construction | [v21 entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/V21/Paper.lean) · [Correspondence](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/V21/) | Complete numbered results 1–8, quantitative identity initialization, same-witness sequence comparisons and complete-turn geometry. |
-| November 17 general polar proof | [20251117 entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/Latest/Paper.lean) | General polar construction and planar convergence. |
-| November 24 polar proof | [20251124 entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251124/Paper.lean) | Historical fixed recurrence with a partial Theorem 4. |
-| December 18 adaptive polar proof | [20251218 entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean) | All nine numbered results and conditional finite-data certificates. |
-
-The v21 counterexample retains the source polar recurrence and explicit cutoff
-interpolation. Its independent Proposition 8 follows graph-transform iterate
-bounds and Arzelà–Ascoli. The separate Section 6 interpolation retains the
-manuscript's disjoint-open-ball premise and eventual support-radius orders.
-It does not assert a hatted Wolfe counterexample.
-
-The [v21 graph source](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/theorem-map/v21/)
-has an eight-node paper-numbered view and a detailed compiled-declaration view.
-Numbered nodes quote the exact manuscript statement above the corresponding
-Lean code. All projected edges retain compiled witness paths and immutable
-GitHub source links. The original proof's graph and quoted statements remain
-available in the previous release.
-
-The earlier two-route snapshot had 502 Lean files, 144,521 physical lines and 5,550
-declaration heads, with no `sorry`, `admit` or custom axioms. The final v21 audit
-checked 182 kernel axiom reports using only `propext`, `Classical.choice` and
-`Quot.sound`. Comparator has not been rerun for this route.
-
-The historical Docs source plan covered 498 reachable modules. The 21-route Verso manifest
-preserves all original reading URLs and adds the complete v21 results. Docs,
-Verso and both dependency maps are published in
-[site-20261105T034713Z-fe8615a941bf](https://github.com/optpku/ReasBook/releases/tag/reasbook-site-20261105T034713Z-fe8615a941bf).
-Both maps provide paper-numbered and Lean-declaration views. The published
-resources use the immutable source snapshot
-[`dac77d53`](https://github.com/optpku/ReasBook/commit/dac77d532d2d28352c5a2af2f9a3a3a1256be1a6).
+All 462 theorems and lemmas in the 17 modules of `DFPWolfe.MP20251218`
+are proved with `leanprover/lean4:v4.32.0`. The kernel audit of the 313 public
+results found only `propext`, `Classical.choice` and `Quot.sound`.
