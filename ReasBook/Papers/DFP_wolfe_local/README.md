@@ -1,6 +1,6 @@
 # On the nonconvergence of the DFP method
 
-**Adaptive polar proof (20251218)** · [Interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) · [Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) · [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-guide/) · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean)
+**Adaptive polar proof** · [Interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) · [Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) · [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/mp20251218-guide/) · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP_wolfe_local/DFPWolfe/MP20251218/Paper.lean)
 
 The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
 [Zichen Wang](https://github.com/imathwy) contributed the Lean formalization
@@ -9,7 +9,7 @@ records project credit. Each Lean file lists its code authors.
 
 **[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Papers/DFP_wolfe_local/)**
 
-## December 18 manuscript
+## Main results
 
 For any admissible strong Wolfe parameters and any exponent 0 < β < 1,
 Theorem 1 constructs a strongly convex objective with a β-Hölder Hessian.
@@ -68,6 +68,6 @@ coefficient bound are hypotheses on the data. The
 
 ### Lean verification
 
-All 462 theorems and lemmas in the 17 modules of `DFPWolfe.MP20251218`
+All 462 theorems and lemmas across the 17 modules of the adaptive polar proof
 are proved with `leanprover/lean4:v4.32.0`. The kernel audit of the 313 public
 results found only `propext`, `Classical.choice` and `Quot.sound`.

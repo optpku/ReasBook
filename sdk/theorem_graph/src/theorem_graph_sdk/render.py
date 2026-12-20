@@ -11,6 +11,7 @@ from typing import Any, Iterable, Mapping
 
 from reasbook_sdk_common import atomic_write_json, atomic_write_text
 
+from . import dfp
 from .analysis import project_title
 from .errors import GraphRenderError
 from .reader import install_reader
@@ -209,9 +210,10 @@ def copy_curated_map(
         if path.is_symlink():
             raise GraphRenderError(f"curated theorem map must not contain symlinks: {path}")
     identity = _project_identity(project)
-    nodes, edges = curated_counts(source)
+    active = dfp.paper_root(source)
+    nodes, edges = curated_counts(active)
     try:
-        shutil.copytree(source, output, dirs_exist_ok=True)
+        shutil.copytree(active, output, dirs_exist_ok=True)
     except OSError as exc:
         raise GraphRenderError(f"could not copy curated theorem map: {exc}") from exc
     metadata = _read_json_object(
@@ -232,12 +234,14 @@ def copy_curated_map(
     _write_json(output / RELEASE_CONTEXT, _release_context(identity))
     _normalize_curated_app(output, identity)
     install_reader(output)
+    if active != source:
+        dfp.prepare_reader(source, output)
 
 
 def curated_counts(source: Path) -> tuple[int, int]:
     """Read counts from metadata, falling back to data.json when needed."""
 
-    source = Path(source)
+    source = dfp.paper_root(Path(source))
     metadata_path = source / "metadata.json"
     data_path = source / "data.json"
     try:
