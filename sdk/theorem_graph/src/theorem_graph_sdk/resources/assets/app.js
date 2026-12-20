@@ -44,6 +44,7 @@
     fatalError: document.getElementById("fatalError")
   };
 
+  var proofReader = document.body && document.body.dataset && document.body.dataset.proofReader === "true";
   var data = null;
   var project = null;
   var items = [];
@@ -326,8 +327,11 @@
       return;
     }
 
-    sections.forEach(function (section) {
-      var sectionItems = visible.filter(function (item) {
+    // Numbered papers follow the order of their results, even across sections.
+    var paperOrder = proofReader && paper;
+    var groups = paperOrder ? [{ label: "Paper order" }] : sections;
+    groups.forEach(function (section) {
+      var sectionItems = paperOrder ? visible : visible.filter(function (item) {
         return item.section === section.id;
       });
       if (!sectionItems.length) {
@@ -364,7 +368,7 @@
         title.textContent = item.title;
         var declaration = document.createElement("span");
         declaration.className = "item-row-decl";
-        declaration.textContent = item.declaration;
+        declaration.textContent = proofReader ? shortLeanNames(item.declaration) : item.declaration;
         copy.appendChild(title);
         copy.appendChild(declaration);
         row.appendChild(label);
@@ -575,8 +579,10 @@
   function buildReviewerGraphDot(model, highlight) {
     var lines = [
       "digraph G {",
-      '  graph [rankdir="LR", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="0.72", outputorder="edgesfirst", splines="spline"];',
-      '  node [style="rounded,filled", fontname="Segoe UI", fontsize="10", margin="0.15,0.09"];',
+      '  graph [rankdir="LR", bgcolor="transparent", pad="0.25", nodesep="0.28", ranksep="' +
+        (proofReader && paper ? "0.44" : "0.72") + '", outputorder="edgesfirst", splines="spline"];',
+      '  node [style="rounded,filled", fontname="Segoe UI", fontsize="' +
+        (proofReader && paper ? "13" : "10") + '", margin="0.15,0.09"];',
       '  edge [arrowhead="normal", arrowsize="0.7"];'
     ];
     model.ids.forEach(function (id) {
@@ -1114,6 +1120,59 @@
     list.appendChild(dd);
   }
 
+  function shortLeanNames(text) {
+    // Qualifiers are only elided for display. Copy uses the exact source slice.
+    return text.replace(/\bDFPWolfe\.(?:MP\d{8}|V\d+)\./g, "");
+  }
+
+  function renderProof(record, index) {
+    var section = document.createElement("section");
+    section.className = "detail-section lean-code-section";
+    var tools = document.createElement("div");
+    tools.className = "proof-tools";
+    var heading = document.createElement("h3");
+    heading.textContent = index ? shortLeanNames(record.declaration) : "Lean proof";
+    tools.appendChild(heading);
+    var source = document.createElement("a");
+    source.className = "detail-source-link";
+    source.href = sourceUrl(record) + "-L" + record.endLine;
+    source.target = "_blank";
+    source.rel = "noreferrer";
+    source.textContent = "Source ↗";
+    source.title = "Open lines " + record.line + "–" + record.endLine + " on GitHub";
+    tools.appendChild(source);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      var copy = document.createElement("button");
+      copy.type = "button";
+      copy.textContent = "Copy";
+      copy.title = "Copy the complete Lean source, including namespace qualifiers";
+      copy.setAttribute("aria-live", "polite");
+      copy.addEventListener("click", async function () {
+        try {
+          await navigator.clipboard.writeText(record.leanCode);
+          copy.textContent = "Copied";
+        } catch (error) {
+          copy.textContent = "Copy failed";
+        }
+        window.setTimeout(function () { copy.textContent = "Copy"; }, 1800);
+      });
+      tools.appendChild(copy);
+    }
+    var pre = document.createElement("pre");
+    pre.className = "lean-code-block";
+    var code = document.createElement("code");
+    code.className = "language-lean";
+    var text = shortLeanNames(record.leanCode);
+    if (window.DFPLeanCode) {
+      code.innerHTML = window.DFPLeanCode.highlight(text);
+    } else {
+      code.textContent = text;
+    }
+    pre.appendChild(code);
+    section.append(tools, pre);
+    return section;
+  }
+
   function renderDetail() {
     var item = selectedItem();
     if (!item) {
@@ -1151,7 +1210,7 @@
     header.appendChild(kicker);
     header.appendChild(heading);
     header.appendChild(subheading);
-    header.appendChild(source);
+    if (!proofReader) header.appendChild(source);
 
     var statementSection = document.createElement("details");
     statementSection.open = readPreference("statement-closed") !== "true";
@@ -1160,7 +1219,7 @@
     });
     statementSection.className = "detail-section";
     var statementHeading = document.createElement("summary");
-    statementHeading.textContent = "Natural-language statement";
+    statementHeading.textContent = proofReader ? "Statement" : "Natural-language statement";
     var statement = document.createElement("article");
     statement.className = "statement";
     renderStatement(statement, item);
@@ -1196,6 +1255,21 @@
     }
     relationSection.appendChild(relationHeading);
     relationSection.appendChild(relationGrid);
+
+    if (proofReader) {
+      var excerpts = item.leanExcerpts || [item];
+      refs.detailContent.replaceChildren(header, statementSection);
+      excerpts.forEach(function (record, index) {
+        refs.detailContent.appendChild(renderProof(record, index));
+      });
+      refs.detailContent.appendChild(relationSection);
+      refs.detailContent.parentElement.scrollTop = 0;
+      if (paper) {
+        document.getElementById("leanViewLink").href = "?view=lean#" +
+          encodeURIComponent(shortLeanNames(item.declaration));
+      }
+      return;
+    }
 
     var leanSection = document.createElement("section");
     leanSection.className = "detail-section";
@@ -1235,6 +1309,7 @@
       return;
     }
     state.selectedId = id;
+    if (proofReader && state.detailCollapsed) setDetailCollapsed(false);
     if (!options || options.updateHash !== false) {
       window.history.replaceState(null, "", "#" + encodeURIComponent(id));
     }
@@ -1269,7 +1344,7 @@
     var handle = document.getElementById("detailResize");
     var panel = document.getElementById("detailPanel");
     var saved = Number(readPreference("detail-width"));
-    var preferred = saved > 0 ? saved : 390;
+    var preferred = saved > 0 ? saved : (proofReader ? 498 : 390);
     var start = null;
 
     function resize(width) {
@@ -1544,7 +1619,7 @@
     // v1 defaulted to full and persisted it automatically. Do not migrate that
     // incidental value into the bounded default; explicit v2 choices persist.
     var savedMode = readPreference("graph-mode-v2");
-    state.graphMode = savedMode === "full" ? "full" : "focus";
+    state.graphMode = savedMode === "full" || (proofReader && paper && !savedMode) ? "full" : "focus";
     var savedDepth = Number(readPreference("graph-depth"));
     var defaultDepth = paperFile && dataFile !== "./data.json" ? 1 : 3;
     state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : defaultDepth;
@@ -1615,6 +1690,10 @@
     var requested = new URLSearchParams(location.search).get("view");
     var paper = requested === "paper" || (requested !== "lean" && document.body.dataset.defaultView === "paper");
     if (paper) dataFile = "./" + paperFile;
+    if (proofReader) {
+      document.body.dataset.nodeView = paper ? "paper" : "lean";
+      refs.mobileDetailButton.textContent = "Statement & proof";
+    }
     var viewLink = document.getElementById(paper ? "paperViewLink" : "leanViewLink");
     if (viewLink) viewLink.setAttribute("aria-current", "page");
   }
