@@ -74,10 +74,11 @@ def install_reader(root: Path) -> bool:
 
     root = Path(root)
     index, app = root / "index.html", root / "app.js"
-    if not index.is_file() or not app.is_file():
+    # A data-backed map can rely entirely on the SDK for its reader.
+    data = root / "data.json"
+    if not index.is_file() or not (data.is_file() or app.is_file()):
         return False
     previous = index.read_text(encoding="utf-8")
-    data = root / "data.json"
     if not data.is_file():
         metadata = root / "metadata.json"
         if not metadata.is_file():

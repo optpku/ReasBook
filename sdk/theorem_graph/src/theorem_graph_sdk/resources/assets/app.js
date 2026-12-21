@@ -1121,8 +1121,20 @@
   }
 
   function shortLeanNames(text) {
-    // Qualifiers are only elided for display. Copy uses the exact source slice.
-    return text.replace(/\bDFPWolfe\.(?:MP\d{8}|V\d+)\./g, "");
+    return text.replace(/^DFPWolfe\.AdaptivePolar\./, "");
+  }
+
+  function selectedHash() {
+    var id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    if (proofReader && paper && !itemById.has(id)) {
+      // Preserve bookmarks from the first numbered reader.
+      var result = id.replace(/^mp\d+-/, "");
+      if (result !== id && itemById.has(result)) {
+        window.history.replaceState(null, "", "#" + encodeURIComponent(result));
+        return result;
+      }
+    }
+    return id;
   }
 
   function renderProof(record, index) {
@@ -1162,7 +1174,7 @@
     pre.className = "lean-code-block";
     var code = document.createElement("code");
     code.className = "language-lean";
-    var text = shortLeanNames(record.leanCode);
+    var text = record.leanCode;
     if (window.DFPLeanCode) {
       code.innerHTML = window.DFPLeanCode.highlight(text);
     } else {
@@ -1521,7 +1533,7 @@
     refs.graphViewport.addEventListener("pointercancel", endPointer);
     refs.graphViewport.addEventListener("dblclick", fitGraph);
     window.addEventListener("hashchange", function () {
-      var id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+      var id = selectedHash();
       if (itemById.has(id) && id !== state.selectedId) {
         selectItem(id, { updateHash: false });
       }
@@ -1609,7 +1621,7 @@
       .join("") || "RB";
     populateFilters();
     renderLegend();
-    var hashId = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    var hashId = selectedHash();
     state.selectedId = itemById.has(hashId) ? hashId : (items[0] ? items[0].id : "");
     var savedLayout = readPreference("layout-choice");
     state.layoutMode = savedLayout === "layered" ? "layered" : "natural";

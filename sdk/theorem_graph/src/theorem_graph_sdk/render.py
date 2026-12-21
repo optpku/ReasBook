@@ -233,8 +233,10 @@ def copy_curated_map(
     _write_json(output / "metadata.json", metadata)
     _write_json(output / RELEASE_CONTEXT, _release_context(identity))
     _normalize_curated_app(output, identity)
-    install_reader(output)
+    installed = install_reader(output)
     if active != source:
+        if not installed:
+            raise GraphRenderError("missing DFP reader index or graph data")
         dfp.prepare_reader(source, output)
 
 
