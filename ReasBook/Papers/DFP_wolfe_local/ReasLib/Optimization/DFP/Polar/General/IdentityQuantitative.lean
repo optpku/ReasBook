@@ -7,7 +7,7 @@ Project-level attribution: optpku/ReasBook@f0dee1064101ffc85a871f8c7f3a997668f5a
 module
 
 public import ReasLib.Optimization.DFP.Polar.General.Transport
-public import DFPWolfe.V21.IdentityQuantitative
+public import DFPWolfe.Support.PolarOrbit.IdentityQuantitative
 
 public section
 
@@ -15,7 +15,7 @@ noncomputable section
 
 open Filter
 open DFP.Polar
-open DFPWolfe.V21.IdentityQuantitative
+open DFPWolfe.Support.PolarOrbit.IdentityQuantitative
 open scoped Topology
 
 namespace DFP.Polar.General.IdentityQuantitative
