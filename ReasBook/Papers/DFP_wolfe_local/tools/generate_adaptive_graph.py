@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare the December 18 manuscript view and the independent Lean proof DAG.
+"""Prepare the adaptive polar manuscript view and the independent Lean proof DAG.
 
 The compiled input is the unmodified output of ReasBook's Extract.lean for
-project id MP20251218 and root DFPWolfe.MP20251218.Paper. Only the nine
+project id AdaptivePolar and root DFPWolfe.AdaptivePolar.Paper. Only the nine
 numbered statements are reproduced. The rest of the manuscript stays external.
 """
 from __future__ import annotations
@@ -19,8 +19,8 @@ from extract_paper_statements import BLOCK, LABEL, extract, render
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PREFIX = "DFPWolfe.MP20251218."
-MANUSCRIPT = "20251218DFP/main(3).tex"
+PREFIX = "DFPWolfe.AdaptivePolar."
+MANUSCRIPT = "main(3).tex"
 DIGEST = "2787abd8145024643430bad33bca339e5d8ef33227ee344c4f9b05a8db209816"
 RESULTS = [
     ("thm:main", "Counterexample for arbitrary strong Wolfe parameters",
@@ -84,7 +84,7 @@ def statements(path: Path, renderer: list[str]) -> tuple[list[dict], int]:
     items = []
     for n, (block, (key, _, _)) in enumerate(zip(BLOCK.finditer(tex), RESULTS, strict=True), 1):
         refs[key] = n
-        items.append(dict(id=f"mp18-{block[1]}-{n}", label=f"{block[1].title()} {n}", texLabel=key))
+        items.append(dict(id=f"{block[1]}-{n}", label=f"{block[1].title()} {n}", texLabel=key))
     aux = "".join(r"\newlabel{" + key + "}{{" + str(n) + "}}" for key, n in refs.items())
     rows = extract(tex, aux, {"items": items})
     # Print-layout spacing directives carry no mathematical content. Keep
@@ -100,7 +100,7 @@ def statements(path: Path, renderer: list[str]) -> tuple[list[dict], int]:
 
 def theorem_sources(compiled: Path) -> tuple[dict, dict]:
     [project] = json.loads(compiled.read_text())
-    if project["id"] != "MP20251218" or project["rootModule"] != PREFIX + "Paper":
+    if project["id"] != "AdaptivePolar" or project["rootModule"] != PREFIX + "Paper":
         raise ValueError("Wrong Lean environment")
     raw = {d["name"]: d for d in project["declarations"]}
     sources = {}
@@ -214,7 +214,7 @@ def graph(project: dict, items: list, witnesses: list, view: str) -> dict:
     generation = dict(mode=mode, view=view, rootModule=PREFIX + "Paper",
                       manuscriptSha256=DIGEST, nodes=len(items), edges=sum(map(len, deps.values())),
                       scope=("Shared theorem counter of " + MANUSCRIPT if view == "paper" else
-                             "Public theorems and lemmas in MP20251218 with internal dependencies "
+                             "Public theorems and lemmas in AdaptivePolar with internal dependencies "
                              "projected through definitions and auxiliary constants."))
     if view == "lean":
         generation.update(compiledItemCount=len(items), sourceOnlyItemCount=0,
@@ -233,7 +233,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--renderer", nargs="+", required=True, help="KaTeX renderer command")
     args = parser.parse_args()
-    project = dict(id="DFP_wolfe_local", title="On the nonconvergence of the DFP method · 20251218",
+    project = dict(id="DFP_wolfe_local", title="On the nonconvergence of the DFP method",
                    kind="papers", branch="v4.32.0", commit=args.revision, sourceRoot="ReasBook",
                    repository="https://github.com/optpku/ReasBook")
     raw, sources = theorem_sources(args.compiled)

@@ -6,30 +6,31 @@ import subprocess
 import unittest
 
 from generate_paper_graph import verify
-from historical_source import snapshot_bytes
+from historical_source import historical_bytes, snapshot_bytes
 
 
 class V21ResourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.paper = Path(__file__).resolve().parents[1]
+        cls.paper = Path(__file__).resolve().parents[2]
         cls.repo = cls.paper.parents[2]
-        cls.graph = json.loads((cls.paper / 'theorem-map/v21/data.json').read_text())
-        cls.overview = json.loads((cls.paper / 'theorem-map/v21/overview-data.json').read_text())
+        cls.graph = json.loads((cls.paper / 'tools/reference/theorem-map/v21/data.json').read_text())
+        cls.overview = json.loads((cls.paper / 'tools/reference/theorem-map/v21/overview-data.json').read_text())
 
     def test_v21_entry_and_reading_routes_preserve_original_version(self):
         root = (self.paper / 'Paper.lean').read_text()
         self.assertIn('public import DFPWolfe\n', root)
-        self.assertIn('public import DFPWolfe.V21.Paper\n', root)
-        routes = json.loads((self.paper / 'tools/verso_modules.json').read_text())['modules']
+        support = (self.paper / 'DFPWolfe/Support.lean').read_text()
+        self.assertIn('public import DFPWolfe.Support.PolarOrbit.Paper\n', support)
+        routes = json.loads((self.paper / 'tools/reference/verso_modules.json').read_text())['modules']
         self.assertEqual([row['slug'] for row in routes[:8]], [
             'main-theorems', 'global-convergence', 'level-set-convergence',
             'holder-regularity', 'holder-sharpness', 'secant-degeneration',
             'planar-convergence', 'hessian-holder'])
-        self.assertEqual(len(routes), 38)
+        self.assertEqual(len(routes), 21)
         self.assertTrue(all(row['slug'].startswith('v21-') for row in routes[8:21]))
         self.assertNotEqual(self.graph['project']['commit'],
-            json.loads((self.paper / 'theorem-map/data.json').read_text())['project']['commit'])
+            json.loads((self.paper / 'tools/reference/theorem-map/data.json').read_text())['project']['commit'])
 
     def test_every_graph_node_has_compiled_evidence_and_matching_source(self):
         items = self.graph['items']
@@ -61,7 +62,7 @@ class V21ResourceTests(unittest.TestCase):
             self.assertNotIn(item['id'], item['dependencies'])
 
     def test_exact_statement_inventory_and_scope(self):
-        statements = json.loads((self.paper / 'theorem-map/v21/paper-statements.json').read_text())
+        statements = json.loads((self.paper / 'tools/reference/theorem-map/v21/paper-statements.json').read_text())
         self.assertEqual(statements['manuscriptSha256'],
             '6e6e05b0fae7896b5c944344e28652260d4be010b19616d9058eea5584830188')
         self.assertEqual(len(statements['items']), 8)
@@ -95,7 +96,7 @@ class V21ResourceTests(unittest.TestCase):
             self.assertEqual(row['file'], primary['file'])
             self.assertEqual(row['line'], primary['line'])
             for excerpt in row['leanExcerpts']:
-                lines = (self.paper / excerpt['file']).read_text().splitlines(keepends=True)
+                lines = historical_bytes(self.paper / excerpt['file']).decode().splitlines(keepends=True)
                 self.assertIn(excerpt['leanCode'], ''.join(lines[excerpt['line'] - 1:]))
 
 

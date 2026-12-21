@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from generate_latest_graph import RESULTS, PAPER_DEPENDENCY_EVIDENCE
+from .generate_latest_graph import RESULTS, PAPER_DEPENDENCY_EVIDENCE
 
 
 class LatestGraphTests(unittest.TestCase):
@@ -13,7 +13,7 @@ class LatestGraphTests(unittest.TestCase):
                     6: [4, 5], 7: [6], 8: [2, 5, 7], 9: [8],
                     10: [3, 5, 7, 8, 9], 11: [10], 12: [], 13: [12]}
         numbers = {row[0]: i for i, row in enumerate(RESULTS, 1)}
-        root = Path(__file__).resolve().parents[1] / 'theorem-map/latest'
+        root = Path(__file__).resolve().parents[2] / 'tools/reference/theorem-map/latest'
         for name in ('data.json', 'overview-data.json'):
             data = json.loads((root / name).read_text())
             self.assertEqual(len(data['items']), 13)

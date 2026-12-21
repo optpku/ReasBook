@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import argparse, hashlib, html, json, re
 from pathlib import Path
-from graph_navigation import install_navigation
+from .graph_navigation import install_navigation
 
 RESULTS = [
  ("latest-direction-update","Lemma 1","Polar direction update","lem:polar-direction-update","construction",["DFP.Polar.General.Parameters.matrix_step"],[]),
@@ -73,7 +73,7 @@ def main():
  project={'id':'DFP_wolfe_local','title':'DFP 20251117 polar proof','kind':'papers','branch':'latest-20251117','commit':a.commit,'repository':'https://github.com/imathwy/DFP_wolfe_local','sourceRoot':''}
  gen={'mode':'curated-paper-numbered','rootModule':'DFPWolfe.Latest.Paper','curatedItemCount':13,'sourceInventoryItemCount':13,'sourceOnlyItemCount':0,'mergedItemCount':13,'dependencyCoverage':'reviewed-paper-dependencies','dependencyModel':'curated-paper-proof-v2','scope':'20251117-DFP/arXiv.tex; shared amsthm counter gives Lemmas 1–2, Proposition 3, Lemmas 4–9, Theorem 10, Corollary 11, Lemma 12 and Theorem 13.','sourceSnapshot':a.commit,'manuscriptSha256':digest,'numbering':'Shared theorem counter in source order; 13 theorem-like results.','edges':sum(len(x['dependencies']) for x in items),'nodes':13}
  witnesses = [{'source': dep, 'target': item_id, 'evidence': 'curated-paper-proof', 'manuscript': '20251117-DFP/arXiv.tex', 'manuscriptSha256': digest, 'startLine': PAPER_DEPENDENCY_EVIDENCE[item_id][dep][0][0], 'endLine': PAPER_DEPENDENCY_EVIDENCE[item_id][dep][0][1], 'reason': PAPER_DEPENDENCY_EVIDENCE[item_id][dep][1]} for item_id, _, _, _, _, _, deps in RESULTS for dep in deps]
- data={'schemaVersion':2,'project':project,'sections':sections,'items':items,'generation':gen,'edgeWitnesses':witnesses}; out=a.output or a.source_root/'theorem-map/latest'; out.mkdir(parents=True,exist_ok=True)
+ data={'schemaVersion':2,'project':project,'sections':sections,'items':items,'generation':gen,'edgeWitnesses':witnesses}; out=a.output or a.source_root/'tools/reference/theorem-map/latest'; out.mkdir(parents=True,exist_ok=True)
  for name,obj in [('data.json',data),('overview-data.json',{**data,'generation':{**gen,'view':'paper-numbered','selection':'All theorem-like results in 20251117-DFP/arXiv.tex, in shared-counter order.'}}),('metadata.json',{'schemaVersion':1,'project':project,'nodes':13,'edges':gen['edges'],'generation':gen}),('release-context.json',{'schemaVersion':1,'project':project,'generation':gen})]: (out/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
  paper={'schemaVersion':1,'manuscriptName':'20251117-DFP/arXiv.tex','manuscriptSha256':digest,'referenceNumbering':'Shared amsthm theorem counter; theorem-like blocks are numbered in source order.','formulaCount':0,'rendering':'Verbatim statement excerpts; raw LaTeX preserved in a safe code block for reproducibility.','items':[{'id':x['id'],'label':x['label'],'texLabel':x['texLabel'],'statementLatex':x['statement'],'statementSha256':x['statementSha256'],'sourceStartLine':x['statementSource']['startLine'],'sourceEndLine':x['statementSource']['endLine'],'references':{},'equationNumbers':{},'statementHtml':x['statementHtml'],'formulaCount':0} for x in items]}
  (out/'paper-statements.json').write_text(json.dumps(paper,ensure_ascii=False,indent=2)+'\n'); print(json.dumps({'nodes':13,'edges':gen['edges'],'manuscriptSha256':digest,'labels':labels},ensure_ascii=False))

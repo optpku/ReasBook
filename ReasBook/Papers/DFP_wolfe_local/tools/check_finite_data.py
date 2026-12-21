@@ -1,6 +1,6 @@
 """Independent checks for the Section 5 archive. Requires numpy, scipy and h5py.
 
-Run python3 check_mp20251218_data.py DFP-Section5-data.zip > section5.json
+Run python3 check_finite_data.py DFP-Section5-data.zip > section5.json
 Release https://github.com/bqliu815/DFP-Counterexample/releases/tag/section5-data-20261217
 """
 import argparse

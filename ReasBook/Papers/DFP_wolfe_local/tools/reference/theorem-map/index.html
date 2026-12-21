@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="description" content="Interactive theorem dependency map for a ReasBook formalization.">
-  <title>ReasBook Theorem Map — 20251218 DFP</title>
-  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="../proof-navigation.css">
+  <title>ReasBook Theorem Map</title>
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="./styles.css?v=20260922-statement-code">
+  <link rel="stylesheet" href="./lean-code.css">
+<link rel="stylesheet" href="./proof-navigation.css">
 </head>
 <body>
-<nav class="proof-navigation" aria-label="Proof route"><span class="navigation-label">DFP proofs</span><a href="../index.html?view=paper">Center-manifold proof</a><a href="../latest/index.html?view=paper">20251117 polar snapshot</a><a href="../mp20251124/index.html?view=paper">20251124 polar proof</a><a href="../mp20251218/index.html?view=paper" aria-current="page">20251218 polar proof</a><a href="../v21/index.html?view=paper" class="archive-link">October 2026 v21 archive</a></nav>
-
+<nav class="proof-navigation" aria-label="Proof route"><span class="navigation-label">DFP proofs</span><a href="./index.html?view=paper" aria-current="page">Center-manifold proof</a><a href="./latest/index.html?view=paper">20251117 polar snapshot</a><a href="./mp20251124/index.html?view=paper">20251124 polar proof</a><a href="./v21/index.html?view=paper" class="archive-link">October 2026 v21 archive</a></nav>
 <div class="app-shell" id="appShell">
     <aside class="sidebar" id="sidebar">
       <header class="brand">
@@ -30,6 +30,7 @@
           <a id="paperViewLink" href="?view=paper">Paper numbers</a>
           <a id="leanViewLink" href="?view=lean">Lean declarations</a>
         </nav>
+        <p class="view-description" id="viewDescription"></p>
         <label class="search-field">
           <span class="visually-hidden">Search literature items</span>
           <input id="searchInput" type="search"
@@ -72,9 +73,9 @@
           <label class="graph-depth-control" title="Maximum dependency hops upstream and downstream from the selected node">
             <span>Layers</span>
             <select id="graphDepthSelect" aria-label="Neighborhood layers">
-              <option value="1" selected>1</option>
+              <option value="1">1</option>
               <option value="2">2</option>
-              <option value="3">3</option>
+              <option value="3" selected>3</option>
               <option value="4">4</option>
               <option value="5">5</option>
               <option value="8">8</option>
@@ -142,7 +143,7 @@
   </div>
 
   <div class="fatal-error" id="fatalError" hidden></div>
-  <script src="../vendor/viz-global.js"></script>
-  <script src="./app.js"></script>
+  <script src="./lean-code.js?v=20260922-statement-code"></script>
+  <script src="./app.js?v=20260922-statement-code"></script>
 </body>
 </html>

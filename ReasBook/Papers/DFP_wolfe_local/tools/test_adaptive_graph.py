@@ -1,16 +1,16 @@
-"""Check the December manuscript, Lean dependency graph and reading routes."""
+"""Check the adaptive polar manuscript, Lean dependency graph and reading routes."""
 from graphlib import TopologicalSorter
 import hashlib
 import json
 import unittest
 
-from generate_mp20251218_graph import DIGEST, EVIDENCE, PREFIX, RESULTS, ROOT
+from generate_adaptive_graph import DIGEST, EVIDENCE, PREFIX, RESULTS, ROOT
 
 
-class DecemberGraphTests(unittest.TestCase):
+class AdaptiveGraphTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        folder = ROOT / "theorem-map/mp20251218"
+        folder = ROOT / "theorem-map/adaptive"
         cls.lean = json.loads((folder / "data.json").read_text())
         cls.paper = json.loads((folder / "overview-data.json").read_text())
         cls.meta = json.loads((folder / "metadata.json").read_text())
@@ -56,7 +56,7 @@ class DecemberGraphTests(unittest.TestCase):
     def test_fixed_continuation(self):
         lemma = self.paper["items"][3]
         self.assertEqual(lemma["texLabel"], "lem:fixed-continuation")
-        self.assertEqual(lemma["statementSource"]["manuscript"], "20251218DFP/main(3).tex")
+        self.assertEqual(lemma["statementSource"]["manuscript"], "main(3).tex")
         self.assertIn("$c_1=1/2$ and $c_2=3/2$", lemma["statement"])
         self.assertEqual(lemma["statement"].count(r"10\sqrt{\tau_j}+O(\tau_j)"), 2)
         self.assertIn(r"\dfrac{35}3\tau_j^{3/2}+O(\tau_j^2)", lemma["statement"])
@@ -69,12 +69,15 @@ class DecemberGraphTests(unittest.TestCase):
 
     def test_navigation_and_manifest(self):
         modules = json.loads((ROOT / "tools/verso_modules.json").read_text())["modules"]
-        latest = {m["module"] for m in modules if m["slug"].startswith("mp20251218-")}
+        latest = {m["module"] for m in modules if m["slug"].startswith("adaptive-")}
         expected = {".".join(f.relative_to(ROOT).with_suffix("").parts)
-                    for f in (ROOT / "DFPWolfe/MP20251218").rglob("*.lean")}
+                    for f in (ROOT / "DFPWolfe/AdaptivePolar").rglob("*.lean")}
         self.assertEqual(latest, expected)
         self.assertEqual(len(latest), 17)
-        for route in ("", "v21", "latest", "mp20251124", "mp20251218"):
-            page = (ROOT / "theorem-map" / route / "index.html").read_text()
-            self.assertIn("mp20251218/index.html?view=paper", page)
-            self.assertEqual(page.count('aria-current="page"'), 1)
+        self.assertEqual(len(modules), len(expected))
+        self.assertEqual(self.paper["items"][3]["id"], "lemma-4")
+        for payload in (self.paper, self.lean, modules, self.meta):
+            self.assertNotRegex(json.dumps(payload), r"(?i)mp\d{8}|\b20\d{6}\b|\bV\d{2}\b")
+        page = (ROOT / "theorem-map/adaptive/index.html").read_text()
+        self.assertIn("?view=paper", page)
+        self.assertNotRegex(page, r"(?i)mp\d+|archive|snapshot")

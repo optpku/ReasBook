@@ -21,11 +21,11 @@ open scoped Topology ContDiff
 
 namespace DFP.Polar.ExplicitCutoff
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the function η used in the
+/-- Helper for the explicit cutoff in Section 4.1: the function η used in the
 manuscript is mathlib's exponentially flat gluing function. -/
 def eta : ℝ → ℝ := expNegInvGlue
 
-/-- Helper for v21 Section 4.1: explicit cutoff: η is exactly `exp (-1 / t)`
+/-- Helper for the explicit cutoff in Section 4.1: η is exactly `exp (-1 / t)`
 for `t > 0`, and zero for `t ≤ 0`. -/
 theorem eta_apply (t : ℝ) :
     eta t = if 0 < t then Real.exp (-1 / t) else 0 := by
@@ -33,16 +33,16 @@ theorem eta_apply (t : ℝ) :
   · simp [eta, expNegInvGlue, ht, not_le.mpr ht, div_eq_mul_inv]
   · simp [eta, expNegInvGlue, ht, not_lt.mp ht]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: η is nonnegative everywhere. -/
+/-- Helper for the explicit cutoff in Section 4.1: η is nonnegative everywhere. -/
 theorem eta_nonneg (t : ℝ) : 0 ≤ eta t := by
   exact expNegInvGlue.nonneg t
 
-/-- Helper for v21 Section 4.1: explicit cutoff: η vanishes precisely on
+/-- Helper for the explicit cutoff in Section 4.1: η vanishes precisely on
 `(-∞, 0]`. -/
 theorem eta_eq_zero_iff (t : ℝ) : eta t = 0 ↔ t ≤ 0 := by
   exact expNegInvGlue.zero_iff_nonpos
 
-/-- Helper for v21 Section 4.1: explicit cutoff: η is positive precisely on
+/-- Helper for the explicit cutoff in Section 4.1: η is positive precisely on
 `(0, ∞)`. -/
 theorem eta_pos_iff (t : ℝ) : 0 < eta t ↔ 0 < t := by
   constructor
@@ -52,12 +52,12 @@ theorem eta_pos_iff (t : ℝ) : 0 < eta t ↔ 0 < t := by
     linarith
   · exact expNegInvGlue.pos_of_pos
 
-/-- Helper for v21 Section 4.1: explicit cutoff: η is infinitely differentiable,
+/-- Helper for the explicit cutoff in Section 4.1: η is infinitely differentiable,
 including at its junction at zero. -/
 theorem contDiff_eta : ContDiff ℝ ∞ eta := by
   exact expNegInvGlue.contDiff
 
-/-- Helper for v21 Section 4.1: explicit cutoff: all iterated derivatives of η
+/-- Helper for the explicit cutoff in Section 4.1: all iterated derivatives of η
 vanish on `(-∞, 0]`, including the flat junction at zero. -/
 theorem iteratedFDeriv_eta_eq_zero (n : ℕ) {t : ℝ} (ht : t ≤ 0) :
     iteratedFDeriv ℝ n eta t = 0 := by
@@ -77,18 +77,18 @@ theorem iteratedFDeriv_eta_eq_zero (n : ℕ) {t : ℝ} (ht : t ≤ 0) :
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the denominator in the
+/-- Helper for the explicit cutoff in Section 4.1: the denominator in the
 manuscript's exact cutoff quotient. -/
 def denominator (z : E) : ℝ :=
   eta (1 - ‖z‖ ^ 2) + eta (‖z‖ ^ 2 - 1 / 9)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the two summands of the
+/-- Helper for the explicit cutoff in Section 4.1: the two summands of the
 cutoff denominator use the manuscript's exact arguments. -/
 theorem denominator_apply (z : E) :
     denominator z = eta (1 - ‖z‖ ^ 2) + eta (‖z‖ ^ 2 - 1 / 9) := by
   rfl
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the denominator is strictly
+/-- Helper for the explicit cutoff in Section 4.1: the denominator is strictly
 positive everywhere, since the two positive intervals overlap. -/
 theorem denominator_pos (z : E) : 0 < denominator z := by
   rw [denominator_apply]
@@ -99,29 +99,29 @@ theorem denominator_pos (z : E) : 0 < denominator z := by
       linarith [not_lt.mp hz]
     exact add_pos_of_nonneg_of_pos (eta_nonneg _) ((eta_pos_iff _).mpr hright)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the exact η quotient χ of
+/-- Helper for the explicit cutoff in Section 4.1: the exact η quotient χ of
 the manuscript, defined on any real inner product space. -/
 def chi (z : E) : ℝ :=
   eta (1 - ‖z‖ ^ 2) / denominator z
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ has exactly the displayed
+/-- Helper for the explicit cutoff in Section 4.1: χ has exactly the displayed
 quotient formula in the manuscript. -/
 theorem chi_apply (z : E) :
     chi z = eta (1 - ‖z‖ ^ 2) /
       (eta (1 - ‖z‖ ^ 2) + eta (‖z‖ ^ 2 - 1 / 9)) := by
   rfl
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ is nonnegative everywhere. -/
+/-- Helper for the explicit cutoff in Section 4.1: χ is nonnegative everywhere. -/
 theorem chi_nonneg (z : E) : 0 ≤ chi z := by
   exact div_nonneg (eta_nonneg _) (denominator_pos z).le
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ is at most one everywhere. -/
+/-- Helper for the explicit cutoff in Section 4.1: χ is at most one everywhere. -/
 theorem chi_le_one (z : E) : chi z ≤ 1 := by
   apply (div_le_one (denominator_pos z)).mpr
   rw [denominator_apply]
   exact le_add_of_nonneg_right (eta_nonneg _)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ equals one on the closed
+/-- Helper for the explicit cutoff in Section 4.1: χ equals one on the closed
 ball of radius `1 / 3`. -/
 theorem chi_eq_one {z : E} (hz : ‖z‖ ≤ 1 / 3) : chi z = 1 := by
   have hsquare : ‖z‖ ^ 2 ≤ (1 / 9 : ℝ) := by
@@ -132,13 +132,13 @@ theorem chi_eq_one {z : E} (hz : ‖z‖ ≤ 1 / 3) : chi z = 1 := by
   rw [chi_apply, hzero, add_zero]
   exact div_self ((eta_pos_iff _).mpr hpositive).ne'
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ equals one at the origin. -/
+/-- Helper for the explicit cutoff in Section 4.1: χ equals one at the origin. -/
 theorem chi_zero : chi (0 : E) = 1 := by
   apply chi_eq_one
   simp only [norm_zero]
   norm_num
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ vanishes on and outside
+/-- Helper for the explicit cutoff in Section 4.1: χ vanishes on and outside
 the unit sphere, including the closed support boundary. -/
 theorem chi_eq_zero {z : E} (hz : 1 ≤ ‖z‖) : chi z = 0 := by
   have hsquare : 1 ≤ ‖z‖ ^ 2 := by
@@ -146,7 +146,7 @@ theorem chi_eq_zero {z : E} (hz : 1 ≤ ‖z‖) : chi z = 0 := by
   have hzero := (eta_eq_zero_iff (1 - ‖z‖ ^ 2)).mpr (sub_nonpos.mpr hsquare)
   rw [chi_apply, hzero, zero_div]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ is strictly positive at
+/-- Helper for the explicit cutoff in Section 4.1: χ is strictly positive at
 exactly the points of the open unit ball. -/
 theorem chi_pos_iff (z : E) : 0 < chi z ↔ ‖z‖ < 1 := by
   constructor
@@ -159,7 +159,7 @@ theorem chi_pos_iff (z : E) : 0 < chi z ↔ ‖z‖ < 1 := by
       nlinarith [norm_nonneg z]
     exact div_pos ((eta_pos_iff _).mpr hsquare) (denominator_pos z)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the function support of χ is
+/-- Helper for the explicit cutoff in Section 4.1: the function support of χ is
 exactly the open unit ball. -/
 theorem support_chi : Function.support (chi (E := E)) = Metric.ball 0 1 := by
   ext z
@@ -170,7 +170,7 @@ theorem support_chi : Function.support (chi (E := E)) = Metric.ball 0 1 := by
   · intro hz
     exact ((chi_pos_iff z).mpr hz).ne'
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ is locally equal to one
+/-- Helper for the explicit cutoff in Section 4.1: χ is locally equal to one
 throughout the open ball of radius `1 / 3`. -/
 theorem chi_eventuallyEq_one {z : E} (hz : ‖z‖ < 1 / 3) :
     chi =ᶠ[𝓝 z] (fun _ : E ↦ (1 : ℝ)) := by
@@ -179,7 +179,7 @@ theorem chi_eventuallyEq_one {z : E} (hz : ‖z‖ < 1 / 3) :
   filter_upwards [hnear] with y hy
   exact chi_eq_one hy.le
 
-/-- Helper for v21 Section 4.1: explicit cutoff: χ is locally equal to zero
+/-- Helper for the explicit cutoff in Section 4.1: χ is locally equal to zero
 outside the closed unit ball. -/
 theorem chi_eventuallyEq_zero {z : E} (hz : 1 < ‖z‖) :
     chi =ᶠ[𝓝 z] (fun _ : E ↦ (0 : ℝ)) := by
@@ -190,33 +190,33 @@ theorem chi_eventuallyEq_zero {z : E} (hz : 1 < ‖z‖) :
 
 variable [InnerProductSpace ℝ E]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every positive-order
+/-- Helper for the explicit cutoff in Section 4.1: every positive-order
 derivative of χ vanishes wherever χ is locally equal to one. -/
 theorem iteratedFDeriv_chi_eq_zero_of_norm_lt (n : ℕ) (hn : n ≠ 0)
     {z : E} (hz : ‖z‖ < 1 / 3) : iteratedFDeriv ℝ n chi z = 0 := by
   simpa only [iteratedFDeriv_const_of_ne hn, Pi.zero_apply] using
     ((chi_eventuallyEq_one hz).iteratedFDeriv ℝ n).self_of_nhds
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every iterated derivative of
+/-- Helper for the explicit cutoff in Section 4.1: every iterated derivative of
 χ vanishes outside the closed unit ball. -/
 theorem iteratedFDeriv_chi_eq_zero_of_one_lt_norm (n : ℕ)
     {z : E} (hz : 1 < ‖z‖) : iteratedFDeriv ℝ n chi z = 0 := by
   simpa only [iteratedFDeriv_fun_zero, Pi.zero_apply] using
     ((chi_eventuallyEq_zero hz).iteratedFDeriv ℝ n).self_of_nhds
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the cutoff denominator is
+/-- Helper for the explicit cutoff in Section 4.1: the cutoff denominator is
 infinitely differentiable. -/
 theorem contDiff_denominator : ContDiff ℝ ∞ (denominator (E := E)) := by
   exact (contDiff_eta.comp (contDiff_const.sub (contDiff_norm_sq ℝ))).add
     (contDiff_eta.comp ((contDiff_norm_sq ℝ).sub contDiff_const))
 
-/-- v21 Section 4.1: explicit cutoff. The manuscript's exact quotient χ is
+/-- The explicit cutoff in Section 4.1. The manuscript's exact quotient χ is
 infinitely differentiable because its smooth denominator is positive everywhere. -/
 theorem contDiff_chi : ContDiff ℝ ∞ (chi (E := E)) := by
   exact (contDiff_eta.comp (contDiff_const.sub (contDiff_norm_sq ℝ))).div
     contDiff_denominator (fun z ↦ (denominator_pos z).ne')
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every positive-order
+/-- Helper for the explicit cutoff in Section 4.1: every positive-order
 derivative of χ vanishes on the closed inner ball, including its boundary. -/
 theorem iteratedFDeriv_chi_eq_zero_of_norm_le (n : ℕ) (hn : n ≠ 0)
     {z : E} (hz : ‖z‖ ≤ 1 / 3) : iteratedFDeriv ℝ n chi z = 0 := by
@@ -236,7 +236,7 @@ theorem iteratedFDeriv_chi_eq_zero_of_norm_le (n : ℕ) (hn : n ≠ 0)
     simpa only [Metric.mem_closedBall, dist_zero_right] using hz
   exact hzero.closure hcontinuous continuous_const hclosure
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every iterated derivative of
+/-- Helper for the explicit cutoff in Section 4.1: every iterated derivative of
 χ vanishes on and outside the unit sphere, including its boundary. -/
 theorem iteratedFDeriv_chi_eq_zero_of_one_le_norm (n : ℕ)
     {z : E} (hz : 1 ≤ ‖z‖) : iteratedFDeriv ℝ n chi z = 0 := by
@@ -255,13 +255,13 @@ theorem iteratedFDeriv_chi_eq_zero_of_one_le_norm (n : ℕ)
     simpa only [Set.mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt] using hz
   exact hzero.closure hcontinuous continuous_const hclosure
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the first Fréchet derivative
+/-- Helper for the explicit cutoff in Section 4.1: the first Fréchet derivative
 of χ vanishes throughout the open inner ball. -/
 theorem fderiv_chi_eq_zero {z : E} (hz : ‖z‖ < 1 / 3) :
     fderiv ℝ chi z = 0 := by
   simpa only [fderiv_const_apply] using (chi_eventuallyEq_one hz).fderiv_eq
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the Hessian of χ vanishes
+/-- Helper for the explicit cutoff in Section 4.1: the Hessian of χ vanishes
 throughout the open inner ball. -/
 theorem secondFDeriv_chi_eq_zero {z : E} (hz : ‖z‖ < 1 / 3) :
     fderiv ℝ (fderiv ℝ chi) z = 0 := by
@@ -271,76 +271,76 @@ theorem secondFDeriv_chi_eq_zero {z : E} (hz : ‖z‖ < 1 / 3) :
     exact fderiv_chi_eq_zero hy
   simpa only [fderiv_const_apply] using hevent.fderiv_eq (𝕜 := ℝ)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the topological support of χ
+/-- Helper for the explicit cutoff in Section 4.1: the topological support of χ
 is exactly the closed unit ball. -/
 theorem tsupport_chi : tsupport (chi (E := E)) = Metric.closedBall 0 1 := by
   rw [tsupport, support_chi, closure_ball (0 : E) one_ne_zero]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: in a finite-dimensional real
+/-- Helper for the explicit cutoff in Section 4.1: in a finite-dimensional real
 inner product space χ has compact support. -/
 theorem hasCompactSupport_chi [FiniteDimensional ℝ E] :
     HasCompactSupport (chi (E := E)) := by
   rw [HasCompactSupport, tsupport_chi]
   exact isCompact_closedBall 0 1
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every order of derivative of
+/-- Helper for the explicit cutoff in Section 4.1: every order of derivative of
 the fixed cutoff admits a global nonnegative norm bound in finite dimension. -/
 theorem exists_norm_iteratedFDeriv_chi_le [FiniteDimensional ℝ E] (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, ‖iteratedFDeriv ℝ n chi z‖ ≤ C := by
   exact hasCompactSupport_chi.exists_norm_iteratedFDeriv_le
     (contDiff_chi.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl n))
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the first Fréchet derivative
+/-- Helper for the explicit cutoff in Section 4.1: the first Fréchet derivative
 of the fixed cutoff has a global nonnegative norm bound in finite dimension. -/
 theorem exists_norm_fderiv_chi_le [FiniteDimensional ℝ E] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, ‖fderiv ℝ chi z‖ ≤ C := by
   exact hasCompactSupport_chi.exists_norm_fderiv_le
     (contDiff_chi.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl 1))
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the Hessian of the fixed
+/-- Helper for the explicit cutoff in Section 4.1: the Hessian of the fixed
 cutoff has a global nonnegative operator-norm bound in finite dimension. -/
 theorem exists_norm_secondFDeriv_chi_le [FiniteDimensional ℝ E] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, ‖fderiv ℝ (fderiv ℝ chi) z‖ ≤ C := by
   exact hasCompactSupport_chi.exists_norm_secondFDeriv_le
     (contDiff_chi.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl 2))
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the identity vector field
+/-- Helper for the explicit cutoff in Section 4.1: the identity vector field
 localized by the manuscript's fixed cutoff. -/
 def cutoffIdentity (z : E) : E := chi z • z
 
-/-- Helper for v21 Section 4.1: explicit cutoff: evaluation of the localized
+/-- Helper for the explicit cutoff in Section 4.1: evaluation of the localized
 identity vector field. -/
 theorem cutoffIdentity_apply (z : E) : cutoffIdentity z = chi z • z := by
   rfl
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the localized identity
+/-- Helper for the explicit cutoff in Section 4.1: the localized identity
 vector field is infinitely differentiable. -/
 theorem contDiff_cutoffIdentity : ContDiff ℝ ∞ (cutoffIdentity (E := E)) := by
   exact contDiff_chi.smul contDiff_id
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the localized identity
+/-- Helper for the explicit cutoff in Section 4.1: the localized identity
 vector field has compact support in finite dimension. -/
 theorem hasCompactSupport_cutoffIdentity [FiniteDimensional ℝ E] :
     HasCompactSupport (cutoffIdentity (E := E)) := by
   exact hasCompactSupport_chi.smul_right
 
-/-- Helper for v21 Section 4.1: explicit cutoff: each derivative of the fixed
+/-- Helper for the explicit cutoff in Section 4.1: each derivative of the fixed
 localized identity vector field has a global nonnegative norm bound. -/
 theorem exists_norm_iteratedFDeriv_cutoffIdentity_le [FiniteDimensional ℝ E] (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ z : E, ‖iteratedFDeriv ℝ n cutoffIdentity z‖ ≤ C := by
   exact hasCompactSupport_cutoffIdentity.exists_norm_iteratedFDeriv_le
     (contDiff_cutoffIdentity.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl n))
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the unit-scale affine
+/-- Helper for the explicit cutoff in Section 4.1: the unit-scale affine
 correction with linear coefficient `a`. -/
 def unitCorrection (a z : E) : ℝ := chi z * inner ℝ a z
 
-/-- Helper for v21 Section 4.1: explicit cutoff: evaluation of the unit-scale
+/-- Helper for the explicit cutoff in Section 4.1: evaluation of the unit-scale
 linear correction. -/
 theorem unitCorrection_apply (a z : E) : unitCorrection a z = chi z * inner ℝ a z := by
   rfl
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the unit correction is the
+/-- Helper for the explicit cutoff in Section 4.1: the unit correction is the
 linear functional `innerSL ℝ a` applied to the fixed localized identity. -/
 theorem unitCorrection_eq_comp (a : E) :
     unitCorrection a = (innerSL ℝ a) ∘ cutoffIdentity := by
@@ -348,13 +348,13 @@ theorem unitCorrection_eq_comp (a : E) :
   rw [Function.comp_apply, unitCorrection_apply, cutoffIdentity_apply,
     innerSL_apply_apply, inner_smul_right]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: each unit-scale affine
+/-- Helper for the explicit cutoff in Section 4.1: each unit-scale affine
 correction is infinitely differentiable. -/
 theorem contDiff_unitCorrection (a : E) : ContDiff ℝ ∞ (unitCorrection a) := by
   rw [unitCorrection_eq_comp]
   exact (innerSL ℝ a).contDiff.comp contDiff_cutoffIdentity
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the derivative norm of the
+/-- Helper for the explicit cutoff in Section 4.1: the derivative norm of the
 unit correction is bounded by `‖a‖` times that of the fixed localized identity. -/
 theorem norm_iteratedFDeriv_unitCorrection_le (n : ℕ) (a z : E) :
     ‖iteratedFDeriv ℝ n (unitCorrection a) z‖ ≤
@@ -364,30 +364,30 @@ theorem norm_iteratedFDeriv_unitCorrection_le (n : ℕ) (a z : E) :
     contDiff_cutoffIdentity.contDiffAt
     (ENat.natCast_le_of_coe_top_le_withTop le_rfl n)
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the manuscript's affine
+/-- Helper for the explicit cutoff in Section 4.1: the manuscript's affine
 correction centered at `c`, with radius `ρ` and coefficient `a`. -/
 def correction (c : E) (ρ : ℝ) (a : E) : E → ℝ :=
   AffineBump.scaledLinearBump chi c ρ a
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the scaled affine correction
+/-- Helper for the explicit cutoff in Section 4.1: the scaled affine correction
 has exactly the formula in `eq:polar-objective`. -/
 theorem correction_apply (c : E) (ρ : ℝ) (a z : E) :
     correction c ρ a z = chi (ρ⁻¹ • (z - c)) * inner ℝ a (z - c) := by
   exact AffineBump.scaledLinearBump_apply chi c ρ a z
 
-/-- Helper for v21 Section 4.1: explicit cutoff: every scaled affine
+/-- Helper for the explicit cutoff in Section 4.1: every scaled affine
 correction is infinitely differentiable. -/
 theorem contDiff_correction (c : E) (ρ : ℝ) (a : E) :
     ContDiff ℝ ∞ (correction c ρ a) := by
   exact AffineBump.contDiff_scaledLinearBump chi contDiff_chi c ρ a
 
-/-- Helper for v21 Section 4.1: explicit cutoff: translation and positive
+/-- Helper for the explicit cutoff in Section 4.1: translation and positive
 rescaling divide the argument's norm by the radius. -/
 theorem norm_rescale (c z : E) (ρ : ℝ) (hρ : 0 < ρ) :
     ‖ρ⁻¹ • (z - c)‖ = ‖z - c‖ / ρ := by
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hρ), div_eq_inv_mul]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the topological support of a
+/-- Helper for the explicit cutoff in Section 4.1: the topological support of a
 scaled affine correction lies in its CLOSED radius-`ρ` ball. -/
 theorem tsupport_correction_subset_closedBall (c : E) (ρ : ℝ) (a : E) (hρ : 0 < ρ) :
     tsupport (correction c ρ a) ⊆ Metric.closedBall c ρ := by
@@ -406,7 +406,7 @@ theorem tsupport_correction_subset_closedBall (c : E) (ρ : ℝ) (a : E) (hρ : 
   have hnorm := (div_le_one hρ).mp hcutoff
   simpa only [Metric.mem_closedBall, dist_eq_norm] using hnorm
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the affine correction is a
+/-- Helper for the explicit cutoff in Section 4.1: the affine correction is a
 translated and rescaled unit correction, with amplitude factor `ρ`. -/
 theorem correction_eq_rescale (c : E) (ρ : ℝ) (a : E) (hρ : ρ ≠ 0) :
     correction c ρ a = fun z ↦ ρ * unitCorrection a (ρ⁻¹ • (z - c)) := by
@@ -419,7 +419,7 @@ theorem correction_eq_rescale (c : E) (ρ : ℝ) (a : E) (hρ : ρ ≠ 0) :
     _ = ρ * (chi (ρ⁻¹ • (z - c)) * (ρ⁻¹ * inner ℝ a (z - c))) := by
       ring
 
-/-- Helper for v21 Section 4.1: explicit cutoff: differentiation of the
+/-- Helper for the explicit cutoff in Section 4.1: differentiation of the
 scaled affine correction contributes one factor `ρ⁻¹` per derivative. -/
 theorem iteratedFDeriv_correction (n : ℕ) (c : E) (ρ : ℝ) (a z : E) (hρ : ρ ≠ 0) :
     iteratedFDeriv ℝ n (correction c ρ a) z =
@@ -437,7 +437,7 @@ theorem iteratedFDeriv_correction (n : ℕ) (c : E) (ρ : ℝ) (a z : E) (hρ : 
       (f := fun y : E ↦ unitCorrection a (ρ⁻¹ • y)) n c z,
     iteratedFDeriv_comp_const_smul ρ⁻¹ hunit, smul_smul]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: fixed derivative constants
+/-- Helper for the explicit cutoff in Section 4.1: fixed derivative constants
 control all affine corrections, independently of their center, radius, and
 coefficient. This gives the source scaling `‖D^n ψ‖ ≤ Cₙ ‖a‖ ρ^(1-n)`. -/
 theorem exists_norm_iteratedFDeriv_correction_le [FiniteDimensional ℝ E] (n : ℕ) :
@@ -460,7 +460,7 @@ theorem exists_norm_iteratedFDeriv_correction_le [FiniteDimensional ℝ E] (n : 
     _ = C * ‖a‖ * ρ * (ρ⁻¹) ^ n := by
       ring
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the all-order scaled
+/-- Helper for the explicit cutoff in Section 4.1: the all-order scaled
 correction bound in the manuscript's integer-power notation. -/
 theorem exists_norm_iteratedFDeriv_correction_le_zpow [FiniteDimensional ℝ E] (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (c : E) (ρ : ℝ) (a z : E), 0 < ρ →
@@ -476,7 +476,7 @@ theorem exists_norm_iteratedFDeriv_correction_le_zpow [FiniteDimensional ℝ E] 
     _ = C * ‖a‖ * ρ ^ ((1 : ℤ) - n) := by
       rw [mul_assoc (C * ‖a‖), hscale]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the first derivative of the
+/-- Helper for the explicit cutoff in Section 4.1: the first derivative of the
 affine correction has the two terms displayed in the source proof. -/
 theorem fderiv_correction (c : E) (ρ : ℝ) (a z : E) (hρ : 0 < ρ) :
     fderiv ℝ (correction c ρ a) z =
@@ -485,7 +485,7 @@ theorem fderiv_correction (c : E) (ρ : ℝ) (a z : E) (hρ : 0 < ρ) :
   exact AffineBump.fderiv_scaledLinearBump chi
     (contDiff_chi.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl 2)) c ρ a z hρ
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the Hessian of the affine
+/-- Helper for the explicit cutoff in Section 4.1: the Hessian of the affine
 correction has the two cross terms and the second-cutoff-derivative term of
 the source proof. -/
 theorem secondFDeriv_correction_apply (c : E) (ρ : ℝ) (a z v u : E) (hρ : 0 < ρ) :
@@ -498,19 +498,19 @@ theorem secondFDeriv_correction_apply (c : E) (ρ : ℝ) (a z v u : E) (hρ : 0 
     (contDiff_chi.of_le (ENat.natCast_le_of_coe_top_le_withTop le_rfl 2))
     c ρ a z v u hρ
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the first derivative of χ
+/-- Helper for the explicit cutoff in Section 4.1: the first derivative of χ
 vanishes at the origin. -/
 theorem fderiv_chi_zero : fderiv ℝ (chi (E := E)) 0 = 0 := by
   apply fderiv_chi_eq_zero
   simp only [norm_zero]
   norm_num
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the affine correction has
+/-- Helper for the explicit cutoff in Section 4.1: the affine correction has
 zero value at its designated center. -/
 theorem correction_apply_center (c : E) (ρ : ℝ) (a : E) : correction c ρ a c = 0 := by
   rw [correction_apply, sub_self, inner_zero_right, mul_zero]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the affine correction has
+/-- Helper for the explicit cutoff in Section 4.1: the affine correction has
 exactly its prescribed first derivative at the center. -/
 theorem fderiv_correction_center (c : E) (ρ : ℝ) (a : E) (hρ : 0 < ρ) :
     fderiv ℝ (correction c ρ a) c = innerSL ℝ a := by
@@ -518,7 +518,7 @@ theorem fderiv_correction_center (c : E) (ρ : ℝ) (a : E) (hρ : 0 < ρ) :
   simp only [sub_self, smul_zero, chi_zero, one_smul, inner_zero_right,
     mul_zero, zero_smul, add_zero]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the affine correction has
+/-- Helper for the explicit cutoff in Section 4.1: the affine correction has
 zero Hessian at its designated center. -/
 theorem secondFDeriv_correction_center (c : E) (ρ : ℝ) (a : E) (hρ : 0 < ρ) :
     fderiv ℝ (fderiv ℝ (correction c ρ a)) c = 0 := by
@@ -527,7 +527,7 @@ theorem secondFDeriv_correction_center (c : E) (ρ : ℝ) (a : E) (hρ : 0 < ρ)
   simp only [sub_self, smul_zero, fderiv_chi_zero, zero_apply, inner_zero_right,
     zero_mul, mul_zero, add_zero]
 
-/-- Helper for v21 Section 4.1: explicit cutoff: the global Hessian bound of
+/-- Helper for the explicit cutoff in Section 4.1: the global Hessian bound of
 each affine correction is `C ‖a‖ / ρ`, with `C` chosen before all correction
 parameters. -/
 theorem exists_norm_secondFDeriv_correction_le [FiniteDimensional ℝ E] :

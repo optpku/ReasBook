@@ -125,7 +125,7 @@ def main():
                         help='Optional local TeX file: verify current numbering without publishing it')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    graph_root = args.graph_root or root / 'theorem-map'
+    graph_root = args.graph_root or root / 'tools/reference/theorem-map'
     mapping_file = Path(__file__).with_name('paper_results.json')
     mapping = json.loads(mapping_file.read_text())
     graph_bytes = (graph_root / 'data.json').read_bytes()
@@ -139,7 +139,7 @@ def main():
             assert '\\label{' + item['texLabel'] + '}' in body
         mapping['manuscriptSha256'] = hashlib.sha256(args.manuscript.read_bytes()).hexdigest()
     result = project_graph(graph, mapping)
-    excerpts = json.loads((root / 'theorem-map/paper-statements.json').read_text())
+    excerpts = json.loads((root / 'tools/reference/theorem-map/paper-statements.json').read_text())
     attach_statements(result, excerpts)
     if args.manuscript and excerpts['manuscriptSha256'] != mapping['manuscriptSha256']:
         raise ValueError('Statements must be re-extracted for this manuscript revision')

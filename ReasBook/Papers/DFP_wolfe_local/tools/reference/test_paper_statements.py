@@ -32,7 +32,7 @@ class StatementTests(unittest.TestCase):
         self.assertNotIn(r'\label', rendered)
 
     def test_mp_lemma_six_math_in_both_views(self):
-        root = Path(__file__).resolve().parents[1] / 'theorem-map/mp20251124'
+        root = Path(__file__).resolve().parents[2] / 'tools/reference/theorem-map/mp20251124'
         for name in ('data.json', 'overview-data.json', 'paper-statements.json'):
             items = json.loads((root / name).read_text())['items']
             self.assertTrue(all('<math ' in item['statementHtml'] for item in items))
@@ -43,10 +43,10 @@ class StatementTests(unittest.TestCase):
                 self.assertIn(r'\tag{' + str(number) + '}', statement)
 
     def test_all_checked_in_excerpts_are_bound_to_nodes(self):
-        root = Path(__file__).resolve().parents[1]
-        excerpts = json.loads((root / 'theorem-map/paper-statements.json').read_text())
-        graph = json.loads((root / 'theorem-map/paper-data.json').read_text())
-        original = json.loads((root / 'theorem-map/data.json').read_text())
+        root = Path(__file__).resolve().parents[2]
+        excerpts = json.loads((root / 'tools/reference/theorem-map/paper-statements.json').read_text())
+        graph = json.loads((root / 'tools/reference/theorem-map/paper-data.json').read_text())
+        original = json.loads((root / 'tools/reference/theorem-map/data.json').read_text())
         mapping = json.loads((root / 'tools/paper_results.json').read_text())
         expected = project_graph(original, mapping)
         attach_statements(expected, excerpts)

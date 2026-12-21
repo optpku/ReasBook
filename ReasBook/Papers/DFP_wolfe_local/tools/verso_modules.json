@@ -1,196 +1,91 @@
 {
   "modules": [
     {
-      "module": "DFPWolfe.Main",
-      "title": "Main counterexample and convergence theorems",
-      "slug": "main-theorems"
+      "module": "DFPWolfe.AdaptivePolar.Paper",
+      "title": "Reading guide and theorem index",
+      "slug": "adaptive-guide"
     },
     {
-      "module": "ReasLib.Optimization.DFP.GlobalConvergence",
-      "title": "Global convergence predicates",
-      "slug": "global-convergence"
+      "module": "DFPWolfe.AdaptivePolar.Counterexample",
+      "title": "Theorem 1 and Corollary 8 · Counterexample and identity initialization",
+      "slug": "adaptive-counterexample"
     },
     {
-      "module": "ReasLib.Optimization.DFP.LevelSetGlobalConvergence",
-      "title": "Level-set convergence predicates",
-      "slug": "level-set-convergence"
+      "module": "DFPWolfe.AdaptivePolar.Convergence.Planar",
+      "title": "Theorem 2 · Planar convergence under weak Wolfe",
+      "slug": "adaptive-planar"
     },
     {
-      "module": "ReasLib.Optimization.DFP.WolfeCounterexample.Holder",
-      "title": "Hölder regularity and identity initialization",
-      "slug": "holder-regularity"
+      "module": "DFPWolfe.AdaptivePolar.Polar.Step",
+      "title": "Lemma 3 · Polar steps and uniform estimates",
+      "slug": "adaptive-step"
     },
     {
-      "module": "ReasLib.Optimization.DFP.WolfeCounterexample.HolderSharpness",
-      "title": "Sharpness of the one-half Hölder exponent",
-      "slug": "holder-sharpness"
+      "module": "DFPWolfe.AdaptivePolar.Polar.WorkedCycle",
+      "title": "The first two DFP updates",
+      "slug": "adaptive-worked-cycle"
     },
     {
-      "module": "ReasLib.Optimization.DFP.SecantDegeneration",
-      "title": "General planar secant degeneration",
-      "slug": "secant-degeneration"
+      "module": "DFPWolfe.AdaptivePolar.Polar.Cycles",
+      "title": "Lemma 4 · Continuation and the reciprocal scale",
+      "slug": "adaptive-cycles"
     },
     {
-      "module": "ReasLib.Optimization.DFP.PlanarConvergence",
-      "title": "Planar convergence proof and C³ consequences",
-      "slug": "planar-convergence"
+      "module": "DFPWolfe.AdaptivePolar.Polar.Entries",
+      "title": "Lemma 4 · Uniform entry estimates along the adaptive orbit",
+      "slug": "adaptive-entries"
     },
     {
-      "module": "ReasLib.Analysis.Calculus.Gradient.HessianHolder",
-      "title": "Hessian Hölder calculus",
-      "slug": "hessian-holder"
+      "module": "DFPWolfe.AdaptivePolar.Construction.Trajectory",
+      "title": "Lemmas 5–6 · Geometry and interpolation",
+      "slug": "adaptive-trajectory"
     },
     {
-      "module": "ReasLib.Optimization.DFP.Polar.Recurrence",
-      "title": "v21 Section 3.1: prescribed polar recurrence",
-      "slug": "v21-polar-data"
+      "module": "DFPWolfe.AdaptivePolar.Construction.Wolfe",
+      "title": "Theorem 7 · Explicit planar counterexample",
+      "slug": "adaptive-wolfe"
     },
     {
-      "module": "ReasLib.Optimization.DFP.Polar.Normalized.Regularity",
-      "title": "v21 Section 3.2: analytic normalized map and uniform jets",
-      "slug": "v21-normalized-map"
+      "module": "DFPWolfe.AdaptivePolar.Construction.Parameters",
+      "title": "General Wolfe parameters and Hölder exponents",
+      "slug": "adaptive-parameters"
     },
     {
-      "module": "ReasLib.Optimization.DFP.Polar.TwoCycle",
-      "title": "v21: limiting two-cycle family",
-      "slug": "v21-limiting-two-cycle"
+      "module": "DFPWolfe.AdaptivePolar.Convergence.Degeneration",
+      "title": "Lemma 9 · Planar secant degeneration",
+      "slug": "adaptive-degeneration"
     },
     {
-      "module": "DFPWolfe.V21.Main",
-      "title": "v21 Theorem 1: complete polar counterexample",
-      "slug": "v21-main"
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Projection",
+      "title": "Projection estimates for the adaptive orbit",
+      "slug": "adaptive-projection"
     },
     {
-      "module": "DFPWolfe.V21.IdentityInitialization",
-      "title": "v21 Corollary 2: identity initialization",
-      "slug": "v21-identity-initialization"
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Spectrum",
+      "title": "Spectral estimates along the orbit",
+      "slug": "adaptive-spectrum"
     },
     {
-      "module": "DFPWolfe.V21.IdentityQuantitative",
-      "title": "v21 Corollary 2: quantitative eigenvalue bounds",
-      "slug": "v21-identity-quantitative"
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Orbit",
+      "title": "Asymptotics of the adaptive orbit",
+      "slug": "adaptive-orbit"
     },
     {
-      "module": "DFPWolfe.V21.PlanarConvergence",
-      "title": "v21 Theorem 3: planar convergence",
-      "slug": "v21-planar-convergence"
+      "module": "DFPWolfe.AdaptivePolar.Finite.Cutoff",
+      "title": "Section 5 · Quintic cutoff and Hessian estimates",
+      "slug": "adaptive-cutoff"
     },
     {
-      "module": "DFPWolfe.V21.PolarConstruction",
-      "title": "v21 Lemmas 4–6: continuation, geometry and interpolation",
-      "slug": "v21-polar-construction"
+      "module": "DFPWolfe.AdaptivePolar.Finite.Interpolant",
+      "title": "Section 5 · Finite interpolant",
+      "slug": "adaptive-interpolant"
     },
     {
-      "module": "DFPWolfe.V21.SecantDegeneration",
-      "title": "v21 Lemma 7: general secant degeneration",
-      "slug": "v21-secant-degeneration"
-    },
-    {
-      "module": "DFPWolfe.V21.CenterManifold",
-      "title": "v21 Proposition 8: independent center-manifold recurrence",
-      "slug": "v21-center-manifold"
-    },
-    {
-      "module": "DFPWolfe.V21.CenterInterpolation",
-      "title": "v21 Section 6: conditional interpolation",
-      "slug": "v21-center-interpolation"
-    },
-    {
-      "module": "DFPWolfe.V21.SequenceProperties",
-      "title": "v21: comparisons on the same Wolfe witness",
-      "slug": "v21-sequence-properties"
-    },
-    {
-      "module": "DFPWolfe.V21.FullTurn",
-      "title": "v21: complete-turn distance on the same Wolfe witness",
-      "slug": "v21-full-turn"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Paper",
-      "title": "20251218 · Reading guide and theorem index",
-      "slug": "mp20251218-guide"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Counterexample",
-      "title": "20251218 · Theorem 1 and Corollary 8 · Counterexample and identity initialization",
-      "slug": "mp20251218-counterexample"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Convergence.Planar",
-      "title": "20251218 · Theorem 2 · Planar convergence under weak Wolfe",
-      "slug": "mp20251218-planar"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Polar.Step",
-      "title": "20251218 · Lemma 3 · Polar steps and uniform estimates",
-      "slug": "mp20251218-step"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Polar.WorkedCycle",
-      "title": "20251218 · The first two DFP updates",
-      "slug": "mp20251218-worked-cycle"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Polar.Cycles",
-      "title": "20251218 · Lemma 4 · Continuation and the reciprocal scale",
-      "slug": "mp20251218-cycles"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Polar.Entries",
-      "title": "20251218 · Lemma 4 · Uniform entry estimates along the adaptive orbit",
-      "slug": "mp20251218-entries"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Construction.Trajectory",
-      "title": "20251218 · Lemmas 5–6 · Geometry and interpolation",
-      "slug": "mp20251218-trajectory"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Construction.Wolfe",
-      "title": "20251218 · Theorem 7 · Explicit planar counterexample",
-      "slug": "mp20251218-wolfe"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Construction.Parameters",
-      "title": "20251218 · General Wolfe parameters and Hölder exponents",
-      "slug": "mp20251218-parameters"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Convergence.Degeneration",
-      "title": "20251218 · Lemma 9 · Planar secant degeneration",
-      "slug": "mp20251218-degeneration"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Asymptotics.Projection",
-      "title": "20251218 · Projection estimates for the adaptive orbit",
-      "slug": "mp20251218-projection"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Asymptotics.Spectrum",
-      "title": "20251218 · Spectral estimates along the orbit",
-      "slug": "mp20251218-spectrum"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Asymptotics.Orbit",
-      "title": "20251218 · Asymptotics of the adaptive orbit",
-      "slug": "mp20251218-orbit"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Finite.Cutoff",
-      "title": "20251218 · Section 5 · Quintic cutoff and Hessian estimates",
-      "slug": "mp20251218-cutoff"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Finite.Interpolant",
-      "title": "20251218 · Section 5 · Finite interpolant",
-      "slug": "mp20251218-interpolant"
-    },
-    {
-      "module": "DFPWolfe.MP20251218.Finite.Prescription",
-      "title": "20251218 · Section 5 · Adaptive turns and data conditions",
-      "slug": "mp20251218-prescription"
+      "module": "DFPWolfe.AdaptivePolar.Finite.Prescription",
+      "title": "Section 5 · Adaptive turns and data conditions",
+      "slug": "adaptive-prescription"
     }
   ],
   "schemaVersion": 1,
-  "description": "Eight center-manifold routes, thirteen v21 routes and seventeen sections for the December 18 manuscript."
+  "description": "The nine numbered results of the adaptive polar proof and the conditional finite-data certificates."
 }

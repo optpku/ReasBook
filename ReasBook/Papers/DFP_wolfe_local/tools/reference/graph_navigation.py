@@ -1,4 +1,4 @@
-"""Install the same proof-route navigation in all five DFP viewers."""
+"""Install the same proof-route navigation in the archived DFP viewers."""
 from pathlib import Path
 import re
 
@@ -8,7 +8,6 @@ def install_navigation(graph_root: Path, route: str) -> None:
     destinations = [("original", "index.html?view=paper", "Center-manifold proof"),
                     ("latest", "latest/index.html?view=paper", "20251117 polar snapshot"),
                     ("mp20251124", "mp20251124/index.html?view=paper", "20251124 polar proof"),
-                    ("mp20251218", "mp20251218/index.html?view=paper", "20251218 polar proof"),
                     ("v21", "v21/index.html?view=paper", "October 2026 v21 archive")]
     links = []
     for key, path, label in destinations:

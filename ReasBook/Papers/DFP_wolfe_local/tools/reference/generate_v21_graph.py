@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from graph_navigation import install_navigation
+from .graph_navigation import install_navigation
 import re
 import subprocess
 import sys
@@ -36,7 +36,7 @@ def main():
     parser.add_argument('--evidence', type=Path, required=True)
     parser.add_argument('--reuse-evidence', type=Path, help='Reuse checksum-verified export for identical committed sources')
     args = parser.parse_args()
-    paper = Path(__file__).resolve().parents[1]
+    paper = Path(__file__).resolve().parents[2]
     repo = paper.parents[2]
     sdk = args.sdk_root.resolve()
     output, evidence = args.output.resolve(), args.evidence.resolve()
@@ -225,7 +225,7 @@ def main():
     overview = project_graph(data, mapping)
     verify(data, overview)
     from generate_paper_graph import attach_statements
-    excerpts = json.loads((paper / 'theorem-map/v21/paper-statements.json').read_text())
+    excerpts = json.loads((paper / 'tools/reference/theorem-map/v21/paper-statements.json').read_text())
     attach_statements(overview, excerpts)
     by_name = {item['declaration']: item for item in items}
     for item, bundle in zip(overview['items'], bundles):

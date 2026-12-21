@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "project": {
     "id": "DFP_wolfe_local",
-    "title": "On the nonconvergence of the DFP method · 20251218",
+    "title": "On the nonconvergence of the DFP method",
     "kind": "papers",
     "branch": "v4.32.0",
-    "commit": "9ee47d96ec0cdc4d935fa65c2be2e3a71ee166c1",
+    "commit": "0ec9021c336197f0afd1d528cb0d5c488876b361",
     "sourceRoot": "ReasBook",
     "repository": "https://github.com/optpku/ReasBook"
   },
@@ -14,11 +14,11 @@
   "generation": {
     "mode": "compiled",
     "view": "lean",
-    "rootModule": "DFPWolfe.MP20251218.Paper",
+    "rootModule": "DFPWolfe.AdaptivePolar.Paper",
     "manuscriptSha256": "2787abd8145024643430bad33bca339e5d8ef33227ee344c4f9b05a8db209816",
     "nodes": 313,
     "edges": 651,
-    "scope": "Public theorems and lemmas in MP20251218 with internal dependencies projected through definitions and auxiliary constants.",
+    "scope": "Public theorems and lemmas in AdaptivePolar with internal dependencies projected through definitions and auxiliary constants.",
     "compiledItemCount": 313,
     "sourceOnlyItemCount": 0,
     "dependencyModel": "projected-lean-constant-paths"
@@ -26,11 +26,11 @@
   "paper": {
     "mode": "curated-paper-numbered",
     "view": "paper",
-    "rootModule": "DFPWolfe.MP20251218.Paper",
+    "rootModule": "DFPWolfe.AdaptivePolar.Paper",
     "manuscriptSha256": "2787abd8145024643430bad33bca339e5d8ef33227ee344c4f9b05a8db209816",
     "nodes": 9,
     "edges": 13,
-    "scope": "Shared theorem counter of 20251218DFP/main(3).tex",
+    "scope": "Shared theorem counter of main(3).tex",
     "dependencyModel": "curated-paper-proof",
     "curatedItemCount": 9
   },

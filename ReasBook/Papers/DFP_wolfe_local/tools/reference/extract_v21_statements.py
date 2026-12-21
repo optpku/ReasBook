@@ -41,9 +41,9 @@ def main():
     p.add_argument('--manuscript', required=True, type=Path)
     p.add_argument('--renderer', required=True, nargs='+')
     a = p.parse_args()
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     source = a.manuscript.read_text()
-    mapping = json.loads((root / 'tools/v21_results.json').read_text())
+    mapping = json.loads((root / 'tools/reference/v21_results.json').read_text())
     refs = reference_numbers(source)
     aux = '\n'.join('\\newlabel{' + key + '}{{' + value + '}{}}' for key, value in refs.items())
     statements = extract(source, aux, mapping)
@@ -54,7 +54,7 @@ def main():
                 references=refs, formulaCount=count,
                 rendering='Verbatim statement excerpts; Pandoc and KaTeX 0.16.22 HTML+MathML; no prose rewriting',
                 items=statements)
-    (root / 'theorem-map/v21/paper-statements.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+    (root / 'tools/reference/theorem-map/v21/paper-statements.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
     print(json.dumps(dict(statements=len(statements), formulas=count)))
 
 

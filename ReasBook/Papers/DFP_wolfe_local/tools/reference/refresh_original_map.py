@@ -11,7 +11,7 @@ from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--paper',required=True,type=Path);p.add_argument('--sdk-root',required=True,type=Path)
 p.add_argument('--evidence',required=True,type=Path);a=p.parse_args()
-paper=a.paper.resolve();repo=paper.parents[2];graph=paper/'theorem-map'
+paper=a.paper.resolve();repo=paper.parents[2];graph=paper/'tools/reference/theorem-map'
 sys.path[:0]=[str(a.sdk_root/'src'),str(a.sdk_root.parent/'common/src'),str(paper/'tools')]
 from theorem_graph_sdk.analysis import contract_dependencies
 from generate_theorem_map import mask_comments

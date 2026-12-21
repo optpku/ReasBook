@@ -151,12 +151,10 @@ def main():
     lines = ['import VersoBlog', 'open Verso Genre Blog', '',
         '#doc (Page) "On the nonconvergence of the DFP method" =>', '',
         'For every exponent strictly between zero and one, a strongly convex function with a Hölder Hessian can admit a nonconvergent DFP orbit under strong Wolfe. In the plane, a locally Lipschitz Hessian gives convergence under weak Wolfe.', '',
-        '[20251218 theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/mp20251218/?view=paper) · '
-        '[API documentation](/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/MP20251218/Paper.html) · '
-        '[Original dependency map](/ReasBook/theorem-maps/papers/dfp_wolfe_local/) · '
-        '[v21 dependency map](/ReasBook/theorem-maps/papers/dfp_wolfe_local/v21/) · '
+        '[Paper theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · '
+        '[API documentation](/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) · '
         f'[Lean source](https://github.com/optpku/ReasBook/tree/{revision}/ReasBook/Papers/DFP_wolfe_local/)', '',
-        'The December 18 sections cover the nine numbered results and the conditional finite experiment. The original eight routes retain the center-manifold proof and convergence results. The v21 routes cover the complete polar proof, numbered results 1–8, quantitative identity initialization and comparisons on the same Wolfe witness. The independent Section 6 interpolation retains the manuscript’s disjoint-open-ball premise and eventual support-radius orders.', '',
+        'The reading guide covers the nine numbered results and the conditional certificates for the finite experiment in Section 5.', '',
         '# Reading guide', '']
     for row in modules:
         lines.append(f"- [{row['title']}](/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/{row['slug']}/)")

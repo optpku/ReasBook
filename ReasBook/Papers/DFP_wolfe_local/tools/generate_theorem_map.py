@@ -292,14 +292,14 @@ def main() -> None:
                                 extractorSha256=hashlib.sha256(original.encode()).hexdigest(),
                                 moduleOwnership=["DFP_wolfe_local", "DFPWolfe", "ReasLib"]))
     # Keep the paper/Lean view switch when refreshing this project's data.
-    assets = project_root / "theorem-map"
+    assets = project_root / "tools/reference/theorem-map"
     if not (assets / "index.html").is_file():
         assets = resources / "assets"
     copy_generic_map(assets, output, data)
-    shutil.copy2(project_root / "theorem-map/paper-statements.json", output / "paper-statements.json")
+    shutil.copy2(project_root / "tools/reference/theorem-map/paper-statements.json", output / "paper-statements.json")
     subprocess.run([sys.executable, str(Path(__file__).with_name("generate_paper_graph.py")),
                     "--graph-root", str(output)], check=True)
-    code_path = project_root / "theorem-map/paper-lean.json"
+    code_path = project_root / "tools/reference/theorem-map/paper-lean.json"
     if args.docs_root:
         from extract_paper_lean import extract
         paper_graph = json.loads((output / "paper-data.json").read_text())

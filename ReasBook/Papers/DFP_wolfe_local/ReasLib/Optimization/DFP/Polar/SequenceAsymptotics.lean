@@ -1258,7 +1258,7 @@ theorem polarScalarAsymptotics :
     fun i ↦ ⟨hXuNormalized i, hXuEquivalent i⟩, hJump, hJumpLarge, hnotMonotone⟩
 
 /-- sec:known-results and the polar degeneration order following
-lem:planar-degeneration (v21): the actual original polar trajectory has opposite
+lem:planar-degeneration: the polar trajectory has opposite
 cubic gradient-norm ratio expansions with a uniform fourth-order constant,
 infinitely many increases and decreases, quadratic step norms and infinite total
 length, and nonzero accepted endpoint derivatives. Xu's original scalar has the
