@@ -5,7 +5,7 @@
     "title": "On the nonconvergence of the DFP method",
     "kind": "papers",
     "branch": "v4.32.0",
-    "commit": "0ec9021c336197f0afd1d528cb0d5c488876b361",
+    "commit": "4e87bd2003105ce7b62f1a0bad2a3f61ea9b583a",
     "sourceRoot": "ReasBook",
     "repository": "https://github.com/optpku/ReasBook"
   },
