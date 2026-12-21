@@ -51,9 +51,3 @@
 .lean-string { color: #b23a33; }
 .lean-number { color: #956013; }
 .lean-symbol { color: #40546a; }
-
-@media (min-width: 1200px) {
-  .v21-view .app-shell:not(.detail-collapsed) .workspace {
-    grid-template-columns: minmax(300px, 1fr) minmax(390px, 52%);
-  }
-}
