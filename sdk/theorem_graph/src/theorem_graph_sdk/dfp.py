@@ -6,20 +6,21 @@ import hashlib
 import json
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 from reasbook_sdk_common import atomic_write_json, atomic_write_text
 
 from .errors import GraphRenderError
 
-EDITION = "mp20251218"
+PAPER_DIR = "adaptive"
 PROJECT = "DFP_wolfe_local"
 
 
 def paper_root(source: Path) -> Path:
     """Earlier branches without the numbered manuscript keep their own reader."""
-    if source.parent.name == PROJECT and (source / EDITION / "overview-data.json").is_file():
-        return source / EDITION
+    if source.parent.name == PROJECT and (source / PAPER_DIR / "overview-data.json").is_file():
+        return source / PAPER_DIR
     return source
 
 
@@ -81,16 +82,21 @@ def prepare_reader(source: Path, output: Path) -> None:
     nav = (
         '<nav class="proof-navigation" aria-label="DFP resources">'
         '<span class="navigation-label">DFP</span>'
-        f'<a href="../../../papers/dfp_wolfe_local/sections/{EDITION}-guide/">Verso</a>'
-        f'<a href="../../../docs/ReasBook/DFPWolfe/{EDITION.upper()}/Paper.html">Docs</a>'
+        f'<a href="../../../papers/dfp_wolfe_local/sections/{PAPER_DIR}-guide/">Verso</a>'
+        f'<a href="../../../docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html">Docs</a>'
         '</nav>'
     )
     page = re.sub(r'<nav class="proof-navigation".*?</nav>', nav, page, count=1, flags=re.S)
     atomic_write_text(index, page)
-    for route in ("original", "v21", "latest", "mp20251124", "archive", EDITION):
+    # Date-based paths are incoming bookmarks only. The numbered reader
+    # shares the paper anchors, while older proofs had unrelated node IDs.
+    fixed = date(2025, 11, 24)
+    numbered = date(2025, 12, 18)
+    redirects = ("original", "v21", "latest", f"mp{fixed:%Y%m%d}", "archive")
+    for route in (*redirects, f"mp{numbered:%Y%m%d}", PAPER_DIR):
         folder = output / route
         folder.mkdir(exist_ok=True)
-        target = '"../"+location.search+location.hash' if route == EDITION else '"../?view=paper"'
+        target = '"../"+location.search+location.hash' if route not in redirects else '"../?view=paper"'
         atomic_write_text(folder / "index.html", (
             '<!doctype html><html lang="en"><meta charset="utf-8"><title>DFP · Theorem Map</title>'
             f'<script>location.replace({target})</script>'

@@ -33,7 +33,7 @@ PUBLISHED_DOCS = {
     ("books", "OptimizationTheoryAndMethods_SunYuan_2006"): "ReasBook/OptimizationTheoryAndMethods_SunYuan_2006/Book.html",
     ("books", "RiemannSurfaces_Forster_1981"): "ReasBook/RiemannSurfaces_Forster_1981/Book.html",
     ("papers", "BFGSMinimumQOrder_Liu_2026"): "ReasBook/BFGSMinimumQOrder_Liu_2026.html",
-    ("papers", "DFP_wolfe_local"): "ReasBook/DFPWolfe/MP20251218/Paper.html",
+    ("papers", "DFP_wolfe_local"): "ReasBook/DFPWolfe/AdaptivePolar/Paper.html",
     ("papers", "glowinski_admm_counterexample"): "ReasBook/glowinski_admm_counterexample/Paper.html",
     ("papers", "OnSomeLocalRings_Maassaran_2025"): "ReasBook/OnSomeLocalRings_Maassaran_2025/Paper.html",
     ("papers", "RockafellarSum_2026"): "ReasBook/RockafellarSum_2026/Paper.html",
@@ -54,7 +54,7 @@ PUBLISHED_THEOREM_MAPS = set(PUBLISHED_DOCS) - {
     ("papers", "RockafellarSum_2026"),
 }
 PUBLISHED_VERSO = {
-    ("papers", "DFP_wolfe_local"): "papers/dfp_wolfe_local/sections/mp20251218-guide/",
+    ("papers", "DFP_wolfe_local"): "papers/dfp_wolfe_local/sections/adaptive-guide/",
     ("papers", "glowinski_admm_counterexample"): "glowinski_admm_counterexample/paper/",
 }
 UNPUBLISHED_DOCUMENTATION: set[tuple[str, str]] = set()
@@ -118,7 +118,7 @@ def resource_cell(project: dict[str, str], *, language: str = "en") -> str:
         return " &#124; ".join([
             f"[{labels['paper_map']}]({graph}?view=paper)",
             f"[{labels['lean_graph']}]({graph}?view=lean#strongWolfeCounterexample)",
-            f"[{labels['lemma_4']}]({graph}?view=paper#mp18-lemma-4)",
+            f"[{labels['lemma_4']}]({graph}?view=paper#lemma-4)",
             *pieces,
         ])
 

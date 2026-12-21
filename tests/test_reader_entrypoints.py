@@ -178,7 +178,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
                 update_resource_cells(readme, projects, language=language)
                 regenerated = readme.read_text(encoding="utf-8")
                 self.assertEqual(regenerated, original)
-                self.assertIn("DFPWolfe/MP20251218/Paper.lean", regenerated)
+                self.assertIn("DFPWolfe/AdaptivePolar/Paper.lean", regenerated)
                 self.assertIn("https://arxiv.org/abs/2611.09169", regenerated)
                 self.assertIn("note/rockafellar_sum_technical_note.pdf", regenerated)
                 self.assertIn("note/rockafellar_sum_technical_note.tex", regenerated)
@@ -187,7 +187,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
     def test_published_docs_use_the_actual_module_entry_points(self):
         for name, entry in (
             ("BFGSMinimumQOrder_Liu_2026", "ReasBook/BFGSMinimumQOrder_Liu_2026.html"),
-            ("DFP_wolfe_local", "ReasBook/DFPWolfe/MP20251218/Paper.html"),
+            ("DFP_wolfe_local", "ReasBook/DFPWolfe/AdaptivePolar/Paper.html"),
             ("TR_LALM_theory", "ReasBook/TR_LALM_theory.html"),
             ("glowinski_admm_counterexample", "ReasBook/glowinski_admm_counterexample/Paper.html"),
         ):

@@ -164,7 +164,7 @@ PAPER_TITLES = {
     "HigherDerivativeSendov_2026": "Higher-Derivative Conjectures of Sendov",
     "BFGSMinimumQOrder_Liu_2026": "The Minimum Q-Order of BFGS with Exact Line Search Is One (Liu et al., 2026)",
     "RockafellarSum_2026": "A Counterexample to the Rockafellar Sum Conjecture on c₀ (2026)",
-    "DFP_wolfe_local": "A Counterexample to Global Convergence of Classical DFP Under the Standard Strong Wolfe Conditions",
+    "DFP_wolfe_local": "On the nonconvergence of the DFP method",
     "glowinski_admm_counterexample": "The multiplier step size in classical two-block ADMM: convergence and counterexamples",
     "SmoothMinimization_Nesterov_2004": "Smooth Minimization of Non-Smooth Functions (Nesterov, 2005)",
     "OnSomeLocalRings_Maassaran_2025": "On Some Local Rings (Maassarani, 2025)",

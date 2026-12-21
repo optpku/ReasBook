@@ -17,7 +17,7 @@ class DfpReaderTests(unittest.TestCase):
         root = Path(temp.name)
         self.source = root / "Papers/DFP_wolfe_local/theorem-map"
         self.output = root / "site"
-        self.edition = self.source / "mp20251218"
+        self.edition = self.source / "adaptive"
         self.edition.mkdir(parents=True)
         for name in ("katex", "juliamono"):
             (self.source / "vendor" / name).mkdir(parents=True)
@@ -27,7 +27,6 @@ class DfpReaderTests(unittest.TestCase):
         (self.edition / "index.html").write_text(
             '<nav class="proof-navigation">Earlier proofs</nav>'
         )
-        (self.edition / "app.js").touch()
         self.project = {
             "id": "DFP_wolfe_local", "title": "DFP", "kind": "papers",
             "branch": "main", "commit": "abc", "sourceRoot": "ReasBook",
@@ -39,9 +38,9 @@ class DfpReaderTests(unittest.TestCase):
         record = {
             "file": self.lean.relative_to(root).as_posix(), "line": 2, "endLine": 3,
             "sourceSha256": hashlib.sha256(self.lean.read_bytes()).hexdigest(),
-            "declaration": "DFPWolfe.MP20251218.result",
+            "declaration": "DFPWolfe.AdaptivePolar.result",
         }
-        data = {"schemaVersion": 2, "project": {**self.project, "title": "DFP · 20251218"}}
+        data = {"schemaVersion": 2, "project": {**self.project, "title": "DFP · 20000101"}}
         lean = {**record, "id": "result", "dependencies": []}
         paper = {
             **record, "id": "paper", "label": "Theorem 1", "dependencies": [],
@@ -54,18 +53,33 @@ class DfpReaderTests(unittest.TestCase):
         copy_curated_map(self.source, self.output, project=self.project)
         self.assertEqual(curated_counts(self.source), (1, 0))
         page = (self.output / "index.html").read_text()
+        self.assertTrue((self.output / "app.js").is_file())
         self.assertIn('data-default-view="paper"', page)
         self.assertIn('data-proof-reader="true"', page)
         self.assertIn('src="./lean-code.js"', page)
         self.assertNotIn("Earlier proofs", page)
+        self.assertIn("DFPWolfe/AdaptivePolar/Paper.html", page)
+        self.assertIn("sections/adaptive-guide/", page)
+        self.assertNotRegex(page, r"(?i)mp\d{8}|\bv21\b|archive")
         data = json.loads((self.output / "data.json").read_text())
         paper = json.loads((self.output / "overview-data.json").read_text())
         self.assertEqual(data["project"]["title"], "DFP")
         self.assertEqual(paper["project"]["title"], "DFP")
         self.assertEqual(data["items"][0]["leanCode"], self.code)
         self.assertEqual(paper["items"][0]["leanExcerpts"][0]["leanCode"], self.code)
-        self.assertIn("location.search+location.hash", (self.output / "mp20251218/index.html").read_text())
+        self.assertIn("location.search+location.hash", (self.output / "adaptive/index.html").read_text())
         self.assertIn("../?view=paper", (self.output / "v21/index.html").read_text())
+        old_routes = sorted(self.output.glob("mp*/index.html"))
+        self.assertEqual(len(old_routes), 2)
+        self.assertIn("../?view=paper", old_routes[0].read_text())
+        self.assertIn("location.search+location.hash", old_routes[1].read_text())
+        for route in old_routes:
+            self.assertNotIn(route.parent.name, page)
+
+    def test_missing_reader_template_does_not_publish_a_redirect(self) -> None:
+        (self.edition / "index.html").unlink()
+        with self.assertRaisesRegex(GraphRenderError, "missing DFP reader"):
+            copy_curated_map(self.source, self.output, project=self.project)
 
     def test_source_change_prevents_stale_proof_display(self) -> None:
         self.lean.write_text("-- changed\n" + self.code + "\n")
