@@ -11,9 +11,9 @@ class ReadingResourceTests(unittest.TestCase):
     def test_all_reading_modules_exist_after_refactor(self):
         root = Path(__file__).resolve().parents[1]
         plan = json.loads((root / 'tools/verso_modules.json').read_text())
-        self.assertEqual(len(plan['modules']), 38)
-        self.assertEqual(len({row['slug'] for row in plan['modules']}), 38)
-        self.assertEqual(plan['modules'][0]['module'], 'DFPWolfe.Main')
+        self.assertEqual(len(plan['modules']), 17)
+        self.assertEqual(len({row['slug'] for row in plan['modules']}), 17)
+        self.assertEqual(plan['modules'][0]['module'], 'DFPWolfe.AdaptivePolar.Paper')
         for row in plan['modules']:
             self.assertTrue((root / Path(*row['module'].split('.')).with_suffix('.lean')).is_file())
 

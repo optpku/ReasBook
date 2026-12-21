@@ -123,7 +123,7 @@ def main():
                   auxSha256=digest(args.aux.read_bytes()),
                   rendering='Pandoc LaTeX to HTML; KaTeX 0.16.22 HTML+MathML, strict mode; no prose rewriting',
                   formulaCount=count, items=statements)
-    (root / 'theorem-map/paper-statements.json').write_text(json.dumps(output, ensure_ascii=False, indent=2) + '\n')
+    (root / 'tools/reference/theorem-map/paper-statements.json').write_text(json.dumps(output, ensure_ascii=False, indent=2) + '\n')
     print(f'Extracted {len(statements)} exact theorem statements; rendered {count} formulas.')
 
 

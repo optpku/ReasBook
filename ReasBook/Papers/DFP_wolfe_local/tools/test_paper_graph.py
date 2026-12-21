@@ -4,6 +4,8 @@ from pathlib import Path
 import re
 import unittest
 
+from historical_source import historical_bytes
+
 from generate_paper_graph import attach_statements, project_graph, verify
 
 
@@ -25,7 +27,7 @@ class PaperGraphTests(unittest.TestCase):
         mapping = json.loads((root / 'tools/paper_results.json').read_text())
         all_names = []
         for row in mapping['items']:
-            navigation = (root / row['navigationFile']).read_text()
+            navigation = historical_bytes(root / row['navigationFile']).decode()
             names = re.findall(r'^#check\s+(\S+)', navigation, re.MULTILINE)
             self.assertEqual(names, row['declarations'], row['label'])
             all_names.extend(names)
@@ -54,11 +56,11 @@ class PaperGraphTests(unittest.TestCase):
 
     def test_checked_in_projection_matches_original_graph(self):
         root = Path(__file__).resolve().parents[1]
-        graph = json.loads((root / 'theorem-map/data.json').read_text())
+        graph = json.loads((root / 'tools/reference/theorem-map/data.json').read_text())
         mapping = json.loads((root / 'tools/paper_results.json').read_text())
-        published = json.loads((root / 'theorem-map/paper-data.json').read_text())
+        published = json.loads((root / 'tools/reference/theorem-map/paper-data.json').read_text())
         rebuilt = project_graph(graph, mapping)
-        attach_statements(rebuilt, json.loads((root / 'theorem-map/paper-statements.json').read_text()))
+        attach_statements(rebuilt, json.loads((root / 'tools/reference/theorem-map/paper-statements.json').read_text()))
         self.assertEqual(published['items'], rebuilt['items'])
         self.assertEqual(published['edgeWitnesses'], rebuilt['edgeWitnesses'])
         self.assertEqual(len(published['items']), 11)

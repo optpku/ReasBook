@@ -67,9 +67,9 @@ def main():
                         help='Verified project-docs directory with api-docs.db and project-docs.json')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    graph = json.loads((root / 'theorem-map/paper-data.json').read_text())
+    graph = json.loads((root / 'tools/reference/theorem-map/paper-data.json').read_text())
     data = extract(root, args.docs_root.resolve(), graph)
-    (root / 'theorem-map/paper-lean.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+    (root / 'tools/reference/theorem-map/paper-lean.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
     print(f'Exported {len(data["declarations"])} exact Lean declarations with proofs.')
 
 

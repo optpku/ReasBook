@@ -405,7 +405,7 @@ structure DegenerationEstimates (iteration : DFP.SecantIteration 2) : Prop where
   smallest_eigenvalue_limit : Tendsto
     (fun k ↦ (iteration.inverseHessianPosDef k).isHermitian.eigenvalues₀ 1) atTop (𝓝 0)
 
-/-- lem:planar-degeneration (v21 Lemma7, GENERAL secant-search sequence).
+/-- lem:planar-degeneration (polar construction, general secant-search sequence).
 A C² globally μ-strongly convex objective has a unique minimizer. Under nonconvergence,
 an arbitrary nonstationary positive-definite search sequence satisfying fixed weak Wolfe
 and the PREVIOUS SECANT equation has the source positive coefficient, adjacent-step

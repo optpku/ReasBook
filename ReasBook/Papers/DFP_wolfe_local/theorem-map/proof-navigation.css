@@ -14,7 +14,6 @@ body { display: flex; flex-direction: column; }
 .proof-navigation a[aria-current="page"] {
   color: #21457c; background: #e9effa; border-color: #bcc6cf; font-weight: 650;
 }
-.proof-navigation .archive-link { margin-left: auto; color: #65717d; }
 body > .app-shell { flex: 1 1 0; min-height: 0; height: auto; }
 @media (max-width: 820px) {
   body > .app-shell { flex: 0 0 auto; min-height: 100vh; height: auto; }

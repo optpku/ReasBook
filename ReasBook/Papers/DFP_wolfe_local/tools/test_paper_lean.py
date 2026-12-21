@@ -19,8 +19,8 @@ class LeanExcerptTests(unittest.TestCase):
 
     def test_all_mapped_declarations_have_exact_source_code(self):
         root = Path(__file__).resolve().parents[1]
-        graph = json.loads((root / 'theorem-map/paper-data.json').read_text())
-        data = json.loads((root / 'theorem-map/paper-lean.json').read_text())
+        graph = json.loads((root / 'tools/reference/theorem-map/paper-data.json').read_text())
+        data = json.loads((root / 'tools/reference/theorem-map/paper-lean.json').read_text())
         expected = {row['declaration'] for item in graph['items'] for row in item['relatedDeclarations']}
         self.assertEqual(set(data['declarations']), expected)
         self.assertEqual(len(expected), 32)

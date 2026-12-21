@@ -7,17 +7,12 @@ Project-level attribution: optpku/ReasBook@f40e785158f79d8f0e645890825b840af912e
 module
 
 public import DFPWolfe
-public import DFPWolfe.Paper
-public import DFPWolfe.V21.Paper
-public import DFPWolfe.Latest.Paper
-public import DFPWolfe.MP20251124.Paper
-public import DFPWolfe.MP20251218.Paper
 
 /-!
 # On the nonconvergence of the DFP method
 
-The 20251218 manuscript numbers Theorems 1–2, Lemmas 3–6, Theorem 7,
-Corollary 8 and Lemma 9 in a shared sequence. Its entry is
-`DFPWolfe.MP20251218.Paper`. Section 5 isolates the hypotheses on finite data.
-All four earlier proof routes are preserved.
+The adaptive polar proof uses a common numbering for Theorems 1 and 2,
+Lemmas 3 through 6, Theorem 7, Corollary 8 and Lemma 9.
+Import `DFPWolfe.AdaptivePolar.Paper` for the statements and proofs.
+The finite-data certificates in Section 5 state their hypotheses explicitly.
 -/

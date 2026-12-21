@@ -13,7 +13,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import ReasLib.Optimization.DFP.Polar.Normalized.Regularity
 
 /-!
-# Restoring drift for the v21 polar construction
+# Restoring drift for the polar orbit construction
 
 The first-diagonal cubic coefficient is derived from the exact normalized DFP
 bracket, its two feedback stages, and the boundary rescaling. The remainder is

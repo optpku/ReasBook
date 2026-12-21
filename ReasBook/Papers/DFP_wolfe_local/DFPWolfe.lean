@@ -6,15 +6,10 @@ Authors: Zichen Wang
 module
 
 public import DFPWolfe.Paper
-public import DFPWolfe.V21.Paper
-public import DFPWolfe.Latest.Paper
-public import DFPWolfe.MP20251124.Paper
-public import DFPWolfe.MP20251218.Paper
+public import DFPWolfe.Support
 
 /-! # On the nonconvergence of the DFP method
 
-The December 18 manuscript is exported by `DFPWolfe.MP20251218.Paper`.
-It shares polar update and scaling lemmas with the November 24 route.
-The center-manifold, v21, November 17 and November 24 entries remain available
-under their original module names.
+Import `DFPWolfe.Paper` for the paper interface.
+This library also exports the supporting results for the construction.
 -/
