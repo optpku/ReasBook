@@ -78,6 +78,8 @@ def has_index(path: Path) -> bool:
 def display_name(identifier: str) -> str:
     """Turn a repository identifier into a readable, stable catalog label."""
 
+    if identifier == "DFP_wolfe_local":
+        return "On the nonconvergence of the DFP method"
     if identifier == "TR_LALM_theory":
         return "TR-LALM Theory"
     if identifier == "IntroductoryLecturesOnConvexOptimization_Nesterov_2004":

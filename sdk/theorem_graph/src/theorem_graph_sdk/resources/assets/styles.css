@@ -1253,9 +1253,30 @@ body[data-node-view="paper"] .graph-node text { font-weight: 600; }
 body[data-node-view="paper"] .item-row-label { font-size: 12px; }
 body[data-proof-reader] .item-row-decl { color: #506679; }
 @media (max-width: 820px) {
+  /* Reserve space below the search controls even on short phones.
+     Let the page scroll instead of collapsing the result list. */
+  body[data-proof-reader] { height: auto; }
+  body[data-proof-reader] > .app-shell:not(.sidebar-collapsed) {
+    grid-template-rows: max-content max(420px, 60vh);
+  }
+  body[data-proof-reader] .app-shell:not(.sidebar-collapsed) .sidebar {
+    grid-template-rows: auto auto clamp(112px, 14vh, 190px);
+  }
   body[data-proof-reader] .current-title { display: none; }
   body[data-proof-reader] .toolbar { min-height: 50px; }
   body[data-proof-reader] .index-controls { gap: 6px; }
   body[data-proof-reader] .filter-grid label > span { position: absolute; clip-path: inset(50%); }
   body[data-proof-reader] .graph-depth-control span { display: none; }
+}
+
+@media (max-width: 820px) and (max-height: 700px) {
+  body[data-proof-reader] .brand { padding-block: 4px; min-height: 46px; }
+  body[data-proof-reader] .brand-copy p,
+  body[data-proof-reader][data-node-view="paper"] .list-section-label { display: none; }
+  body[data-proof-reader] .view-switch { margin-bottom: 6px; }
+  body[data-proof-reader] .index-controls { padding-block: 5px; }
+  body[data-proof-reader] .index-meta { margin-top: 4px; }
+  body[data-proof-reader][data-node-view="paper"] .app-shell:not(.sidebar-collapsed) .sidebar {
+    grid-template-rows: auto auto 80px;
+  }
 }

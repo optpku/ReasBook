@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
-from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
+from urllib.parse import SplitResult, parse_qs, quote, unquote, urljoin, urlsplit
 
 from reasbook_sdk_common import atomic_write_text
 
@@ -422,10 +422,77 @@ def compact_verso_intertext(site: Path) -> dict[str, int]:
     return {"pages": changed, "saved_bytes": saved, "wrappers": wrappers}
 
 
-def resolve_native_documentation_links(site: Path, base_path: str) -> dict[str, int]:
+# Verso uses _private.0.Name in the defining module and
+# _private.Module.0.Name for references from another module.
+_PRIVATE_NAME = re.compile(r"_private(?:\.[\w']+)*?\.0\.(.+)")
+_SPACE = r"""(?:\s|<span class=(?:"inter-text"|'inter-text'|inter-text)>\s*</span>)+"""
+_PRIVATE_BINDER = re.compile(
+    r'>private</span>' + _SPACE
+    + r'(?:<span [^>]*>noncomputable</span>' + _SPACE + r')?'
+    + r'<span [^>]*>(?:theorem|lemma|def|abbrev)</span>' + _SPACE
+    + r'(?=<a\s)'
+)
+
+
+def _native_pattern(base: SplitResult, href: str) -> str | None:
+    url = urlsplit(urljoin(base.geturl(), html.unescape(href)))
+    if url.netloc != 'reasbook.invalid' or url.path.rstrip('/') != base.path + 'docs/ReasBook/find':
+        return None
+    query = parse_qs(url.query)
+    if set(query) != {'pattern'} or len(query['pattern']) != 1:
+        return None
+    name = query['pattern'][0]
+    return name if name and not any(c in name for c in '\x00\r\n') else None
+
+
+def _private_definitions(sections: Path, base: SplitResult) -> dict[str, list[Path]]:
+    """Index declarations in this work under both local and module-qualified names."""
+    definitions: dict[str, list[Path]] = {}
+    # Only the chapter's own attribution identifies its module. Other modules
+    # may declare private constants with the very same namespace and name.
+    module_link = re.compile(
+        r"""<div class=["']?reader-attribution["']?>(?:(?!</div>).)*?"""
+        + r"""<a href=["']""" + re.escape(base.path) + r"""docs/ReasBook/([^"'#?]+)\.html["']>Docs</a>""",
+        re.S,
+    )
+    for page in sorted(sections.glob('*/index.html')):
+        if page.is_symlink() or page.parent.is_symlink():
+            continue
+        source = page.read_text(encoding='utf-8')
+        if '_private.0.' not in source:
+            continue
+        head = _head(page)
+        if head is None or not head.base_href or urljoin(base.geturl(), head.base_href) != base.geturl():
+            continue
+        parts = _protected_parts(source)[::2]
+        module = next((m[1] for part in parts if (m := module_link.search(part))), None)
+        for part in parts:
+            for binder in _PRIVATE_BINDER.finditer(part):
+                tag = _HTML_TAG.match(part, binder.end())
+                if tag is None:
+                    continue
+                attrs = {a[1].lower(): next((v for v in a.groups()[1:] if v is not None), '')
+                         for a in _HTML_ATTRIBUTE.finditer(part, tag.end(1), tag.end() - 1)}
+                if attrs.get('title') != 'Documentation' or 'id' in attrs:
+                    continue
+                name = _native_pattern(base, attrs.get('href', ''))
+                if not name or not name.startswith('_private.0.'):
+                    continue
+                definitions.setdefault(name, []).append(page)
+                if module:
+                    qualified = name.replace('_private.', '_private.' + unquote(module).replace('/', '.') + '.', 1)
+                    definitions.setdefault(qualified, []).append(page)
+    return definitions
+
+
+def resolve_native_documentation_links(
+    site: Path, base_path: str, *, private_only: bool = False,
+) -> dict[str, int]:
     """Resolve native constants against the published declaration index.
 
-    Project-local declarations get their actual doc-gen target. Constants absent
+    Private references use their Verso definition when identifiable. The
+    full site only needs these links and keeps its own public finder.
+    Public local declarations get their actual doc-gen target. Constants absent
     from the bounded project index use mathlib's exact-name finder, explicitly
     labeled as current upstream documentation, rather than a local 404 page.
     Native token/hover markup and raw script/style contents are untouched.
@@ -433,9 +500,12 @@ def resolve_native_documentation_links(site: Path, base_path: str) -> dict[str, 
     site = Path(site).resolve()
     indexes: dict[Path, dict] = {}
     target_anchors: dict[Path, set[str]] = {}
+    private_indexes: dict[Path, dict[str, list[Path]]] = {}
     pages = local = upstream = 0
     for page in sorted(site.rglob('*.html')):
         if 'docs' in page.relative_to(site).parts or page.is_symlink():
+            continue
+        if private_only and page.parent.parent.name != 'sections':
             continue
         head = _head(page)
         if head is None or head.base_href is None:
@@ -446,13 +516,15 @@ def resolve_native_documentation_links(site: Path, base_path: str) -> dict[str, 
             continue
         doc_root = site / base.path[len(base_path):] / 'docs/ReasBook'
         index = doc_root / 'declarations/declaration-data.bmp'
-        if doc_root not in indexes:
+        if not private_only and doc_root not in indexes:
             if index.is_symlink() or not index.is_file():
                 continue
             payload = json.loads(index.read_text(encoding='utf-8'))
             indexes[doc_root] = payload.get('declarations', {})
-        declarations = indexes[doc_root]
+        declarations = indexes.get(doc_root, {})
         source = page.read_text(encoding='utf-8')
+        if private_only and '_private.' not in source:
+            continue
         parts = _protected_parts(source)
 
         def rewrite_link(match):
@@ -469,20 +541,38 @@ def resolve_native_documentation_links(site: Path, base_path: str) -> dict[str, 
                 return next((v for v in attr.groups()[1:] if v is not None), '')
             if html.unescape(value(titles[0])) != 'Documentation':
                 return tag
-            href = urlsplit(urljoin(base.geturl(), html.unescape(value(hrefs[0]))))
-            if (href.netloc != 'reasbook.invalid'
-                    or href.path.rstrip('/') != base.path + 'docs/ReasBook/find'):
-                return tag
-            query = parse_qs(href.query)
-            if set(query) != {'pattern'} or len(query['pattern']) != 1:
-                return tag
-            name = query['pattern'][0]
-            if not name or any(c in name for c in '\x00\r\n'):
+            name = _native_pattern(base, value(hrefs[0]))
+            if name is None:
                 return tag
             entry = declarations.get(name)
             target_href = entry.get('docLink') if isinstance(entry, dict) else None
             title = 'Documentation'
-            if target_href:
+            private = _PRIVATE_NAME.fullmatch(name)
+            if private and page.parent.parent.name == 'sections':
+                sections = page.parent.parent
+                if sections not in private_indexes:
+                    private_indexes[sections] = _private_definitions(sections, base)
+                symbol = private[1]
+                candidates = private_indexes[sections].get(name, [])
+                if name.startswith('_private.0.'):
+                    candidates = [target for target in candidates if target == page]
+                # Private constants have no public API page. Keep the token and
+                # its hover when no unambiguous definition can be linked.
+                if len(candidates) != 1:
+                    for attr in sorted([hrefs[0], titles[0]], key=lambda a: a.start(), reverse=True):
+                        tag = tag[:attr.start()] + tag[attr.end():]
+                    return tag
+                target = candidates[0]
+                fragment = 'private-' + symbol
+                path = target.parent.relative_to(site).as_posix()
+                target_href = base_path + quote(path) + '/#' + quote(fragment)
+                title = 'Definition in this work'
+                if page == target and match.start() in binders:
+                    tag = tag[:-1] + ' id="' + html.escape(fragment, quote=True) + '">'
+                local += 1
+            elif private_only:
+                return tag
+            elif target_href:
                 destination = urlsplit(urljoin(base.geturl() + 'docs/ReasBook/', target_href))
                 target = (site / unquote(destination.path[len(base_path):])).resolve()
                 if (destination.netloc != 'reasbook.invalid' or not destination.path.startswith(base_path)
@@ -510,6 +600,7 @@ def resolve_native_documentation_links(site: Path, base_path: str) -> dict[str, 
         # _protected_parts keeps executable/raw text exact. Native links have
         # a dedicated title, so ordinary content links do not enter this path.
         for i in range(0, len(parts), 2):
+            binders = {m.end() for m in _PRIVATE_BINDER.finditer(parts[i])} if '_private.0.' in parts[i] else set()
             parts[i] = _HTML_TAG.sub(rewrite_link, parts[i])
         result = ''.join(parts)
         if result != source:
