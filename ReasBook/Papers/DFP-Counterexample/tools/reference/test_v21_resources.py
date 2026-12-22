@@ -6,7 +6,7 @@ import subprocess
 import unittest
 
 from generate_paper_graph import verify
-from historical_source import historical_bytes, snapshot_bytes
+from historical_source import SNAPSHOT_ROOT, historical_bytes, snapshot_bytes
 
 
 class V21ResourceTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class V21ResourceTests(unittest.TestCase):
             self.assertTrue(item['file'].startswith(('DFPWolfe/', 'ReasLib/')))
             source = self.paper / item['file']
             if source not in checked_files:
-                relative = source.relative_to(self.repo).as_posix()
+                relative = (SNAPSHOT_ROOT / item['file']).as_posix()
                 pinned = subprocess.check_output(['git', 'show', f'{commit}:{relative}'], cwd=self.repo)
                 self.assertEqual(pinned, snapshot_bytes(source))
                 checked_files[source] = pinned
