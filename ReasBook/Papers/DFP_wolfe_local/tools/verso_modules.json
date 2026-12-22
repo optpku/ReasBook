@@ -27,12 +27,12 @@
     },
     {
       "module": "DFPWolfe.AdaptivePolar.Polar.Cycles",
-      "title": "Lemma 4 · Continuation and the reciprocal scale",
+      "title": "Lemma 4 · Part 1 of 2 · Continuation and scale",
       "slug": "adaptive-cycles"
     },
     {
       "module": "DFPWolfe.AdaptivePolar.Polar.Entries",
-      "title": "Lemma 4 · Uniform entry estimates along the adaptive orbit",
+      "title": "Lemma 4 · Part 2 of 2 · Entry expansions and proof",
       "slug": "adaptive-entries"
     },
     {

@@ -45,6 +45,12 @@ matrix estimates alongside the Lean proof. The two views use the same
 [ReasBook theorem graph reader](https://github.com/optpku/ReasBook/tree/main/sdk/theorem_graph/) as the other papers.
 
 The [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) covers 313 public results and 651 dependencies.
+An arrow in the paper map means a proof uses the earlier result or adapts
+its argument. The Lean graph follows references between public theorems
+through intermediate definitions and helper constants. For example, a proof
+can adapt the estimates of Lemma 4 without invoking its Lean theorem.
+Select an equation number in a statement to read the formula in context.
+
 Choose **Neighborhood** to trace a single proof, or **Full graph** to
 explore all declarations. **Stmt** and **Proof** filter the edges by origin.
 
