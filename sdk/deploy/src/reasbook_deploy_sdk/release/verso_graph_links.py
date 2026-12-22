@@ -102,7 +102,7 @@ def _add_dfp_toolbar(source: str, module: str, commit: str, project_id: str) -> 
         return source
     path = module.replace(".", "/")
     prefix = html.escape(base[1], quote=True)
-    graph = prefix + "theorem-maps/papers/dfp_wolfe_local/?view=paper"
+    graph = prefix + "theorem-maps/papers/dfp-counterexample/?view=paper"
     docs = prefix + "docs/ReasBook/" + path + ".html"
     link = ("https://github.com/optpku/ReasBook/blob/" + quote(commit, safe="")
             + "/ReasBook/Papers/" + project_id + "/" + path + ".lean")
@@ -115,8 +115,8 @@ def _add_dfp_toolbar(source: str, module: str, commit: str, project_id: str) -> 
 def link_dfp_verso(site: Path) -> int:
     """Join the numbered DFP graph and its Verso chapters at declaration anchors."""
     count = 0
-    for graph in sorted(Path(site).glob("versions/*/theorem-maps/papers/dfp_wolfe_local/overview-data.json")):
-        sections = graph.parents[3] / "papers/dfp_wolfe_local/sections"
+    for graph in sorted(Path(site).glob("versions/*/theorem-maps/papers/dfp-counterexample/overview-data.json")):
+        sections = graph.parents[3] / "papers/dfp-counterexample/sections"
         if not sections.is_dir():
             continue
         by_section = defaultdict(list)
@@ -198,7 +198,7 @@ def link_dfp_verso(site: Path) -> int:
                 for item in items:
                     label = html.escape(item["label"])
                     # Verso resolves these paths relative to the version-level base.
-                    url = "papers/dfp_wolfe_local/sections/" + slug + "/#paper-" + quote(item["id"])
+                    url = "papers/dfp-counterexample/sections/" + slug + "/#paper-" + quote(item["id"])
                     updated = updated.replace(label + ", <code>", f'<a href="{url}">{label}</a>, <code>', 1)
             if updated != text:
                 atomic_write_text(guide, updated)

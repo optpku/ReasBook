@@ -35,7 +35,7 @@ from .static_assets import (
     compact_verso_intertext, compact_verso_metadata, deduplicate_verso_assets,
     deduplicate_theorem_map_runtime, relativize_native_documentation_links,
     resolve_native_documentation_links,
-    improve_documentation_navigation,
+    improve_documentation_navigation, retain_dfp_documentation,
 )
 
 
@@ -208,6 +208,10 @@ class PagesSiteProjector:
             ):
                 audit["optimizations"][name] = operation()
                 atomic_write_json(target.parent / "projection-audit.json", audit)
+            for branch in spec.branches:
+                relative = Path("versions") / branch.name
+                retain_dfp_documentation(full_site / relative, staged / relative)
+            self._dfp_redirects(staged, spec.base_path)
             audit["after_transforms_bytes"] = sum(p.stat().st_size for p in staged.rglob("*") if p.is_file())
             atomic_write_json(target.parent / "projection-audit.json", audit)
             self._close_internal_references(
@@ -269,6 +273,30 @@ class PagesSiteProjector:
         redirect = path.read_text(encoding="utf-8")
         script = "<script>location.replace(" + json.dumps(target).replace("<", "\\u003c") + "+location.search+location.hash)</script>\n"
         path.write_text(redirect.replace('  <meta http-equiv="refresh"', script + '  <meta http-equiv="refresh"', 1), encoding="utf-8")
+
+    def _dfp_redirects(self, site: Path, base_path: str) -> int:
+        """Preserve paper selections and fragments on bookmarks from before the rename."""
+        count = 0
+        roots = (site, *site.glob("versions/*"))
+        for root in roots:
+            for parent in ("theorem-maps/papers", "papers", "sites", ""):
+                directory = root / parent / "dfp-counterexample"
+                if not directory.is_dir():
+                    continue
+                for page in directory.rglob("index.html"):
+                    relative = page.relative_to(directory)
+                    old = directory.with_name("dfp_wolfe_local") / relative
+                    url = base_path + page.parent.relative_to(site).as_posix() + "/"
+                    self._write_preserving_redirect(old, url, "DFP", base_path)
+                    count += 1
+            for parent in ("docs/ReasBook", "docs/ReasBook/Papers"):
+                directory = root / parent / "DFP-Counterexample"
+                for page in directory.glob("*.html"):
+                    old = directory.with_name("DFP_wolfe_local") / page.name
+                    url = base_path + page.relative_to(site).as_posix()
+                    self._write_preserving_redirect(old, url, "DFP documentation", base_path)
+                    count += 1
+        return count
 
     def _copy_catalog_shell(
         self,

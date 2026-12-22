@@ -100,7 +100,7 @@ def prepare_reader(source: Path, output: Path) -> None:
         '<link rel="stylesheet" href="./lean-code.css">\n'
         '<script src="./lean-code.js"></script>\n</head>'
     ))
-    guide = f"../../../papers/dfp_wolfe_local/sections/{PAPER_DIR}-guide/"
+    guide = f"../../../papers/dfp-counterexample/sections/{PAPER_DIR}-guide/"
     docs = "../../../docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html"
     nav = (
         '<nav class="proof-navigation" aria-label="DFP resources">'

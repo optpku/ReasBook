@@ -330,7 +330,7 @@ class RepositoryScriptTests(unittest.TestCase):
                     readme, projects, language=language), 0)
 
     def test_dfp_catalogs_show_only_the_current_proof(self) -> None:
-        graph = "theorem-maps/papers/dfp_wolfe_local/"
+        graph = "theorem-maps/papers/dfp-counterexample/"
         for filename in ("README.md", "README.zh-CN.md", "ReasBook/Papers/README.md"):
             with self.subTest(filename=filename):
                 text = (ROOT / filename).read_text(encoding="utf-8")
@@ -347,7 +347,8 @@ class RepositoryScriptTests(unittest.TestCase):
                 self.assertIn("DFPWolfe/AdaptivePolar/Paper.lean", row)
                 self.assertIn("/sections/adaptive-guide/", row)
                 self.assertNotIn("2608.21708v1", text)
-                self.assertNotIn("dfp_wolfe_local/v21/", text)
+                self.assertNotIn("dfp-counterexample/v21/", text)
+                self.assertNotIn("dfp_wolfe_local/", text)
 
     def test_regeneration_preserves_curated_proof_routes(self) -> None:
         project = {"kind": "papers", "name": "Example", "slug": "example"}
@@ -1489,15 +1490,15 @@ class RepositoryScriptTests(unittest.TestCase):
             self.assertNotIn("DFP-Counterexample.DFPWolfe.Main", modules)
             self.assertNotIn("Paper", modules)
             routes = (web_root / "ReasBookSite/RouteTable.lean").read_text()
-            self.assertIn('"papers/dfp_wolfe_local/sections/main-theorems/" Book.DFPWolfe.Main', routes)
-            self.assertIn('"papers/dfp_wolfe_local/sections/polar-foundations/" Book.ReasLib.Core', routes)
+            self.assertIn('"papers/dfp-counterexample/sections/main-theorems/" Book.DFPWolfe.Main', routes)
+            self.assertIn('"papers/dfp-counterexample/sections/polar-foundations/" Book.ReasLib.Core', routes)
             landing = (web_root / "ReasBookSite/WorkPages/Papers/DFP_Counterexample.lean").read_text()
             self.assertNotIn("No separate reading sections", landing)
             self.assertIn("[Main theorems](", landing)
             self.assertIn("[Polar foundations](", landing)
             self.assertNotIn("Section 1: Main-Theorems", landing)
-            self.assertIn('"dfp_wolfe_local/paper/" Book.«DFP-Counterexample».Paper', routes)
-            self.assertNotIn("dfp_wolfe_local/section01/", routes)
+            self.assertIn('"dfp-counterexample/paper/" Book.«DFP-Counterexample».Paper', routes)
+            self.assertNotIn("dfp-counterexample/section01/", routes)
             sections = (web_root / "ReasBookSite/Sections.lean").read_text()
             payload = re.search(r"^def sidebarDataJson : String := (.+)$", sections, re.M)[1]
             paper = json.loads(json.loads(payload))["papers"][0]

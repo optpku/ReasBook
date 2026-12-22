@@ -23,7 +23,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(may.source_urls, (
             "https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/AlgebraicTopology_May_1999/",
         ))
-        self.assertIn("Benqi Liu", records["dfp_wolfe_local"].authors)
+        self.assertIn("Benqi Liu", records["dfp-counterexample"].authors)
         self.assertIn("Chenyi Li", records["bfgsminimumqorder_liu_2026"].authors)
         self.assertIn("Kangkang Deng", records["tr_lalm_theory"].authors)
         self.assertIn("Lyndon", records["combinatorialgrouptheory_magnus_2004"].authors)
@@ -78,7 +78,7 @@ class CatalogTests(unittest.TestCase):
             {paper.slug for paper in papers},
             {
                 "bfgsminimumqorder_liu_2026",
-                "dfp_wolfe_local",
+                "dfp-counterexample",
                 "glowinski_admm_counterexample",
                 "higherderivativesendov_2026",
                 "onsomelocalrings_maassaran_2025",
