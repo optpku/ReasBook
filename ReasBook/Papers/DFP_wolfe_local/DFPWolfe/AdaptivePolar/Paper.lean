@@ -21,9 +21,11 @@ The results below are in the namespace `DFPWolfe.AdaptivePolar`.
   dimension at least two, prescribed Wolfe coefficients and Hessian exponent in `(0,1)`.
 * Theorem 2, `planarConvergenceOfStrongConvex`, gives planar convergence with a
   locally Lipschitz Hessian under the weak Wolfe conditions.
-* Lemma 4, `concreteEntryContinuation`, bounds all entries of both polar matrices
-  uniformly along the adaptive orbit. The even corrections start at cycle one,
-  the odd estimates at cycle zero, and the reciprocal power has rates 1/2 and 3/2.
+* Lemma 4, `concreteEntryContinuation`, gives asymptotic expansions for the
+  entries of both polar matrices. The remainder bounds are uniform in the cycle
+  index j. The leading even entry grows as 9/(4τⱼ²) as τⱼ tends to zero.
+  The even expansion starts at j = 1, with the initial matrix given separately.
+  The odd expansion and the bounds on τⱼ to the power −3/2 start at j = 0.
 * Theorem 7, `Example.concreteCounterexample`, treats the explicit planar parameters.
 * Corollary 8, `identityInitialization`, gives the example with initial inverse Hessian `I`.
 

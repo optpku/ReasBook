@@ -2,8 +2,8 @@
 """Prepare the adaptive polar manuscript view and the independent Lean proof DAG.
 
 The compiled input is the unmodified output of ReasBook's Extract.lean for
-project id AdaptivePolar and root DFPWolfe.AdaptivePolar.Paper. Only the nine
-numbered statements are reproduced. The rest of the manuscript stays external.
+project id AdaptivePolar and root DFPWolfe.AdaptivePolar.Paper. The nine numbered statements
+include the equations needed to read them. The manuscript stays external.
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 
 from extract_paper_statements import BLOCK, LABEL, extract, render
 
@@ -96,6 +97,42 @@ def statements(path: Path, renderer: list[str]) -> tuple[list[dict], int]:
     for row, html in zip(rows, display, strict=True):
         row.update(statementHtml=html["statementHtml"], formulaCount=html["formulaCount"])
     return rows, total
+
+
+def reading_equations(tex: str, renderer: list[str]) -> dict:
+    """Extract the displays needed to read statements without the manuscript."""
+    # The labels have already passed the pinned manuscript and numbering checks.
+    labels = [key for key in LABEL.findall(tex) if key.startswith("eq:")]
+    names = {
+        1: "DFP inverse Hessian update", 2: "Sufficient decrease (Armijo)",
+        3: "Weak Wolfe curvature", 4: "Strong Wolfe curvature",
+        5: "Perturbed quadratic objective", 6: "Polar matrix and slope",
+        7: "Polar step and gradient change", 8: "Radius ratio",
+        9: "Polar inverse update", 11: "Initial matrices",
+        12: "Cycle scale", 13: "Turns and radial gradients", 26: "Radii and iterates",
+    }
+    equations = {}
+    for number, title in names.items():
+        marker = "\\label{" + labels[number - 1] + "}"
+        before, after = tex.split(marker)
+        if number in (2, 3):  # Individual rows of the Wolfe conditions in align.
+            formula = before.rstrip().splitlines()[-1].strip().rstrip(",.").replace("&", "")
+        else:
+            if not before.endswith(r"\begin{equation}"):
+                raise ValueError(f"Unexpected display for {marker}")
+            formula = after.split(r"\end{equation}", 1)[0].strip().rstrip(",.")
+        equations[str(number)] = dict(title=title, tex=formula)
+    level = re.search(r"\$(\\mathcal L_0=.*?)\$", tex)
+    if not level:
+        raise ValueError("Missing initial level set")
+    equations["level"] = dict(title="Initial level set", tex=level[1])
+    formulas = [dict(tex=eq["tex"], display=True) for eq in equations.values()]
+    result = subprocess.run(renderer, input=json.dumps(formulas), text=True,
+                            capture_output=True, check=True)
+    for eq, markup in zip(equations.values(), json.loads(result.stdout), strict=True):
+        eq["html"] = markup
+    return equations
+
 
 
 def theorem_sources(compiled: Path) -> tuple[dict, dict]:
@@ -240,6 +277,7 @@ def main() -> None:
     rows, count = statements(args.manuscript, args.renderer)
     lean = graph(project, *compiled_view(raw, sources), "lean")
     paper = graph(project, *paper_view(rows, sources, args.manuscript.read_text()), "paper")
+    paper["equations"] = reading_equations(args.manuscript.read_text(), args.renderer)
     root = args.output
     root.mkdir(parents=True, exist_ok=True)
     write(root / "data.json", lean)

@@ -15,6 +15,15 @@ class AdaptiveGraphTests(unittest.TestCase):
         cls.paper = json.loads((folder / "overview-data.json").read_text())
         cls.meta = json.loads((folder / "metadata.json").read_text())
 
+    def test_reader_equations(self):
+        equations = self.paper["equations"]
+        self.assertEqual(set(equations), {str(n) for n in (*range(1, 10), 11, 12, 13, 26)} | {"level"})
+        self.assertIn(r"\mathcal L_0", equations["level"]["tex"])
+        self.assertIn(r"\delta_{2j}", equations["13"]["tex"])
+        for entry in equations.values():
+            self.assertIn('<math ', entry["html"])
+            self.assertNotIn("katex-error", entry["html"])
+
     def test_dags_and_witnesses(self):
         for payload, counts in ((self.lean, (313, 651)), (self.paper, (9, 13))):
             self.assertEqual(payload["generation"]["manuscriptSha256"], DIGEST)
