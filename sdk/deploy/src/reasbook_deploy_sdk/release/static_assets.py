@@ -452,7 +452,7 @@ def _private_definitions(sections: Path, base: SplitResult) -> dict[str, list[Pa
     # may declare private constants with the very same namespace and name.
     module_link = re.compile(
         r"""<div class=["']?reader-attribution["']?>(?:(?!</div>).)*?"""
-        + r"""<a href=["']""" + re.escape(base.path) + r"""docs/ReasBook/([^"'#?]+)\.html["']>Docs</a>""",
+        + r"""<a href=["']""" + re.escape(base.path) + r"""docs/ReasBook/([^"'#?]+)\.html(?:#[^"']+)?["']>Docs</a>""",
         re.S,
     )
     for page in sorted(sections.glob('*/index.html')):

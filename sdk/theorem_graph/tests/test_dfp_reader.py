@@ -87,6 +87,8 @@ class DfpReaderTests(unittest.TestCase):
         paper_path = self.edition / "overview-data.json"
         data = json.loads(paper_path.read_text())
         data["items"][0].update(id="theorem-2", label="Theorem 2", title="Example", type="Theorem")
+        data["items"][0]["statementHtml"] = "<p>Use (2).</p>"
+        data["equations"] = {"2": {"title": "Sufficient decrease", "html": "<span>formula</span>"}}
         paper_path.write_text(json.dumps(data))
         copy_curated_map(self.source, self.output, project=self.project)
         origin = "https://reader.test/"
@@ -117,9 +119,19 @@ class DfpReaderTests(unittest.TestCase):
                     expect(page).to_have_url(origin + "?view=lean#result")
                     expect(page.locator("#paperViewLink")).to_have_attribute("href", "?view=paper#theorem-2")
                     expect(page.locator(".legend-edge-unclassified")).to_have_count(0)
+                    expect(page.locator("#detailContent")).to_contain_text("Lean theorem dependencies")
+                    expect(page.locator("#detailContent")).not_to_contain_text("literature level")
                     page.locator("#paperViewLink").click()
                     expect(page).to_have_url(origin + "?view=paper#theorem-2")
                     expect(page.locator("#currentLabel")).to_have_text("Theorem 2")
+                    expect(page.locator("#searchInput")).to_be_hidden()
+                    expect(page.locator(".statement")).to_be_in_viewport()
+                    expect(page.locator(".graph-options")).to_be_hidden()
+                    expect(page.locator("#detailContent")).to_contain_text("Paper dependencies")
+                    page.locator(".equation-reference").click()
+                    expect(page.get_by_role("dialog")).to_contain_text("Sufficient decrease")
+                    page.keyboard.press("Escape")
+                    expect(page.get_by_role("dialog")).to_have_count(0)
             browser.close()
 
     def test_missing_reader_template_does_not_publish_a_redirect(self) -> None:
