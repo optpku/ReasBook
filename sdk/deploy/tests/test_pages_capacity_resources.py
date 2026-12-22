@@ -6,11 +6,45 @@ from types import SimpleNamespace
 import unittest
 
 from reasbook_deploy_sdk.release.artifacts import PagesSiteProjector
+from reasbook_deploy_sdk.release.verso_graph_links import link_dfp_verso
 from reasbook_deploy_sdk.release.static_assets import (
     deduplicate_theorem_map_runtime,
     relativize_native_documentation_links,
     resolve_native_documentation_links,
 )
+
+
+class DfpVersoTests(unittest.TestCase):
+    def test_shared_section_has_distinct_numbered_links_and_source_ranges(self):
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            version = site / "versions/v4.32.0"
+            graph = version / "theorem-maps/papers/dfp_wolfe_local/overview-data.json"
+            graph.parent.mkdir(parents=True)
+            records = [
+                dict(id="lemma-" + str(i), label=f"Lemma {i}", declaration=f"Test.result{i}",
+                     line=10 * i, endLine=10 * i + 4, versoSection="adaptive-test")
+                for i in (5, 6)
+            ]
+            graph.write_text(json.dumps({"items": records}))
+            page = version / "papers/dfp_wolfe_local/sections/adaptive-test/index.html"
+            page.parent.mkdir(parents=True)
+            body = ('<body><article><div class="reader-attribution"><p>'
+                    '<a href="/map/?view=paper">Theorem map</a> · <a href="/docs">Docs</a> · '
+                    '<a href="/source#L1">Lean source</a></p></div>')
+            for i in (5, 6):
+                body += ('<code class="hl lean block"><span class="keyword token">theorem</span> '
+                         f'<a href="/docs"><span class="const token">result{i}</span></a></code>')
+            page.write_text(body + '</article></body>')
+            self.assertEqual(link_dfp_verso(site), 2)
+            html = page.read_text()
+            for item in records:
+                self.assertEqual(html.count('id="paper-' + item['id'] + '"'), 1)
+                self.assertIn('/map/?view=paper#' + item['id'], html)
+                self.assertIn('/docs#' + item['declaration'], html)
+                self.assertIn(f"/source#L{item['line']}-L{item['endLine']}", html)
+            self.assertEqual(link_dfp_verso(site), 0)
+            self.assertEqual(page.read_text(), html)
 
 
 class GraphAliasTests(unittest.TestCase):
@@ -49,6 +83,33 @@ class GraphAliasTests(unittest.TestCase):
             report = PagesSiteProjector()._write_theorem_map_aliases(spec, full, site)
             self.assertEqual(report['redirects'], 0)
             self.assertEqual((alias / 'data.json').read_bytes(), (source / 'data.json').read_bytes())
+
+
+    def test_author_credit_without_a_preexisting_map_toolbar(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            version = root / "versions/v4.32.0"
+            graph = version / "theorem-maps/papers/dfp_wolfe_local/overview-data.json"
+            graph.parent.mkdir(parents=True)
+            item = dict(id="lemma-4", label="Lemma 4", line=12, endLine=15,
+                        declaration="Demo.result", versoSection="adaptive-entries")
+            graph.write_text(json.dumps({"items": [item], "project": {"commit": "abc"},
+                                         "readingModules": {"adaptive-entries": "DFPWolfe.AdaptivePolar.Polar.Entries"}}))
+            page = version / "papers/dfp_wolfe_local/sections/adaptive-entries/index.html"
+            page.parent.mkdir(parents=True)
+            credit = ('<div class="reader-attribution"><p>Lean authors: A.</p>'
+                      '<p><a href="https://github.com/example/test">Source header</a></p></div>')
+            page.write_text('<base href="/ReasBook/versions/v4.32.0/"><article><h1>Test</h1>' + credit
+                            + '<code class="hl lean block"><span class="keyword token">theorem</span>'
+                              '<span class="inter-text"> </span><a href="docs/ReasBook/find?pattern=Demo.result">'
+                              '<span class="const token">result</span></a></code></article>')
+            self.assertEqual(link_dfp_verso(root), 1)
+            html = page.read_text()
+            self.assertIn(credit, html)
+            self.assertIn('id="paper-lemma-4"', html)
+            self.assertIn('/dfp_wolfe_local/?view=paper#lemma-4', html)
+            self.assertIn('/Entries.html#Demo.result', html)
+            self.assertIn('/Entries.lean#L12-L15', html)
 
 
 class NativeDocumentationLinkTests(unittest.TestCase):
@@ -105,7 +166,7 @@ class NativeDocumentationLinkTests(unittest.TestCase):
             for path in [source, reader]:
                 path.parent.mkdir(parents=True)
             attribution = ('<div class=reader-attribution><p><a href="/ReasBook/versions/v4.32.0/'
-                           'docs/ReasBook/Demo/Source.html">Docs</a></p></div>')
+                           'docs/ReasBook/Demo/Source.html#Demo.main">Docs</a></p></div>')
             source.write_text(head + attribution + binder + local + ' := by use ' + local)
             reader.write_text(head + imported + link('_private.0.Demo.missing')
                               + link('_private.Other.Source.0.Demo.bound'))

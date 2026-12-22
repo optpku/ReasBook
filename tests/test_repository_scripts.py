@@ -341,6 +341,7 @@ class RepositoryScriptTests(unittest.TestCase):
                 self.assertIn(graph + "?view=paper)", row)
                 self.assertIn(graph + "?view=lean#strongWolfeCounterexample", row)
                 self.assertIn(graph + "?view=paper#lemma-4", row)
+                self.assertIn(graph + "?view=paper#lemma-4", row.split("|")[1])
                 self.assertIn("DFPWolfe/AdaptivePolar/Paper.html", row)
                 self.assertIn("DFPWolfe/AdaptivePolar/Paper.lean", row)
                 self.assertIn("/sections/adaptive-guide/", row)

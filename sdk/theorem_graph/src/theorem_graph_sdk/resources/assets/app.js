@@ -268,6 +268,9 @@
       var curated = data.generation && /^curated/.test(data.generation.mode || "");
       kinds.push([curated ? "Curated" : "Legacy", "unclassified"]);
     }
+    if (proofReader && paper) {
+      kinds = [["A → B means B uses A or its argument", "proof"]];
+    }
     kinds.forEach(function (entry) {
       var edgeEntry = document.createElement("span");
       var line = document.createElement("i");
@@ -324,12 +327,15 @@
     var fragment = document.createDocumentFragment();
     refs.itemList.replaceChildren();
     state.visibleListIds = visible.map(function (item) { return item.id; });
-    refs.indexMeta.textContent = visible.length + " of " + items.length + " literature items";
+    var unit = proofReader ? (paper ? "paper results" : "public Lean theorems") : "literature items";
+    refs.indexMeta.textContent = visible.length + " of " + items.length + " " + unit;
 
     if (!visible.length) {
       var empty = document.createElement("div");
       empty.className = "empty-list";
-      empty.textContent = "No literature items match the current filters.";
+      empty.textContent = proofReader && !paper
+        ? "No matching public theorem. Look up definitions in Docs."
+        : "No " + unit + " match the current filters.";
       refs.itemList.appendChild(empty);
       return;
     }
@@ -1033,9 +1039,170 @@
     });
   }
 
+  function linkResult(item) {
+    var nav = document.querySelector(".proof-navigation");
+    if (!nav) return;
+    var id = paper ? item.id : item.paperId;
+    var verso = nav.querySelector("[data-verso]");
+    var docs = nav.querySelector("[data-docs]");
+    if (verso) {
+      verso.href = id && item.versoSection
+        ? "../../../papers/dfp_wolfe_local/sections/" + item.versoSection + "/#paper-" + id
+        : verso.dataset.verso;
+    }
+    if (docs) {
+      var module = item.file.split("/DFP_wolfe_local/")[1];
+      docs.href = module
+        ? "../../../docs/ReasBook/" + module.replace(/\.lean$/, ".html") + "#" + encodeURIComponent(item.declaration)
+        : docs.dataset.docs;
+    }
+  }
+
+  function equationDialog(key) {
+    var equations = data.equations;
+    var dialog = document.createElement("dialog");
+    dialog.className = "paper-equations";
+    dialog.setAttribute("aria-labelledby", "equationHeading");
+    var header = document.createElement("header");
+    var title = document.createElement("h2");
+    title.id = "equationHeading";
+    title.textContent = "Paper notation";
+    var done = document.createElement("button");
+    done.type = "button";
+    done.textContent = "Close";
+    done.addEventListener("click", function () { dialog.close(); });
+    header.append(title, done);
+    dialog.appendChild(header);
+    var groups = [
+      [["level", "1", "2", "3", "4"],
+        "Write gₖ for the gradient at xₖ and sₖ for xₖ₊₁ − xₖ. Then yₖ = gₖ₊₁ − gₖ. " +
+        "Weak Wolfe uses (2) and (3). Strong Wolfe uses (2) and (4)."],
+      [["6", "7", "8", "9", "11", "12", "13", "26"],
+        "In the polar basis R(θ) rotates by θ, e(θ) is the radial unit vector and rₖ = ρₖ / ρₖ₊₁. " +
+        "Cycle j consists of steps 2j and 2j + 1, starting at θ₀ = 0."],
+      [["5", "26"], "The cutoff χ equals one near the origin. Each term corrects the gradient near xₖ."]
+    ];
+    var group = groups.find(function (g) { return g[0].includes(key); });
+    if (group) {
+      var note = document.createElement("p");
+      note.textContent = group[1];
+      dialog.appendChild(note);
+    }
+    var keys = [key].concat(group ? group[0].filter(function (x) { return x !== key; }) : []);
+    keys.forEach(function (id) {
+      var eq = equations[id];
+      if (!eq) return;
+      var article = document.createElement("section");
+      var heading = document.createElement("h3");
+      heading.textContent = (id === "level" ? "" : "(" + id + ") ") + eq.title;
+      var formula = document.createElement("div");
+      formula.innerHTML = eq.html;
+      article.append(heading, formula);
+      dialog.appendChild(article);
+    });
+    dialog.addEventListener("close", function () { dialog.remove(); }, { once: true });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    dialog.querySelectorAll(".katex-display").forEach(function (formula) {
+      if (formula.scrollWidth <= formula.clientWidth + 1) return;
+      formula.tabIndex = 0;
+      var hint = document.createElement("small");
+      hint.className = "pan-hint";
+      hint.textContent = "Scroll horizontally for the full equation ↔";
+      formula.after(hint);
+    });
+  }
+
+  function equationButton(key) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "equation-reference";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.title = data.equations[key].title;
+    button.addEventListener("click", function () { equationDialog(key); });
+    return button;
+  }
+
+  function linkEquations(container) {
+    // Keep KaTeX markup, including equation tags and O(1), intact.
+    var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    var textNodes = [];
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      if (!node.parentElement.closest(".katex, .katex-display, a, button") && /\(\d+\)/.test(node.data)) {
+        textNodes.push(node);
+      }
+    }
+    textNodes.forEach(function (node) {
+      var pieces = node.data.split(/(\(\d+\))/);
+      var fragment = document.createDocumentFragment();
+      pieces.forEach(function (part, index) {
+        var key = part.slice(1, -1);
+        if (index % 2 && data.equations[key]) {
+          var button = equationButton(key);
+          button.textContent = part;
+          fragment.appendChild(button);
+        } else {
+          fragment.appendChild(document.createTextNode(part));
+        }
+      });
+      node.replaceWith(fragment);
+    });
+    container.querySelectorAll(".katex annotation").forEach(function (tex) {
+      if (tex.textContent.trim() !== "\\mathcal L_0" || !data.equations.level) return;
+      var math = tex.closest(".katex");
+      var button = equationButton("level");
+      math.replaceWith(button);
+      button.appendChild(math);
+    });
+    container.querySelectorAll(".katex-display").forEach(function (display) {
+      var tag = display.querySelector(".katex-html > .tag");
+      if (!tag) return;
+      var label = document.createElement("span");
+      label.className = "mobile-equation-tag";
+      label.setAttribute("aria-hidden", "true");
+      label.textContent = tag.textContent.trim();
+      display.after(label);
+    });
+  }
+
+  function linkEntryDefinitions(code) {
+    var terms = {
+      EntryBounds: "Entries.html#DFPWolfe.AdaptivePolar.EntryBounds",
+      Tube: "Cycles.html#DFPWolfe.AdaptivePolar.Reference.Tube"
+    };
+    var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    var matches = [];
+    while (walker.nextNode()) {
+      if (/\b(EntryBounds|Tube)\b/.test(walker.currentNode.data)) matches.push(walker.currentNode);
+    }
+    matches.forEach(function (node) {
+      var pieces = node.data.split(/\b(EntryBounds|Tube)\b/);
+      var fragment = document.createDocumentFragment();
+      pieces.forEach(function (part, index) {
+        if (index % 2) {
+          var a = document.createElement("a");
+          a.className = "lean-definition";
+          a.href = "../../../docs/ReasBook/DFPWolfe/AdaptivePolar/Polar/" + terms[part];
+          a.title = "Definition of " + part;
+          a.textContent = part;
+          fragment.appendChild(a);
+        } else {
+          fragment.appendChild(document.createTextNode(part));
+        }
+      });
+      node.replaceWith(fragment);
+    });
+  }
+
+
   function renderStatement(container, item) {
     if (item.statementHtml) {
       container.innerHTML = item.statementHtml;
+      if (proofReader && paper && data.equations) linkEquations(container);
       return;
     }
     var statement = String(item.statement || "No natural-language statement is available.").trim();
@@ -1103,7 +1270,9 @@
     if (!ids.length) {
       var empty = document.createElement("div");
       empty.className = "relation-empty";
-      empty.textContent = "None at literature level.";
+      empty.textContent = proofReader
+        ? (paper ? "No such paper result." : "No matching theorem in this view.")
+        : "None at literature level.";
       list.appendChild(empty);
     } else {
       ids.slice().sort(itemSort).forEach(function (id) {
@@ -1187,6 +1356,9 @@
     } else {
       code.textContent = text;
     }
+    if (proofReader && record.declaration === "DFPWolfe.AdaptivePolar.concreteEntryContinuation") {
+      linkEntryDefinitions(code);
+    }
     pre.appendChild(code);
     section.append(tools, pre);
     return section;
@@ -1232,8 +1404,13 @@
     if (!proofReader) header.appendChild(source);
 
     var statementSection = document.createElement("details");
-    statementSection.open = readPreference("statement-closed") !== "true";
+    var directReading = proofReader && window.innerWidth <= 820 && state.mobileView === "detail";
+    statementSection.open = directReading || readPreference("statement-closed") !== "true";
     statementSection.addEventListener("toggle", function () {
+      if (directReading && statementSection.open) {
+        directReading = false;
+        return;
+      }
       if (statementSection.isConnected) writePreference("statement-closed", String(!statementSection.open));
     });
     statementSection.className = "detail-section";
@@ -1251,7 +1428,8 @@
     var sourceOnly = item.dependencyEvidence === "source-only";
     relationHeading.textContent = sourceOnly
       ? "Dependency evidence unavailable"
-      : "Literature-level relations";
+      : proofReader ? (paper ? "Paper dependencies" : "Lean theorem dependencies")
+        : "Literature-level relations";
     var relationGrid = document.createElement("div");
     relationGrid.className = "relation-grid";
     if (sourceOnly) {
@@ -1260,8 +1438,12 @@
       evidenceNote.textContent = "This declaration is present in the source inventory but was not imported by the compiled project root. No dependency edges are inferred from text.";
       relationGrid.appendChild(evidenceNote);
     } else {
-      relationGrid.appendChild(relationColumn("Statement prerequisites", item.statementDependencies));
-      relationGrid.appendChild(relationColumn("Proof/body dependencies", item.proofDependencies));
+      if (proofReader && paper) {
+        relationGrid.appendChild(relationColumn("Uses in the paper", item.dependencies));
+      } else {
+        relationGrid.appendChild(relationColumn("Statement prerequisites", item.statementDependencies));
+        relationGrid.appendChild(relationColumn("Proof/body dependencies", item.proofDependencies));
+      }
       var classified = new Set(item.statementDependencies.concat(item.proofDependencies));
       var unclassified = item.dependencies.filter(function (id) { return !classified.has(id); });
       if (unclassified.length) {
@@ -1270,18 +1452,27 @@
           unclassified
         ));
       }
-      relationGrid.appendChild(relationColumn("Used directly by", consumersById.get(item.id) || []));
+      var consumerLabel = proofReader ? (paper ? "Used in the paper by" : "Used by Lean theorems") : "Used directly by";
+      relationGrid.appendChild(relationColumn(consumerLabel, consumersById.get(item.id) || []));
     }
     relationSection.appendChild(relationHeading);
+    if (proofReader) {
+      var explanation = document.createElement("p");
+      explanation.className = "relation-explanation";
+      explanation.textContent = paper
+        ? "Arrows point from a result to a proof that uses it or adapts its argument. Lean may prove the same step with other lemmas."
+        : "This graph follows Lean references through definitions and helper constants to the next public theorem. A paper can reuse an argument without citing this theorem in Lean.";
+      relationSection.appendChild(explanation);
+    }
     relationSection.appendChild(relationGrid);
 
     if (proofReader) {
       var excerpts = item.leanExcerpts || [item];
-      refs.detailContent.replaceChildren(header, statementSection);
+      linkResult(item);
+      refs.detailContent.replaceChildren(header, statementSection, relationSection);
       excerpts.forEach(function (record, index) {
         refs.detailContent.appendChild(renderProof(record, index));
       });
-      refs.detailContent.appendChild(relationSection);
       refs.detailContent.parentElement.scrollTop = 0;
       if (paper) {
         document.getElementById("leanViewLink").href = "?view=lean#" +
@@ -1354,14 +1545,14 @@
     renderGraph({ fit: true });
   }
 
-  function setSidebarCollapsed(collapsed) {
+  function setSidebarCollapsed(collapsed, remember) {
     state.sidebarCollapsed = Boolean(collapsed);
     refs.appShell.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
     refs.sidebarToggle.textContent = state.sidebarCollapsed ? ">" : "<";
     refs.sidebarToggle.setAttribute("aria-expanded", String(!state.sidebarCollapsed));
     refs.sidebarToggle.setAttribute("aria-label", state.sidebarCollapsed ? "Expand index" : "Collapse index");
     refs.sidebarToggle.title = state.sidebarCollapsed ? "Expand index" : "Collapse index";
-    writePreference("sidebar-collapsed", String(state.sidebarCollapsed));
+    if (remember !== false) writePreference("sidebar-collapsed", String(state.sidebarCollapsed));
     window.setTimeout(fitGraph, 170);
   }
 
@@ -1634,6 +1825,11 @@
       .join("") || "RB";
     populateFilters();
     renderLegend();
+    if (proofReader && paper) {
+      // All numbered edges come from the paper proof. Stmt would remove every edge.
+      var filters = document.querySelector(".graph-options");
+      if (filters) filters.hidden = true;
+    }
     var hashId = selectedHash();
     state.selectedId = itemById.has(hashId) ? hashId : (items[0] ? items[0].id : "");
     var savedLayout = readPreference("layout-choice");
@@ -1650,9 +1846,10 @@
     state.graphDepth = [1, 2, 3, 4, 5, 8].indexOf(savedDepth) >= 0 ? savedDepth : defaultDepth;
     state.sidebarCollapsed = readPreference("sidebar-collapsed") === "true";
     state.detailCollapsed = readPreference("detail-collapsed") === "true";
-    setSidebarCollapsed(state.sidebarCollapsed);
+    var direct = proofReader && window.innerWidth <= 820 && itemById.has(hashId);
+    setSidebarCollapsed(direct || state.sidebarCollapsed, !direct);
     setDetailCollapsed(state.detailCollapsed);
-    setMobileView("graph");
+    setMobileView(direct ? "detail" : "graph");
     bindDetailResize();
     bindGraphOptions();
     bindEvents();

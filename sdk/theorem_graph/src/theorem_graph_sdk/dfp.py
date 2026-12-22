@@ -30,6 +30,16 @@ def _attach_sources(root: Path, output: Path) -> None:
     overview_path = output / "overview-data.json"
     data = json.loads(data_path.read_text(encoding="utf-8"))
     overview = json.loads(overview_path.read_text(encoding="utf-8"))
+    manifest = root / "tools/verso_modules.json"
+    sections = {}
+    if manifest.is_file():
+        for chapter in json.loads(manifest.read_text(encoding="utf-8"))["modules"]:
+            if not re.fullmatch(r"[a-z0-9-]+", chapter["slug"]):
+                raise GraphRenderError("invalid DFP section slug")
+            sections[chapter["module"].replace(".", "/") + ".lean"] = chapter["slug"]
+        overview["readingModules"] = {
+            slug: path.removesuffix(".lean").replace("/", ".") for path, slug in sections.items()
+        }
     sources = {}
     records = {}
     for item in data["items"]:
@@ -48,6 +58,9 @@ def _attach_sources(root: Path, output: Path) -> None:
         records[item["declaration"]] = item
 
     for item in overview["items"]:
+        section = sections.get(item["file"].split("/DFP_wolfe_local/")[-1])
+        if section:
+            item["versoSection"] = section
         excerpts = item["leanExcerpts"]
         if not excerpts or excerpts[0]["declaration"] != item["declaration"]:
             raise GraphRenderError(f"missing primary proof for {item['label']}")
@@ -62,6 +75,8 @@ def _attach_sources(root: Path, output: Path) -> None:
                 original["paperId"] = item["id"]
             else:
                 original.setdefault("paperId", item["id"])
+            if section and original["paperId"] == item["id"]:
+                original["versoSection"] = section
     for payload, path in ((data, data_path), (overview, overview_path)):
         project = payload["project"]
         project["title"] = re.sub(r"\s*·\s*\d{8}$", "", project["title"])
@@ -85,11 +100,13 @@ def prepare_reader(source: Path, output: Path) -> None:
         '<link rel="stylesheet" href="./lean-code.css">\n'
         '<script src="./lean-code.js"></script>\n</head>'
     ))
+    guide = f"../../../papers/dfp_wolfe_local/sections/{PAPER_DIR}-guide/"
+    docs = "../../../docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html"
     nav = (
         '<nav class="proof-navigation" aria-label="DFP resources">'
         '<span class="navigation-label">DFP</span>'
-        f'<a href="../../../papers/dfp_wolfe_local/sections/{PAPER_DIR}-guide/">Verso</a>'
-        f'<a href="../../../docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html">Docs</a>'
+        f'<a href="{guide}" data-verso="{guide}">Verso</a>'
+        f'<a href="{docs}" data-docs="{docs}">Docs</a>'
         '</nav>'
     )
     page = re.sub(r'<nav class="proof-navigation".*?</nav>', nav, page, count=1, flags=re.S)

@@ -1280,3 +1280,111 @@ body[data-proof-reader] .item-row-decl { color: #506679; }
     grid-template-rows: auto auto 80px;
   }
 }
+
+/* DFP reader. Equations keep their original number and typesetting. */
+body[data-proof-reader] .graph-options[hidden],
+.mobile-equation-tag { display: none; }
+body[data-proof-reader] .relation-explanation {
+  line-height: 1.55;
+  color: #41566b;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+body[data-proof-reader] .equation-reference,
+body[data-proof-reader] .lean-definition {
+  color: #174f9c;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  background: #edf4ff;
+  border: 0;
+  padding: 0 2px;
+  font: inherit;
+  border-radius: 3px;
+}
+body[data-proof-reader] .equation-reference:hover,
+body[data-proof-reader] .lean-definition:hover { background: #d0e4ff; }
+.paper-equations {
+  width: min(740px, 94vw);
+  max-height: 84vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: #21344a;
+  background: #fff;
+  overscroll-behavior: contain;
+}
+.paper-equations::backdrop { background: rgb(20 41 64 / 36%); }
+.paper-equations header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+.paper-equations h2 { font-size: 18px; margin: 0; }
+.paper-equations button {
+  padding: 7px 13px;
+  color: var(--accent);
+  background: white;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+}
+.paper-equations p { font-size: 14px; line-height: 1.6; margin: 14px 18px; }
+.paper-equations section { padding: 15px 18px; border-top: 1px solid var(--line); }
+.paper-equations section:first-of-type { background: #f4f8ff; }
+.paper-equations h3 { margin: 0 0 8px; font-size: 14px; }
+.paper-equations .pan-hint { display: block; color: #536980; font-size: 12px; margin-top: 2px; }
+.paper-equations .katex-display { margin: 0; padding: 10px 0; overflow: auto hidden; }
+.paper-equations .katex-display > .katex { min-width: max-content; }
+@media (max-width: 820px) {
+  body[data-proof-reader] .main-panel:has(.workspace[data-mobile-view="detail"]) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  body[data-proof-reader] .main-panel:has(.workspace[data-mobile-view="detail"]) .toolbar { display: none; }
+  body[data-proof-reader] .app-shell.sidebar-collapsed {
+    grid-template-rows: 52px minmax(390px, calc(100dvh - 99px));
+    min-height: 0;
+  }
+  body[data-proof-reader] .sidebar-collapsed .sidebar {
+    display: flex;
+    align-items: center;
+  }
+  body[data-proof-reader] .sidebar-collapsed .brand {
+    border: 0;
+    padding: 0 8px;
+    min-height: 0;
+  }
+  body[data-proof-reader] .sidebar-collapsed .sidebar-toggle {
+    width: auto;
+    font-size: 0;
+    padding-inline: 8px;
+  }
+  body[data-proof-reader] .sidebar-collapsed .sidebar-toggle::after {
+    content: "Index";
+    font-size: 12px;
+  }
+  body[data-proof-reader] .sidebar-collapsed .index-controls {
+    display: block;
+    padding: 0 8px 0 0;
+    flex: 1;
+    background: white;
+    border: 0;
+  }
+  body[data-proof-reader] .sidebar-collapsed .view-switch { margin: 0; }
+  body[data-proof-reader] .sidebar-collapsed .index-controls > :not(.view-switch) { display: none; }
+  body[data-proof-reader] .statement .katex-display > .katex > .katex-html > .tag { display: none; }
+  body[data-proof-reader] .mobile-equation-tag {
+    display: block;
+    text-align: right;
+    font-size: 14px;
+    margin-top: -0.6em;
+  }
+  body[data-proof-reader] .statement .katex-display { font-size: clamp(11px, 3.35vw, 15px); }
+  .paper-equations .katex-display { font-size: 13px; }
+  .paper-equations section { padding-inline: 12px; }
+}
