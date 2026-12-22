@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "project": {
-    "id": "DFP_wolfe_local",
+    "id": "DFP-Counterexample",
     "title": "On the nonconvergence of the DFP method",
     "kind": "papers",
     "branch": "v4.32.0",
-    "commit": "4e87bd2003105ce7b62f1a0bad2a3f61ea9b583a",
+    "commit": "8d21e89afd21c7eee092427c8a70036739329ec9",
     "sourceRoot": "ReasBook",
     "repository": "https://github.com/optpku/ReasBook"
   },

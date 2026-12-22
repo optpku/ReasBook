@@ -270,7 +270,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--renderer", nargs="+", required=True, help="KaTeX renderer command")
     args = parser.parse_args()
-    project = dict(id="DFP_wolfe_local", title="On the nonconvergence of the DFP method",
+    project = dict(id="DFP-Counterexample", title="On the nonconvergence of the DFP method",
                    kind="papers", branch="v4.32.0", commit=args.revision, sourceRoot="ReasBook",
                    repository="https://github.com/optpku/ReasBook")
     raw, sources = theorem_sources(args.compiled)

@@ -50,35 +50,35 @@ def main():
         def _module_lexical_sources(project_root, module):
             usual = ProjectDocumentationBuilder._module_lexical_sources(project_root, module)
             if module.split('.')[0] in ('DFPWolfe', 'ReasLib'):
-                return (*usual, project_root / 'Papers/DFP_wolfe_local' /
+                return (*usual, project_root / 'Papers/DFP-Counterexample' /
                         Path(*module.split('.')).with_suffix('.lean'))
             return usual
 
         @classmethod
         def _project_module_candidates(cls, project_root, roots):
             candidates = super()._project_module_candidates(project_root, roots)
-            for path in (project_root / 'Papers/DFP_wolfe_local').rglob('*.lean'):
-                relative = path.relative_to(project_root / 'Papers/DFP_wolfe_local').with_suffix('')
+            for path in (project_root / 'Papers/DFP-Counterexample').rglob('*.lean'):
+                relative = path.relative_to(project_root / 'Papers/DFP-Counterexample').with_suffix('')
                 if relative.parts[0] in ('DFPWolfe', 'ReasLib'):
                     candidates['.'.join(relative.parts)] = (path,)
             return candidates
 
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     dirty = subprocess.check_output(['git', 'diff', 'HEAD', '--',
-        'ReasBook/Papers/DFP_wolfe_local/**/*.lean',
-        'ReasBook/Papers/DFP_wolfe_local/*.lean'], cwd=repo, text=True)
+        'ReasBook/Papers/DFP-Counterexample/**/*.lean',
+        'ReasBook/Papers/DFP-Counterexample/*.lean'], cwd=repo, text=True)
     if dirty:
         raise RuntimeError('Commit the Lean source before generating immutable source links')
     executable = lean_root / '.lake/packages/doc-gen4/.lake/build/bin/doc-gen4'
     if not args.plan_only and not executable.is_file():
         raise RuntimeError('Install a compatible prebuilt doc-gen4 executable first')
     builder = DFPDocumentationBuilder(BoundedRunner())
-    plan = builder.plan_reachable_modules(lean_root, ['DFP_wolfe_local.Paper'])
+    plan = builder.plan_reachable_modules(lean_root, ['DFP-Counterexample.Paper'])
     print(f'Reachable DFP modules: {len(plan.entries)}; revision: {revision}', flush=True)
     if args.plan_only:
         print(json.dumps(dict(revision=revision, modules=[entry.name for entry in plan.entries]), indent=2))
         return
-    result = builder.build(lean_root, ['DFP_wolfe_local.Paper'], output,
+    result = builder.build(lean_root, ['DFP-Counterexample.Paper'], output,
         repository='https://github.com/optpku/ReasBook', revision=revision)
     print({'output': str(output), 'revision': revision, 'pages': len(result.pages),
            'mode': result.mode, 'reused': result.reused}, flush=True)

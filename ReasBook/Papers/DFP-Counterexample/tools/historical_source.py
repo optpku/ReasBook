@@ -19,12 +19,13 @@ Project-level attribution: optpku/ReasBook@f40e785158f79d8f0e645890825b840af912e
 # Use its immutable source tree, including the original attribution headers.
 SNAPSHOT = "4274e5012e2a9ba57ab6b2fba7eccf94797ecda1"
 PAPER = Path(__file__).resolve().parents[1]
+SNAPSHOT_ROOT = Path("ReasBook/Papers/DFP_wolfe_local")
 
 
 @lru_cache(maxsize=None)
 def historical_bytes(path: Path) -> bytes:
     relative = path.resolve().relative_to(PAPER)
-    name = (PAPER.relative_to(PAPER.parents[2]) / relative).as_posix()
+    name = (SNAPSHOT_ROOT / relative).as_posix()
     return subprocess.check_output(["git", "show", f"{SNAPSHOT}:{name}"], cwd=PAPER)
 
 
