@@ -54,7 +54,7 @@ PUBLISHED_THEOREM_MAPS = set(PUBLISHED_DOCS) - {
     ("papers", "RockafellarSum_2026"),
 }
 PUBLISHED_VERSO = {
-    ("papers", "DFP-Counterexample"): "papers/dfp_wolfe_local/sections/adaptive-guide/",
+    ("papers", "DFP-Counterexample"): "papers/dfp-counterexample/sections/adaptive-guide/",
     ("papers", "glowinski_admm_counterexample"): "glowinski_admm_counterexample/paper/",
 }
 UNPUBLISHED_DOCUMENTATION: set[tuple[str, str]] = set()

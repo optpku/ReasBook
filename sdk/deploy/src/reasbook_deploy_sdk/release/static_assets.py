@@ -46,6 +46,64 @@ _DOCUMENTATION_NAV_STYLE = """
 """
 
 
+def _compact_dfp_signatures(text: str) -> str:
+    """Keep the outer line wrapping, attributes, links and all declaration text."""
+    stack: list[bool] = []
+    depth = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal depth
+        tag = match[0]
+        if tag == "</span>":
+            if not stack:
+                raise ValueError("Unmatched doc-gen span")
+            if stack.pop():
+                depth -= 1
+                if depth:
+                    return ""
+        else:
+            group = tag == '<span class="fn">'
+            stack.append(group)
+            if group:
+                depth += 1
+                if depth > 1:
+                    return ""
+        return tag
+
+    compact = re.sub(r"</?span\b[^>]*>", replace, text)
+    if stack:
+        raise ValueError("Unclosed doc-gen span")
+    return compact
+
+
+def retain_dfp_documentation(source: Path, target: Path) -> int:
+    """Publish both Lean namespaces of the paper, including searchable ReasLib APIs."""
+    docs = Path("docs/ReasBook")
+    home = source / docs / "DFPWolfe/AdaptivePolar/Paper.html"
+    if not home.is_file() or "/ReasBook/Papers/DFP-Counterexample/" not in home.read_text(encoding="utf-8"):
+        return 0
+    count = 0
+    for namespace in ("ReasLib", "DFPWolfe"):
+        for page in (source / docs / namespace).rglob("*.html"):
+            if page.is_symlink() or not page.resolve().is_relative_to(source.resolve()):
+                raise ValueError(f"Unsafe DFP documentation path: {page}")
+            text = page.read_text(encoding="utf-8")
+            if "/ReasBook/Papers/DFP-Counterexample/" not in text:
+                continue
+            if 'data-reasbook-doc-stub="true"' in text:
+                raise ValueError(f"Missing DFP declaration page: {page}")
+            if namespace == "ReasLib":
+                text = _compact_dfp_signatures(text)
+            # The compact Pages site does not host Lean and mathlib dependency APIs.
+            text = re.sub(r'href="(?:\.\./)*\./(Init\.html|Mathlib/[^"]+\.html)"',
+                          r'href="https://leanprover-community.github.io/mathlib4_docs/\1"', text)
+            out = target / page.relative_to(source)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(out, text)
+            count += 1
+    return count
+
+
 def improve_documentation_navigation(site: Path) -> dict[str, int]:
     """Keep full module names readable without widening the page or hiding text."""
     changed = 0

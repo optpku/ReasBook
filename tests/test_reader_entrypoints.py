@@ -142,7 +142,7 @@ class ReaderEntrypointsTests(unittest.TestCase):
         for filename, language in (("README.md", "en"), ("README.zh-CN.md", "zh-CN")):
             original = (ROOT / filename).read_text(encoding="utf-8")
             for name in ("DFP-Counterexample", "TR_LALM_theory", "glowinski_admm_counterexample"):
-                slug = "dfp_wolfe_local" if name == "DFP-Counterexample" else name.lower()
+                slug = name.lower()
                 with self.subTest(language=language, paper=name):
                     project = {"kind": "papers", "name": name, "slug": project_slug(name)}
                     version = PUBLISHED_VERSIONS[("papers", name)]

@@ -9,17 +9,50 @@ from reasbook_deploy_sdk.release.artifacts import PagesSiteProjector
 from reasbook_deploy_sdk.release.verso_graph_links import link_dfp_verso
 from reasbook_deploy_sdk.release.static_assets import (
     deduplicate_theorem_map_runtime,
+    retain_dfp_documentation,
     relativize_native_documentation_links,
     resolve_native_documentation_links,
 )
 
 
 class DfpVersoTests(unittest.TestCase):
+    def test_bookmarks_keep_the_view_and_selected_theorem(self):
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            maps = site / "versions/v4.32.0/theorem-maps/papers"
+            new = maps / "dfp-counterexample/index.html"
+            new.parent.mkdir(parents=True)
+            new.write_text("reader")
+            PagesSiteProjector()._dfp_redirects(site, "/ReasBook/")
+            redirect = (maps / "dfp_wolfe_local/index.html").read_text()
+            self.assertIn("dfp-counterexample/", redirect)
+            self.assertIn("+location.search+location.hash", redirect)
+            self.assertEqual(new.read_text(), "reader")
+
+    def test_dfp_uses_real_reaslib_documentation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            full, pages = Path(temp) / "full", Path(temp) / "pages"
+            docs = Path("docs/ReasBook")
+            home = full / docs / "DFPWolfe/AdaptivePolar/Paper.html"
+            entry = docs / "ReasLib/Polar.html"
+            source = '<a href="/ReasBook/Papers/DFP-Counterexample/Polar.lean">source</a>'
+            home.parent.mkdir(parents=True)
+            home.write_text(source)
+            (full / entry).parent.mkdir(parents=True)
+            (full / entry).write_text(source + '<span class="fn"><span class="fn">'
+                                     '<a href="#point"><span id="point">point</span></a></span></span>')
+            (pages / entry).parent.mkdir(parents=True)
+            (pages / entry).write_text('<body data-reasbook-doc-stub="true">')
+            self.assertEqual(retain_dfp_documentation(full, pages), 2)
+            self.assertEqual((pages / entry).read_text(), source +
+                             '<span class="fn"><a href="#point"><span id="point">point</span></a></span>')
+
+
     def test_shared_section_has_distinct_numbered_links_and_source_ranges(self):
         with tempfile.TemporaryDirectory() as temp:
             site = Path(temp)
             version = site / "versions/v4.32.0"
-            graph = version / "theorem-maps/papers/dfp_wolfe_local/overview-data.json"
+            graph = version / "theorem-maps/papers/dfp-counterexample/overview-data.json"
             graph.parent.mkdir(parents=True)
             records = [
                 dict(id="lemma-" + str(i), label=f"Lemma {i}", declaration=f"Test.result{i}",
@@ -27,7 +60,7 @@ class DfpVersoTests(unittest.TestCase):
                 for i in (5, 6)
             ]
             graph.write_text(json.dumps({"items": records}))
-            page = version / "papers/dfp_wolfe_local/sections/adaptive-test/index.html"
+            page = version / "papers/dfp-counterexample/sections/adaptive-test/index.html"
             page.parent.mkdir(parents=True)
             body = ('<body><article><div class="reader-attribution"><p>'
                     '<a href="/map/?view=paper">Theorem map</a> · <a href="/docs">Docs</a> · '
@@ -89,13 +122,13 @@ class GraphAliasTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             version = root / "versions/v4.32.0"
-            graph = version / "theorem-maps/papers/dfp_wolfe_local/overview-data.json"
+            graph = version / "theorem-maps/papers/dfp-counterexample/overview-data.json"
             graph.parent.mkdir(parents=True)
             item = dict(id="lemma-4", label="Lemma 4", line=12, endLine=15,
                         declaration="Demo.result", versoSection="adaptive-entries")
             graph.write_text(json.dumps({"items": [item], "project": {"id": "DFP-Counterexample", "commit": "abc"},
                                          "readingModules": {"adaptive-entries": "DFPWolfe.AdaptivePolar.Polar.Entries"}}))
-            page = version / "papers/dfp_wolfe_local/sections/adaptive-entries/index.html"
+            page = version / "papers/dfp-counterexample/sections/adaptive-entries/index.html"
             page.parent.mkdir(parents=True)
             credit = ('<div class="reader-attribution"><p>Lean authors: A.</p>'
                       '<p><a href="https://github.com/example/test">Source header</a></p></div>')
@@ -107,7 +140,7 @@ class GraphAliasTests(unittest.TestCase):
             html = page.read_text()
             self.assertIn(credit, html)
             self.assertIn('id="paper-lemma-4"', html)
-            self.assertIn('/dfp_wolfe_local/?view=paper#lemma-4', html)
+            self.assertIn('/dfp-counterexample/?view=paper#lemma-4', html)
             self.assertIn('/Entries.html#Demo.result', html)
             self.assertIn('/blob/abc/ReasBook/Papers/DFP-Counterexample/DFPWolfe/AdaptivePolar/Polar/Entries.lean#L12-L15', html)
 

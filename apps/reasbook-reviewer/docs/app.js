@@ -1933,7 +1933,7 @@
     const request = ++state.bookRequest;
     state.bookLoadState = "loading";
     const requestedProof = !push ? new URLSearchParams(window.location.search).get("proof") : "";
-    state.proofRoute = slug === "dfp_wolfe_local" && ["original", "v21"].includes(requestedProof) ? requestedProof : "";
+    state.proofRoute = slug === "dfp-counterexample" && ["original", "v21"].includes(requestedProof) ? requestedProof : "";
     state.contextRequest += 1;
     state.historyRequest += 1;
     state.selectedSlug = slug; state.book = null; state.items = []; state.selectedKey = ""; state.context = null; state.draft = null; state.history = null; state.evidenceReturn = null; state.reviewLimit = 80; state.reviews.clear();

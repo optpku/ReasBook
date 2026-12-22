@@ -1047,7 +1047,7 @@
     var docs = nav.querySelector("[data-docs]");
     if (verso) {
       verso.href = id && item.versoSection
-        ? "../../../papers/dfp_wolfe_local/sections/" + item.versoSection + "/#paper-" + id
+        ? "../../../papers/dfp-counterexample/sections/" + item.versoSection + "/#paper-" + id
         : verso.dataset.verso;
     }
     if (docs) {
