@@ -93,7 +93,7 @@ class GraphAliasTests(unittest.TestCase):
             graph.parent.mkdir(parents=True)
             item = dict(id="lemma-4", label="Lemma 4", line=12, endLine=15,
                         declaration="Demo.result", versoSection="adaptive-entries")
-            graph.write_text(json.dumps({"items": [item], "project": {"commit": "abc"},
+            graph.write_text(json.dumps({"items": [item], "project": {"id": "DFP-Counterexample", "commit": "abc"},
                                          "readingModules": {"adaptive-entries": "DFPWolfe.AdaptivePolar.Polar.Entries"}}))
             page = version / "papers/dfp_wolfe_local/sections/adaptive-entries/index.html"
             page.parent.mkdir(parents=True)
@@ -109,7 +109,7 @@ class GraphAliasTests(unittest.TestCase):
             self.assertIn('id="paper-lemma-4"', html)
             self.assertIn('/dfp_wolfe_local/?view=paper#lemma-4', html)
             self.assertIn('/Entries.html#Demo.result', html)
-            self.assertIn('/Entries.lean#L12-L15', html)
+            self.assertIn('/blob/abc/ReasBook/Papers/DFP-Counterexample/DFPWolfe/AdaptivePolar/Polar/Entries.lean#L12-L15', html)
 
 
 class NativeDocumentationLinkTests(unittest.TestCase):

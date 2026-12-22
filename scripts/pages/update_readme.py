@@ -13,7 +13,7 @@ from pathlib import Path
 
 from urllib.parse import urlsplit
 
-from project_catalog import EXCLUDED_PROJECTS, NO_VERSO_PROJECTS
+from project_catalog import EXCLUDED_PROJECTS, NO_VERSO_PROJECTS, project_slug
 
 
 SITE_BASE = "https://optpku.github.io/ReasBook"
@@ -33,7 +33,7 @@ PUBLISHED_DOCS = {
     ("books", "OptimizationTheoryAndMethods_SunYuan_2006"): "ReasBook/OptimizationTheoryAndMethods_SunYuan_2006/Book.html",
     ("books", "RiemannSurfaces_Forster_1981"): "ReasBook/RiemannSurfaces_Forster_1981/Book.html",
     ("papers", "BFGSMinimumQOrder_Liu_2026"): "ReasBook/BFGSMinimumQOrder_Liu_2026.html",
-    ("papers", "DFP_wolfe_local"): "ReasBook/DFPWolfe/AdaptivePolar/Paper.html",
+    ("papers", "DFP-Counterexample"): "ReasBook/DFPWolfe/AdaptivePolar/Paper.html",
     ("papers", "glowinski_admm_counterexample"): "ReasBook/glowinski_admm_counterexample/Paper.html",
     ("papers", "OnSomeLocalRings_Maassaran_2025"): "ReasBook/OnSomeLocalRings_Maassaran_2025/Paper.html",
     ("papers", "RockafellarSum_2026"): "ReasBook/RockafellarSum_2026/Paper.html",
@@ -44,7 +44,7 @@ PUBLISHED_DOCS = {
 PUBLISHED_VERSIONS = {
     key: ("v4.26.0" if key[1] in {"ConvexAnalysis_Rockafellar_1970", "IntegerProgramming_Conforti_2014"}
           else "v4.32.2" if key[1] in {"BFGSMinimumQOrder_Liu_2026", "TR_LALM_theory"}
-          else "v4.32.0" if key[1] in {"DFP_wolfe_local", "RockafellarSum_2026", "glowinski_admm_counterexample"}
+          else "v4.32.0" if key[1] in {"DFP-Counterexample", "RockafellarSum_2026", "glowinski_admm_counterexample"}
           else "v4.30.0")
     for key in PUBLISHED_DOCS
 }
@@ -54,7 +54,7 @@ PUBLISHED_THEOREM_MAPS = set(PUBLISHED_DOCS) - {
     ("papers", "RockafellarSum_2026"),
 }
 PUBLISHED_VERSO = {
-    ("papers", "DFP_wolfe_local"): "papers/dfp_wolfe_local/sections/adaptive-guide/",
+    ("papers", "DFP-Counterexample"): "papers/dfp_wolfe_local/sections/adaptive-guide/",
     ("papers", "glowinski_admm_counterexample"): "glowinski_admm_counterexample/paper/",
 }
 UNPUBLISHED_DOCUMENTATION: set[tuple[str, str]] = set()
@@ -112,7 +112,7 @@ def resource_cell(project: dict[str, str], *, language: str = "en") -> str:
     else:
         pieces.append(labels["verso_unpublished"])
 
-    if (kind, name) == ("papers", "DFP_wolfe_local"):
+    if (kind, name) == ("papers", "DFP-Counterexample"):
         # The DFP Reviewer routes still open earlier proofs.
         graph = f"{project_base}/theorem-maps/{kind}/{slug}/"
         return " &#124; ".join([
@@ -140,7 +140,7 @@ def update_resource_cells(
     language: str,
 ) -> int:
     lines = readme.read_text(encoding="utf-8").splitlines()
-    project_ref = re.compile(r"ReasBook/(Books|Papers)/([A-Za-z0-9_]+)/")
+    project_ref = re.compile(r"ReasBook/(Books|Papers)/([A-Za-z0-9_-]+)/")
 
     changed = 0
     for index, line in enumerate(lines):
@@ -200,7 +200,7 @@ def main() -> None:
     # Reading links follow the deployed inventory, independently of which
     # version branches happen to be fetched in this checkout.
     projects = {
-        (kind, name): {"kind": kind, "name": name, "slug": name.lower()}
+        (kind, name): {"kind": kind, "name": name, "slug": project_slug(name)}
         for kind, name in PUBLISHED_DOCS
     }
     # Keep excluded source-only entries present in the table.
@@ -212,7 +212,7 @@ def main() -> None:
             "kind": kind,
             "kindTitle": kind_title,
             "name": name,
-            "slug": name.lower(),
+            "slug": project_slug(name),
             "branch": "",
         }
 

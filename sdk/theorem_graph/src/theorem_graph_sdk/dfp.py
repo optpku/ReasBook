@@ -14,12 +14,12 @@ from reasbook_sdk_common import atomic_write_json, atomic_write_text
 from .errors import GraphRenderError
 
 PAPER_DIR = "adaptive"
-PROJECT = "DFP_wolfe_local"
+PROJECT = "DFP-Counterexample"
 
 
 def paper_root(source: Path) -> Path:
     """Earlier branches without the numbered manuscript keep their own reader."""
-    if source.parent.name == PROJECT and (source / PAPER_DIR / "overview-data.json").is_file():
+    if source.parent.name in {PROJECT, "DFP_wolfe_local"} and (source / PAPER_DIR / "overview-data.json").is_file():
         return source / PAPER_DIR
     return source
 
@@ -58,7 +58,7 @@ def _attach_sources(root: Path, output: Path) -> None:
         records[item["declaration"]] = item
 
     for item in overview["items"]:
-        section = sections.get(item["file"].split("/DFP_wolfe_local/")[-1])
+        section = sections.get(item["file"].removeprefix(f"Papers/{root.name}/"))
         if section:
             item["versoSection"] = section
         excerpts = item["leanExcerpts"]

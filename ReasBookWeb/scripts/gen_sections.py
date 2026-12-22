@@ -41,7 +41,7 @@ for sdk_source in (
 from reasbook_build_sdk.statement_docs import (  # noqa: E402
     module_label, source_reading, statement_excerpts, statement_source_url,
 )
-from reasbook_sdk_common.attribution import project_credit  # noqa: E402
+from reasbook_sdk_common.attribution import project_credit, project_slug  # noqa: E402
 
 
 SITE_CONFIG: SiteConfig = load_site_config()
@@ -164,7 +164,7 @@ PAPER_TITLES = {
     "HigherDerivativeSendov_2026": "Higher-Derivative Conjectures of Sendov",
     "BFGSMinimumQOrder_Liu_2026": "The Minimum Q-Order of BFGS with Exact Line Search Is One (Liu et al., 2026)",
     "RockafellarSum_2026": "A Counterexample to the Rockafellar Sum Conjecture on c₀ (2026)",
-    "DFP_wolfe_local": "On the nonconvergence of the DFP method",
+    "DFP-Counterexample": "On the nonconvergence of the DFP method",
     "glowinski_admm_counterexample": "The multiplier step size in classical two-block ADMM: convergence and counterexamples",
     "SmoothMinimization_Nesterov_2004": "Smooth Minimization of Non-Smooth Functions (Nesterov, 2005)",
     "OnSomeLocalRings_Maassaran_2025": "On Some Local Rings (Maassarani, 2025)",
@@ -696,7 +696,8 @@ def _lake_source_layout(source_root: Path) -> tuple[dict[tuple[str, ...], str], 
                 directories.add(source_directory)
             roots_match = re.match(r"^[ \t]*roots[ \t]*:=[ \t*#]*([^]]+)", candidate)
             if roots_match:
-                roots.extend(re.findall(r"[A-Za-z_][A-Za-z0-9_'.]*", roots_match.group(1)))
+                roots.extend(re.findall(r"[A-Za-z_][A-Za-z0-9_'.-]*",
+                                        roots_match.group(1).replace("«", "").replace("»", "")))
             cursor += 1
         for root in roots:
             root_path = tuple(Path(*root.split(".")).with_suffix(".lean").parts)
@@ -799,8 +800,13 @@ def github_blob_link(path: str) -> str:
     return base + norm
 
 
+def lean_qualified_name(module: str) -> str:
+    """Quote hyphenated components only when emitting Lean source."""
+    return ".".join(f"«{part}»" if "-" in part else part for part in module.split("."))
+
+
 def route_from_module(module: str) -> str:
-    return normalize_path("/".join(part.lower() for part in module.split(".")) + "/")
+    return normalize_path("/".join(project_slug(part) for part in module.split(".")) + "/")
 
 
 def local_site_link(route: str) -> str:
@@ -1209,7 +1215,7 @@ def collect_paper_readers(
         (
             PaperReader(
                 paper=inventory.paper,
-                route=f"papers/{inventory.paper.lower()}/items/",
+                route=f"papers/{project_slug(inventory.paper)}/items/",
                 source_directory=inventory.source_directory,
                 items=inventory.items,
                 support_module_count=inventory.support_module_count,
@@ -1320,7 +1326,7 @@ def collect_entries(
             if module not in sources or re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug) is None:
                 raise ValueError(f"invalid Verso reading module for {paper_dir.name}: {row}")
             entries.append(Entry("papers", module, row["title"],
-                f"papers/{paper_dir.name.lower()}/sections/{slug}/", paper_dir.name,
+                f"papers/{project_slug(paper_dir.name)}/sections/{slug}/", paper_dir.name,
                 0, number, 0, slug, from_reading_manifest=True))
         configured_papers.add(paper_dir.name)
 
@@ -1712,7 +1718,7 @@ def emit_sections(
     def ensure_paper(paper: str) -> dict:
         if paper not in papers:
             papers[paper] = {
-                "slug": paper.lower(),
+                "slug": project_slug(paper),
                 "title": paper_title(paper),
                 "home": "",
                 "sections": {},
@@ -1767,7 +1773,7 @@ def emit_sections(
 
         work = ensure_paper(e.book_or_paper)
         if e.stem in {"paper", "main"}:
-            work["home"] = f"papers/{e.book_or_paper.lower()}/"
+            work["home"] = f"papers/{project_slug(e.book_or_paper)}/"
             continue
         if e.section_num <= 0:
             continue
@@ -1872,7 +1878,7 @@ def emit_sections(
         )
 
     for reader in paper_reader_map.values():
-        ensure_paper(reader.paper)["home"] = f"papers/{reader.paper.lower()}/"
+        ensure_paper(reader.paper)["home"] = f"papers/{project_slug(reader.paper)}/"
 
     papers_payload: list[dict] = []
     for paper in sorted(papers):
@@ -1926,12 +1932,12 @@ def emit_sections(
     lines.append("")
     lines.append("def sections : Array (Lean.Name × String) := #[")
     for e in entries:
-        lines.append(f"  (`{e.module}, {lean_string(e.title)}),")
+        lines.append(f"  (`{lean_qualified_name(e.module)}, {lean_string(e.title)}),")
     lines.append("]")
     lines.append("")
     lines.append("def routes : Array (String × Lean.Name) := #[")
     for e in entries:
-        lines.append(f"  ({lean_string(e.route)}, `{e.module}),")
+        lines.append(f"  ({lean_string(e.route)}, `{lean_qualified_name(e.module)}),")
     lines.append("]")
     lines.append("")
     lines.append(f"def siteRoot : String := {lean_string(SITE_ROOT)}")
@@ -1998,7 +2004,7 @@ def site_route_bindings(
     def work_page_module(e: Entry) -> str:
         if e.category == "books":
             return f"ReasBookSite.WorkPages.Books.{e.book_or_paper}"
-        return f"ReasBookSite.WorkPages.Papers.{e.book_or_paper}"
+        return f"ReasBookSite.WorkPages.Papers.{lean_module_name(e.book_or_paper)}"
 
     def is_primary_paper_root(e: Entry) -> bool:
         """Only the project-owned Paper.lean gets the canonical paper route.
@@ -2045,7 +2051,7 @@ def site_route_bindings(
             continue
         if is_primary_paper_root(entry):
             target = work_page_module(entry)
-            bindings.append((f"papers/{entry.book_or_paper.lower()}/", target))
+            bindings.append((f"papers/{project_slug(entry.book_or_paper)}/", target))
             bindings.append((entry.route, f"Book.{entry.module}"))
             continue
         if entry.module in section_index_by_module:
@@ -2112,13 +2118,13 @@ def emit_route_table(
     lines.append("    `(dir_spec| /")
     lines.append('      static "static" ← "./static_files"')
     for route, target in bindings:
-        lines.append(f"      {lean_string(route)} {target}")
+        lines.append(f"      {lean_string(route)} {lean_qualified_name(target)}")
     lines.append("    )")
     lines.append("")
     lines.append("def reasbook_site : Site := site ReasBookSite.Home /")
     lines.append('  static "static" ← "./static_files"')
     for route, target in bindings:
-        lines.append(f"  {lean_string(route)} {target}")
+        lines.append(f"  {lean_string(route)} {lean_qualified_name(target)}")
     lines.append("")
     lines.append("end ReasBookSite.RouteTable")
     lines.append("")
@@ -2140,7 +2146,7 @@ def fragment_owned_routes(
         if entry.category == "books" and entry.stem == "book":
             routes.add(f"books/{entry.book_or_paper.lower()}/")
         elif entry.category == "papers" and entry.stem in {"paper", "main"}:
-            routes.add(f"papers/{entry.book_or_paper.lower()}/")
+            routes.add(f"papers/{project_slug(entry.book_or_paper)}/")
         if entry.category == "books" and entry.route.startswith(
             intro_prefix + "chapters/chap00/"
         ):
@@ -2366,12 +2372,12 @@ def write_paper_readmes(source_root: Path, entries: list[Entry]) -> None:
         out.append(f"# {title}")
         out.append("")
         verso_target = (
-            published_verso_link(f"papers/{paper.lower()}/")
+            published_verso_link(f"papers/{project_slug(paper)}/")
             if home_entry is not None
             else (
                 published_verso_link(item_entries[0].route)
                 if item_entries
-                else published_verso_link(f"papers/{paper.lower()}/")
+                else published_verso_link(f"papers/{project_slug(paper)}/")
             )
         )
         docs_target = published_site_link(
@@ -2468,7 +2474,7 @@ def write_root_readme(repo_root: Path, source_root: Path) -> None:
     ):
         paper_ref_re = re.compile(rf"/Papers/{re.escape(paper)}/?\)")
         paper_repo_link = repo_relative_link(f"ReasBook/Papers/{paper}/")
-        paper_verso = published_verso_link(f"papers/{paper.lower()}/")
+        paper_verso = published_verso_link(f"papers/{project_slug(paper)}/")
         has_paper_agg = (source_root / "Papers" / paper / "Paper.lean").exists()
         if has_paper_agg:
             lean_src = repo_relative_link(f"ReasBook/Papers/{paper}/")
@@ -3343,7 +3349,7 @@ def write_work_pages(
             "import VersoBlog", "open Verso Genre Blog", "",
             f"#doc (Page) {lean_string(paper_title(reader.paper))} =>", "",
             ':::html div (class := "reader-chapter-links")',
-            f"- [Paper home]({portable_site_link(f'papers/{reader.paper.lower()}/')})",
+            f"- [Paper home]({portable_site_link(f'papers/{project_slug(reader.paper)}/')})",
             f"- [Lean source]({github_tree_link(reader.source_directory)})",
             ":::", "",
         ]
@@ -3371,7 +3377,7 @@ def write_work_pages(
             "",
             f"#doc (Page) {lean_string(f'{paper_title(index.paper)} -- {label}')} =>",
             "",
-            f"- [Paper home]({portable_site_link(f'papers/{index.paper.lower()}/')})",
+            f"- [Paper home]({portable_site_link(f'papers/{project_slug(index.paper)}/')})",
             f"- [Parent documentation]({portable_site_link(f'docs/ReasBook/{base_docs_path}.html')})",
             f"- [Parent Lean source]({github_blob_link(index.source_path)})",
             "",

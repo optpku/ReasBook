@@ -93,7 +93,7 @@ _RESULT_NAV = """
 """
 
 
-def _add_dfp_toolbar(source: str, module: str, commit: str) -> str:
+def _add_dfp_toolbar(source: str, module: str, commit: str, project_id: str) -> str:
     """Keep existing resource links or add them alongside the generated author credit."""
     if re.search(r'\?view=paper(?:#[\w-]+)?">Theorem map</a>', source):
         return source
@@ -105,7 +105,7 @@ def _add_dfp_toolbar(source: str, module: str, commit: str) -> str:
     graph = prefix + "theorem-maps/papers/dfp_wolfe_local/?view=paper"
     docs = prefix + "docs/ReasBook/" + path + ".html"
     link = ("https://github.com/optpku/ReasBook/blob/" + quote(commit, safe="")
-            + "/ReasBook/Papers/DFP_wolfe_local/" + path + ".lean")
+            + "/ReasBook/Papers/" + project_id + "/" + path + ".lean")
     menu = (f'<div class="reader-attribution"><p><a href="{graph}">Theorem map</a> · '
             f'<a href="{docs}">Docs</a> · <a href="{link}#L1">Lean source</a></p></div>')
     return source.replace("</h1>", "</h1>" + menu, 1)
@@ -140,7 +140,8 @@ def link_dfp_verso(site: Path) -> int:
                 continue
             if slug in modules and project.get("commit"):
                 original = source
-                source = _add_dfp_toolbar(original, modules[slug], project["commit"])
+                project_id = "DFP-Counterexample" if project.get("id") == "DFP-Counterexample" else "DFP_wolfe_local"
+                source = _add_dfp_toolbar(original, modules[slug], project["commit"], project_id)
                 if not items and source != original:
                     atomic_write_text(page, source)
             if not items:

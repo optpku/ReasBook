@@ -21,7 +21,7 @@ LIBRARY_RE = re.compile(
 )
 SRC_DIR_RE = re.compile(r'^[ \t]*srcDir[ \t]*:=[ \t]*"([^"]+)"')
 ROOTS_RE = re.compile(r"^[ \t]*roots[ \t]*:=[ \t]*#\[(.*)$")
-ROOT_NAME_RE = re.compile(r"[`«\"]?([A-Za-z_][A-Za-z0-9_'.]*)[»\"]?")
+ROOT_NAME_RE = re.compile(r"[`«\"]?([A-Za-z_][A-Za-z0-9_'.-]*)[»\"]?")
 
 
 def parse_library_declarations(lakefile: str | Path) -> dict[str, str | None]:
@@ -83,7 +83,7 @@ def parse_library_roots_text(text: str) -> dict[str, tuple[str, ...]]:
                     cursor += 1
                     content += " " + lines[cursor].split("--", 1)[0].strip()
                 content = content.split("]", 1)[0]
-                values.extend(item for item in ROOT_NAME_RE.findall(content) if item)
+                values.extend(item for item in ROOT_NAME_RE.findall(content.replace("«", "").replace("»", "")) if item)
             cursor += 1
         if values:
             roots[name] = tuple(dict.fromkeys(values))
@@ -104,7 +104,7 @@ def target_from_declarations(
         if roots and roots.get(project):
             # An explicit root is the documentation/build entry point. The
             # library name may differ from that module (for example a project
-            # library `DFP_wolfe_local` rooted at `DFP_wolfe_local.Paper`).
+            # library `DFP-Counterexample` rooted at `«DFP-Counterexample».Paper`).
             return roots[project][0]
         return f"{project}.{leaf}"
     if kind_dir in declarations and declarations[kind_dir] is None:

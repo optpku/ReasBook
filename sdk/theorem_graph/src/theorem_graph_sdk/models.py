@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
+from reasbook_sdk_common.attribution import project_slug
+
 
 @dataclass(frozen=True)
 class Project:
@@ -20,7 +22,7 @@ class Project:
 
     @property
     def slug(self) -> str:
-        return self.project_id.lower()
+        return project_slug(self.project_id)
 
     @property
     def source_root(self) -> str:

@@ -16,7 +16,7 @@ class DfpReaderTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
-        self.source = root / "Papers/DFP_wolfe_local/theorem-map"
+        self.source = root / "Papers/DFP-Counterexample/theorem-map"
         self.output = root / "site"
         self.edition = self.source / "adaptive"
         self.edition.mkdir(parents=True)
@@ -29,7 +29,7 @@ class DfpReaderTests(unittest.TestCase):
             '<nav class="proof-navigation">Earlier proofs</nav>'
         )
         self.project = {
-            "id": "DFP_wolfe_local", "title": "DFP", "kind": "papers",
+            "id": "DFP-Counterexample", "title": "DFP", "kind": "papers",
             "branch": "main", "commit": "abc", "sourceRoot": "ReasBook",
             "repository": "https://github.com/optpku/ReasBook",
         }

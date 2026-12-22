@@ -29,7 +29,7 @@ from . import statement_docs
 from .targets import parse_library_declarations
 
 
-_MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:[.][A-Za-z_][A-Za-z0-9_']*)*$")
+_MODULE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_'-]*(?:[.][A-Za-z_][A-Za-z0-9_'-]*)*$")
 _GITHUB_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _IMPORT_RE = re.compile(r"^[ \t]*(?:public[ \t]+)?import[ \t]+(.+?)\s*$")
 _PROFILE = "project-modules-v2"
