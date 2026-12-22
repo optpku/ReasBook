@@ -37,6 +37,14 @@ Select a result to open its Lean statement and proof in the [source snapshot](ht
 The odd expansion starts at $j = 0$. The even expansion starts at $j = 1$,
 with the initial matrix $Z_0$ given separately.
 
+### Comparator verification
+
+**All 13 Lean declarations covering the nine numbered results passed Comparator.**
+Their statements and the definitions they use matched the reference formalization.
+Lean’s default kernel accepted the proofs using only `propext`, `Classical.choice`
+and `Quot.sound`. The [verification record](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP-Counterexample/comparator-verification.md)
+lists the declarations, source snapshots and kernel output.
+
 ### Proof dependencies
 
 The [interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=paper) shows all nine numbered results and
