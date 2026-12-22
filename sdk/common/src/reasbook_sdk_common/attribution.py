@@ -37,6 +37,11 @@ def project_credit(key: str) -> ProjectCredit | None:
     return project_credits().get(key)
 
 
+def project_slug(name: str) -> str:
+    """Keep published reading and review URLs stable when a source folder moves."""
+    return "dfp_wolfe_local" if name == "DFP-Counterexample" else name.lower()
+
+
 def project_key_from_url(url: str) -> str | None:
     """Resolve exact catalog slugs, never a fuzzy match against book titles.
 
@@ -44,5 +49,6 @@ def project_key_from_url(url: str) -> str | None:
     sites/, projects/, and versioned reading routes. Ambiguity gets no attribution.
     """
     parts = {part.removesuffix(".html") for part in unquote(urlsplit(url).path).casefold().split("/")}
-    matches = [key for key in project_credits() if key.split("/", 1)[1].casefold() in parts]
+    matches = [key for key in project_credits() if project_slug(key.split("/", 1)[1]) in parts
+               or key.split("/", 1)[1].casefold() in parts]
     return matches[0] if len(matches) == 1 else None

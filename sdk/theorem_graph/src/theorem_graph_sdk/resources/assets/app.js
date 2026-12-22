@@ -1051,7 +1051,7 @@
         : verso.dataset.verso;
     }
     if (docs) {
-      var module = item.file.split("/DFP_wolfe_local/")[1];
+      var module = item.file.split(/(?:^|\/)Papers\/[^/]+\//)[1];
       docs.href = module
         ? "../../../docs/ReasBook/" + module.replace(/\.lean$/, ".html") + "#" + encodeURIComponent(item.declaration)
         : docs.dataset.docs;

@@ -436,7 +436,7 @@ class PagesSiteProjector:
                 # DFPWolfe is an explicit paper library root whose Verso
                 # pages live beside the catalog project route.
                 (Path("dfpwolfe"),)
-                if project.project_id == "DFP_wolfe_local"
+                if project.project_id in {"DFP-Counterexample", "DFP_wolfe_local"}
                 else ()
             )
             chosen: Path | None = None

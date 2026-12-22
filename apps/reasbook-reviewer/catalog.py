@@ -18,6 +18,7 @@ from typing import Any, Iterable
 
 import bootstrap  # noqa: F401
 from reasbook_sdk_common import atomic_write_json
+from reasbook_sdk_common.attribution import project_slug
 from settings import REPO_ROOT, cache_root
 
 BOOK_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,120}$")
@@ -196,7 +197,7 @@ def discover_books(reasbook_root: Path | None = None, *, include_papers: bool = 
     seen_slugs: set[str] = set()
     for directory_name, kind in kinds:
         for project_dir in _iter_project_dirs(root, directory_name):
-            slug = project_dir.name.lower()
+            slug = project_slug(project_dir.name)
             if not BOOK_SLUG_RE.fullmatch(slug):
                 # A source directory name is part of the public URL.  Refuse
                 # ambiguous names instead of silently creating an unsafe route.

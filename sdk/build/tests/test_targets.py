@@ -92,18 +92,18 @@ class ProjectTargetTests(unittest.TestCase):
             "TR_LALM_theory",
         )
         nested = parse_library_declarations_text(
-            "lean_lib DFP_wolfe_local where\n"
+            "lean_lib «DFP-Counterexample» where\n"
             '  srcDir := "Papers"\n'
-            "  roots := #[`DFP_wolfe_local.Paper]\n"
+            "  roots := #[`«DFP-Counterexample».Paper]\n"
         )
         nested_roots = parse_library_roots_text(
-            "lean_lib DFP_wolfe_local where\n"
+            "lean_lib «DFP-Counterexample» where\n"
             '  srcDir := "Papers"\n'
-            "  roots := #[`DFP_wolfe_local.Paper]\n"
+            "  roots := #[`«DFP-Counterexample».Paper]\n"
         )
         self.assertEqual(
-            target_from_declarations(nested, "DFP_wolfe_local", "paper", roots=nested_roots),
-            "DFP_wolfe_local.Paper",
+            target_from_declarations(nested, "DFP-Counterexample", "paper", roots=nested_roots),
+            "DFP-Counterexample.Paper",
         )
 
 

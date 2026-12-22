@@ -334,10 +334,11 @@ class RepositoryScriptTests(unittest.TestCase):
         for filename in ("README.md", "README.zh-CN.md", "ReasBook/Papers/README.md"):
             with self.subTest(filename=filename):
                 text = (ROOT / filename).read_text(encoding="utf-8")
-                rows = [line for line in text.splitlines() if "ReasBook/Papers/DFP_wolfe_local/" in line]
+                rows = [line for line in text.splitlines() if "ReasBook/Papers/DFP-Counterexample/" in line]
                 self.assertEqual(len(rows), 1)
                 row = rows[0]
                 self.assertIn("On the nonconvergence of the DFP method", row)
+                self.assertIn("https://github.com/bqliu815/DFP-Counterexample)", row)
                 self.assertIn(graph + "?view=paper)", row)
                 self.assertIn(graph + "?view=lean#strongWolfeCounterexample", row)
                 self.assertIn(graph + "?view=paper#lemma-4", row)
@@ -481,7 +482,7 @@ class RepositoryScriptTests(unittest.TestCase):
 
     def test_catalog_display_names_preserve_bibliographic_structure(self) -> None:
         self.assertEqual(
-            assemble.display_name("DFP_wolfe_local"),
+            assemble.display_name("DFP-Counterexample"),
             "On the nonconvergence of the DFP method",
         )
         self.assertEqual(
@@ -1452,7 +1453,7 @@ class RepositoryScriptTests(unittest.TestCase):
             repo = Path(temp) / "checkout"
             lean_root = repo / "ReasBook"
             web_root = repo / "ReasBookWeb"
-            project = lean_root / "Papers" / "DFP_wolfe_local"
+            project = lean_root / "Papers" / "DFP-Counterexample"
             (project / "DFPWolfe").mkdir(parents=True)
             (project / "ReasLib").mkdir()
             (lean_root / "Papers").mkdir(exist_ok=True)
@@ -1460,9 +1461,9 @@ class RepositoryScriptTests(unittest.TestCase):
             (web_root / "ReasBookSite").mkdir(parents=True)
             (lean_root / "lakefile.lean").write_text(
                 "import Lake\nopen Lake DSL\n"
-                'lean_lib DFP_wolfe_ReasLib where\n  srcDir := "Papers/DFP_wolfe_local"\n  roots := #[`ReasLib]\n'
-                'lean_lib DFP_wolfe_DFPWolfe where\n  srcDir := "Papers/DFP_wolfe_local"\n  roots := #[`DFPWolfe]\n'
-                'lean_lib DFP_wolfe_local where\n  srcDir := "Papers"\n  roots := #[`DFP_wolfe_local.Paper]\n',
+                'lean_lib DFP_wolfe_ReasLib where\n  srcDir := "Papers/DFP-Counterexample"\n  roots := #[`ReasLib]\n'
+                'lean_lib DFP_wolfe_DFPWolfe where\n  srcDir := "Papers/DFP-Counterexample"\n  roots := #[`DFPWolfe]\n'
+                'lean_lib «DFP-Counterexample» where\n  srcDir := "Papers"\n  roots := #[`«DFP-Counterexample».Paper]\n',
                 encoding="utf-8",
             )
             (project / "Paper.lean").write_text("import DFPWolfe.Paper\n", encoding="utf-8")
@@ -1477,25 +1478,25 @@ class RepositoryScriptTests(unittest.TestCase):
             ]}))
             result = subprocess.run(
                 [sys.executable, str(generator), "--repo-root", str(repo)],
-                cwd=repo, env={**os.environ, "REASBOOK_INCLUDE_PROJECTS": "papers/DFP_wolfe_local"},
+                cwd=repo, env={**os.environ, "REASBOOK_INCLUDE_PROJECTS": "papers/DFP-Counterexample"},
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             manifest = json.loads((web_root / ".literate-modules.json").read_text())
             modules = set(manifest["modules"])
             self.assertIn("DFPWolfe.Main", modules)
-            self.assertIn("DFP_wolfe_local.Paper", modules)
-            self.assertNotIn("DFP_wolfe_local.DFPWolfe.Main", modules)
+            self.assertIn("DFP-Counterexample.Paper", modules)
+            self.assertNotIn("DFP-Counterexample.DFPWolfe.Main", modules)
             self.assertNotIn("Paper", modules)
             routes = (web_root / "ReasBookSite/RouteTable.lean").read_text()
             self.assertIn('"papers/dfp_wolfe_local/sections/main-theorems/" Book.DFPWolfe.Main', routes)
             self.assertIn('"papers/dfp_wolfe_local/sections/polar-foundations/" Book.ReasLib.Core', routes)
-            landing = (web_root / "ReasBookSite/WorkPages/Papers/DFP_wolfe_local.lean").read_text()
+            landing = (web_root / "ReasBookSite/WorkPages/Papers/DFP_Counterexample.lean").read_text()
             self.assertNotIn("No separate reading sections", landing)
             self.assertIn("[Main theorems](", landing)
             self.assertIn("[Polar foundations](", landing)
             self.assertNotIn("Section 1: Main-Theorems", landing)
-            self.assertIn('"dfp_wolfe_local/paper/" Book.DFP_wolfe_local.Paper', routes)
+            self.assertIn('"dfp_wolfe_local/paper/" Book.«DFP-Counterexample».Paper', routes)
             self.assertNotIn("dfp_wolfe_local/section01/", routes)
             sections = (web_root / "ReasBookSite/Sections.lean").read_text()
             payload = re.search(r"^def sidebarDataJson : String := (.+)$", sections, re.M)[1]

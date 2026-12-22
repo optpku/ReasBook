@@ -9,7 +9,14 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 from pathlib import Path
+
+COMMON_SOURCE = Path(__file__).resolve().parents[2] / "sdk" / "common" / "src"
+if str(COMMON_SOURCE) not in sys.path:
+    sys.path.insert(0, str(COMMON_SOURCE))
+
+from reasbook_sdk_common.attribution import project_slug  # noqa: E402
 
 
 # Lean sources in these projects are known-broken on their current version
@@ -110,7 +117,7 @@ def discover_projects(
                     "kind": kind_slug,
                     "kindTitle": kind_title,
                     "name": name,
-                    "slug": name.lower(),
+                    "slug": project_slug(name),
                     "branch": branch,
                 }
                 if key in seen:

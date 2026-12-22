@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping
 
+from reasbook_sdk_common.attribution import project_slug
+
 from ..errors import DeployConfigError
 
 
@@ -347,7 +349,7 @@ class SourceProject:
 
     @property
     def slug(self) -> str:
-        return self.project_id.lower()
+        return project_slug(self.project_id)
 
     @property
     def source_path(self) -> str:
@@ -403,7 +405,7 @@ class ProjectSpec:
         if not isinstance(self.canonical, bool):
             raise DeployConfigError(f"{self.key}.canonical must be boolean")
         _text(self.build_target, field=f"{self.key}.build_target")
-        if self.slug != self.project_id.lower():
+        if self.slug != project_slug(self.project_id):
             raise DeployConfigError(f"invalid project slug for {self.key}")
         expected_source = SourceProject(self.kind, self.project_id).source_path
         if self.source_path != expected_source:
