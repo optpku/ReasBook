@@ -29,11 +29,11 @@ def prepare_presentation(web):
             line = indentation + 'static "static" ← "./static_files"\n'
             # Anchored replacement avoids matching the shorter indentation inside a longer line.
             text = text.replace('\n' + line, '\n' + line + indentation +
-                                '"papers/dfp_wolfe_local/" ' + module + '\n')
+                                '"papers/dfp-counterexample/" ' + module + '\n')
         routes.write_text(text)
     fragment = web / '.project-fragment.json'
     data = json.loads(fragment.read_text())
-    data['routes'] = sorted(set(data['routes']) | {'papers/dfp_wolfe_local/'})
+    data['routes'] = sorted(set(data['routes']) | {'papers/dfp-counterexample/'})
     fragment.write_text(json.dumps(data, indent=2) + '\n')
     site = web / 'ReasBookSite.lean'
     text = site.read_text()
@@ -140,7 +140,7 @@ def main():
     sys.modules['gen_sections'] = gen
     spec.loader.exec_module(gen)
     entries = [gen.Entry('papers', row['module'], row['title'],
-        f"papers/dfp_wolfe_local/sections/{row['slug']}/", 'DFP-Counterexample',
+        f"papers/dfp-counterexample/sections/{row['slug']}/", 'DFP-Counterexample',
         0, index + 1, 0, row['slug'], from_reading_manifest=True) for index, row in enumerate(modules)]
     gen.PAPER_TITLES['DFP-Counterexample'] = 'On the nonconvergence of the DFP method'
     gen.collect_entries = lambda *args: entries
@@ -151,13 +151,13 @@ def main():
     lines = ['import VersoBlog', 'open Verso Genre Blog', '',
         '#doc (Page) "On the nonconvergence of the DFP method" =>', '',
         'For every exponent strictly between zero and one, a strongly convex function with a Hölder Hessian can admit a nonconvergent DFP orbit under strong Wolfe. In the plane, a locally Lipschitz Hessian gives convergence under weak Wolfe.', '',
-        '[Paper theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · '
+        '[Paper theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=paper) · '
         '[API documentation](/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) · '
         f'[Lean source](https://github.com/optpku/ReasBook/tree/{revision}/ReasBook/Papers/DFP-Counterexample/)', '',
         'The reading guide covers the nine numbered results and the conditional certificates for the finite experiment in Section 5.', '',
         '# Reading guide', '']
     for row in modules:
-        lines.append(f"- [{row['title']}](/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/{row['slug']}/)")
+        lines.append(f"- [{row['title']}](/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/{row['slug']}/)")
     lines += ['', '# Formalization', '', 'Zichen Wang. Lean 4.32.0. Apache License 2.0.', '']
     landing.write_text('\n'.join(lines))
 
