@@ -1,6 +1,6 @@
 # On the nonconvergence of the DFP method
 
-[Paper interface](Paper.lean) · [Proof modules](AdaptivePolar/) · [Theorem index](../README.md#theorem-index)
+[Paper interface](Paper.lean) · [Proof modules](AdaptivePolar/) · [Theorem index](../README.md#theorem-index) · [Comparator verification](../comparator-verification.md)
 
 Names in the table are relative to `DFPWolfe.AdaptivePolar`.
 
