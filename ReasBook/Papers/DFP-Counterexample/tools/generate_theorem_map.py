@@ -110,7 +110,7 @@ def main() -> None:
     from theorem_graph_sdk.render import copy_generic_map
 
     commit = run(["git", "rev-parse", "HEAD"], repo_root)
-    source_root = "ReasBook/Papers/DFP_wolfe_local"
+    source_root = "ReasBook/Papers/DFP-Counterexample"
     tracked = run(["git", "ls-files", source_root], repo_root).splitlines()
     lean_files = [name for name in tracked if name.endswith(".lean")]
     diff = run(["git", "diff", "HEAD", "--", *lean_files], repo_root)
@@ -119,8 +119,8 @@ def main() -> None:
     source_hash = hashlib.sha256()
     for name in lean_files:
         source_hash.update(name.encode() + b"\0" + (repo_root / name).read_bytes())
-    project = Project("papers", "Papers", "Paper", "DFP_wolfe_local",
-                      project_root, "DFP_wolfe_local.Paper")
+    project = Project("papers", "Papers", "Paper", "DFP-Counterexample",
+                      project_root, "DFP-Counterexample.Paper")
     resource = sdk / "src/theorem_graph_sdk/resources/Extract.lean"
     original = resource.read_text()
     old = 'moduleName.toString.splitOn "." |>.contains projectId'
@@ -290,7 +290,7 @@ def main() -> None:
                                 selection="All public source-declared theorems/lemmas; dependencies are available for Paper.lean's compiled environment; definitions and private/generated helpers are contracted",
                                 sourceSha256=source_hash.hexdigest(), sdkSha256=sdk_hash.hexdigest(),
                                 extractorSha256=hashlib.sha256(original.encode()).hexdigest(),
-                                moduleOwnership=["DFP_wolfe_local", "DFPWolfe", "ReasLib"]))
+                                moduleOwnership=["DFP-Counterexample", "DFPWolfe", "ReasLib"]))
     # Keep the paper/Lean view switch when refreshing this project's data.
     assets = project_root / "tools/reference/theorem-map"
     if not (assets / "index.html").is_file():

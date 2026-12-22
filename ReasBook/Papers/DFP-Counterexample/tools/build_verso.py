@@ -22,7 +22,7 @@ def prepare_presentation(web):
     """Keep the paper landing route and long source blocks usable on phones."""
     routes = web / 'ReasBookSite/RouteTable.lean'
     text = routes.read_text()
-    module = 'ReasBookSite.WorkPages.Papers.DFP_wolfe_local'
+    module = 'ReasBookSite.WorkPages.Papers.DFP_Counterexample'
     if 'import ' + module not in text:
         text = text.replace('import Book\n', 'import Book\nimport ' + module + '\n')
         for indentation in ('      ', '  '):
@@ -76,8 +76,8 @@ def main():
         parser.error('workspace must be a new directory outside the source repository')
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
     if subprocess.check_output(['git', 'diff', 'HEAD', '--',
-            'ReasBook/Papers/DFP_wolfe_local/**/*.lean',
-            'ReasBook/Papers/DFP_wolfe_local/*.lean'], cwd=repo):
+            'ReasBook/Papers/DFP-Counterexample/**/*.lean',
+            'ReasBook/Papers/DFP-Counterexample/*.lean'], cwd=repo):
         raise RuntimeError('Commit the Lean source before extracting the reading pages')
     web_source = repo / 'ReasBookWeb'
     cache_source = args.web_cache.resolve()
@@ -130,7 +130,7 @@ def main():
                         'literateSha256': hashlib.sha256(output.read_bytes()).hexdigest()})
         print('Extracted', module, output.stat().st_size, 'bytes', flush=True)
 
-    os.environ.update(REASBOOK_INCLUDE_PROJECTS='papers/DFP_wolfe_local',
+    os.environ.update(REASBOOK_INCLUDE_PROJECTS='papers/DFP-Counterexample',
         REASBOOK_PROJECT_FRAGMENT='1', REASBOOK_GITHUB_REPO='optpku/ReasBook',
         REASBOOK_GITHUB_BRANCH=revision, REASBOOK_SITE_ROOT='/ReasBook/versions/v4.32.0/')
     scripts = args.tooling_root.resolve() / 'ReasBookWeb/scripts'
@@ -140,20 +140,20 @@ def main():
     sys.modules['gen_sections'] = gen
     spec.loader.exec_module(gen)
     entries = [gen.Entry('papers', row['module'], row['title'],
-        f"papers/dfp_wolfe_local/sections/{row['slug']}/", 'DFP_wolfe_local',
+        f"papers/dfp_wolfe_local/sections/{row['slug']}/", 'DFP-Counterexample',
         0, index + 1, 0, row['slug'], from_reading_manifest=True) for index, row in enumerate(modules)]
-    gen.PAPER_TITLES['DFP_wolfe_local'] = 'On the nonconvergence of the DFP method'
+    gen.PAPER_TITLES['DFP-Counterexample'] = 'On the nonconvergence of the DFP method'
     gen.collect_entries = lambda *args: entries
     gen.parse_args = lambda: argparse.Namespace(repo_root=str(workspace), repo_root_option=None)
     gen.main()
 
-    landing = web / 'ReasBookSite/WorkPages/Papers/DFP_wolfe_local.lean'
+    landing = web / 'ReasBookSite/WorkPages/Papers/DFP_Counterexample.lean'
     lines = ['import VersoBlog', 'open Verso Genre Blog', '',
         '#doc (Page) "On the nonconvergence of the DFP method" =>', '',
         'For every exponent strictly between zero and one, a strongly convex function with a Hölder Hessian can admit a nonconvergent DFP orbit under strong Wolfe. In the plane, a locally Lipschitz Hessian gives convergence under weak Wolfe.', '',
         '[Paper theorem map](/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · '
         '[API documentation](/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) · '
-        f'[Lean source](https://github.com/optpku/ReasBook/tree/{revision}/ReasBook/Papers/DFP_wolfe_local/)', '',
+        f'[Lean source](https://github.com/optpku/ReasBook/tree/{revision}/ReasBook/Papers/DFP-Counterexample/)', '',
         'The reading guide covers the nine numbered results and the conditional certificates for the finite experiment in Section 5.', '',
         '# Reading guide', '']
     for row in modules:
