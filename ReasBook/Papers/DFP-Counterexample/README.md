@@ -1,6 +1,6 @@
 # On the nonconvergence of the DFP method
 
-**Adaptive polar proof** · [Interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) · [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) · [Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) · [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-guide/) · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP-Counterexample/DFPWolfe/AdaptivePolar/Paper.lean) · [MATLAB experiments and data](https://github.com/bqliu815/DFP-Counterexample)
+**Adaptive polar proof** · [Interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=paper) · [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=lean#strongWolfeCounterexample) · [Docs](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) · [Verso](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-guide/) · [Lean entry](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Papers/DFP-Counterexample/DFPWolfe/AdaptivePolar/Paper.lean) · [MATLAB experiments and data](https://github.com/bqliu815/DFP-Counterexample)
 
 The authors are Benqi Liu, Zichen Wang, Zaiwen Wen, Yaxiang Yuan and Liwei Zhang.
 [Zichen Wang](https://github.com/imathwy) contributed the Lean formalization
@@ -39,12 +39,12 @@ with the initial matrix $Z_0$ given separately.
 
 ### Proof dependencies
 
-The [interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper) shows all nine numbered results and
-the 13 dependencies in the paper. Select [Lemma 4](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=paper#lemma-4) to read the
+The [interactive theorem map](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=paper) shows all nine numbered results and
+the 13 dependencies in the paper. Select [Lemma 4](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=paper#lemma-4) to read the
 matrix estimates alongside the Lean proof. The two views use the same
 [ReasBook theorem graph reader](https://github.com/optpku/ReasBook/tree/main/sdk/theorem_graph/) as the other papers.
 
-The [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp_wolfe_local/?view=lean#strongWolfeCounterexample) covers 313 public results and 651 dependencies.
+The [Lean graph](https://optpku.github.io/ReasBook/versions/v4.32.0/theorem-maps/papers/dfp-counterexample/?view=lean#strongWolfeCounterexample) covers 313 public results and 651 dependencies.
 An arrow in the paper map means a proof uses the earlier result or adapts
 its argument. The Lean graph follows references between public theorems
 through intermediate definitions and helper constants. For example, a proof
@@ -56,17 +56,17 @@ explore all declarations. **Stmt** and **Proof** filter the edges by origin.
 
 ### Verso reading order
 
-Start with the [reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-guide/) or use the
+Start with the [reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-guide/) or use the
 [API index](https://optpku.github.io/ReasBook/versions/v4.32.0/docs/ReasBook/DFPWolfe/AdaptivePolar/Paper.html) to find a declaration. Each section links to its Lean source.
 
 | Topic | Sections |
 | --- | --- |
-| Main results | [Reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-guide/) · [Counterexample and identity initialization](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-counterexample/) · [Planar convergence](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-planar/) |
-| Polar recurrence | [Polar step](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-step/) · [First two updates](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-worked-cycle/) · [Continuation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-cycles/) · [Matrix entries](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-entries/) |
-| Construction | [Orbit geometry and interpolation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-trajectory/) · [Explicit example](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-wolfe/) · [General parameters](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-parameters/) |
-| Convergence | [Secant degeneration](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-degeneration/) |
-| Asymptotics | [Projection](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-projection/) · [Spectrum](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-spectrum/) · [Orbit asymptotics](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-orbit/) |
-| Section 5 | [Cutoff](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-cutoff/) · [Finite interpolant](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-interpolant/) · [Adaptive turns and data conditions](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp_wolfe_local/sections/adaptive-prescription/) |
+| Main results | [Reading guide](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-guide/) · [Counterexample and identity initialization](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-counterexample/) · [Planar convergence](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-planar/) |
+| Polar recurrence | [Polar step](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-step/) · [First two updates](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-worked-cycle/) · [Continuation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-cycles/) · [Matrix entries](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-entries/) |
+| Construction | [Orbit geometry and interpolation](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-trajectory/) · [Explicit example](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-wolfe/) · [General parameters](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-parameters/) |
+| Convergence | [Secant degeneration](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-degeneration/) |
+| Asymptotics | [Projection](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-projection/) · [Spectrum](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-spectrum/) · [Orbit asymptotics](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-orbit/) |
+| Section 5 | [Cutoff](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-cutoff/) · [Finite interpolant](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-interpolant/) · [Adaptive turns and data conditions](https://optpku.github.io/ReasBook/versions/v4.32.0/papers/dfp-counterexample/sections/adaptive-prescription/) |
 
 Section 5 proves conditional certificates. The Wolfe ratio tests and the
 coefficient bound are hypotheses on the data. The

@@ -35,7 +35,7 @@ class ReadingResourceTests(unittest.TestCase):
             second = {p.relative_to(web): p.read_text() for p in web.rglob('*') if p.is_file()}
             self.assertEqual(first, second)
             routes = (web / 'ReasBookSite/RouteTable.lean').read_text()
-            self.assertEqual(routes.count('"papers/dfp_wolfe_local/"'), 2)
+            self.assertEqual(routes.count('"papers/dfp-counterexample/"'), 2)
             self.assertIn('chapter/', (web / '.project-fragment.json').read_text())
 
 
