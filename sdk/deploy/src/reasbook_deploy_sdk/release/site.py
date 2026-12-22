@@ -20,6 +20,7 @@ from ..errors import DeployExecutionError
 from ..git import version_key
 from .models import ProjectSpec, ReleaseSpec
 from .results import BranchBuildResult, ReleaseBuildReport
+from .static_assets import resolve_native_documentation_links
 from .store import ReleaseLayout
 from .verso_graph_links import link_book_verso
 
@@ -73,6 +74,7 @@ class ReleaseSiteAssembler:
                 self._write_versions_index(spec, by_branch, monolith)
             self._run_repository_assembler(spec, workspace)
             link_book_verso(output)
+            resolve_native_documentation_links(output, spec.base_path, private_only=True)
             atomic_write_json(output / "release-spec.json", spec.public_dict())
             self._publish(output)
             return self.layout.site

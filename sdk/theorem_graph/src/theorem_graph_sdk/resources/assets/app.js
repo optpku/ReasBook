@@ -256,12 +256,19 @@
 
   function renderLegend() {
     var fragment = document.createDocumentFragment();
-    [
+    var kinds = [
       ["Statement edge", "statement"],
       ["Proof/body edge", "proof"],
-      ["Both", "both"],
-      [data.generation && /^curated/.test(data.generation.mode || "") ? "Curated" : "Legacy", "unclassified"]
-    ].forEach(function (entry) {
+      ["Both", "both"]
+    ];
+    if (items.some(function (item) {
+      var classified = new Set(item.statementDependencies.concat(item.proofDependencies));
+      return item.dependencies.some(function (id) { return !classified.has(id); });
+    })) {
+      var curated = data.generation && /^curated/.test(data.generation.mode || "");
+      kinds.push([curated ? "Curated" : "Legacy", "unclassified"]);
+    }
+    kinds.forEach(function (entry) {
       var edgeEntry = document.createElement("span");
       var line = document.createElement("i");
       line.className = "legend-edge legend-edge-" + entry[1];
@@ -1279,6 +1286,9 @@
       if (paper) {
         document.getElementById("leanViewLink").href = "?view=lean#" +
           encodeURIComponent(shortLeanNames(item.declaration));
+      } else {
+        document.getElementById("paperViewLink").href = "?view=paper" +
+          (item.paperId ? "#" + encodeURIComponent(item.paperId) : "");
       }
       return;
     }
@@ -1331,6 +1341,9 @@
     renderGraph({ fit: state.graphMode === "focus" });
     if (options && options.mobileDetail && window.innerWidth <= 820) {
       setMobileView("detail");
+      if (proofReader) {
+        refs.workspace.parentElement.scrollIntoView({ block: "nearest" });
+      }
     }
   }
 

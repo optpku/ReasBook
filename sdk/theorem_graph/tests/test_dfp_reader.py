@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -41,7 +42,7 @@ class DfpReaderTests(unittest.TestCase):
             "declaration": "DFPWolfe.AdaptivePolar.result",
         }
         data = {"schemaVersion": 2, "project": {**self.project, "title": "DFP · 20000101"}}
-        lean = {**record, "id": "result", "dependencies": []}
+        lean = {**record, "id": "result", "type": "Theorem", "label": "result", "title": "Example", "dependencies": []}
         paper = {
             **record, "id": "paper", "label": "Theorem 1", "dependencies": [],
             "leanExcerpts": [{**record, "leanCode": self.code}],
@@ -66,6 +67,7 @@ class DfpReaderTests(unittest.TestCase):
         self.assertEqual(data["project"]["title"], "DFP")
         self.assertEqual(paper["project"]["title"], "DFP")
         self.assertEqual(data["items"][0]["leanCode"], self.code)
+        self.assertEqual(data["items"][0]["paperId"], paper["items"][0]["id"])
         self.assertEqual(paper["items"][0]["leanExcerpts"][0]["leanCode"], self.code)
         self.assertIn("location.search+location.hash", (self.output / "adaptive/index.html").read_text())
         self.assertIn("../?view=paper", (self.output / "v21/index.html").read_text())
@@ -75,6 +77,50 @@ class DfpReaderTests(unittest.TestCase):
         self.assertIn("location.search+location.hash", old_routes[1].read_text())
         for route in old_routes:
             self.assertNotIn(route.parent.name, page)
+
+    @unittest.skipUnless(os.environ.get("REASBOOK_SIDEBAR_BROWSER_TEST") == "1",
+                         "Set REASBOOK_SIDEBAR_BROWSER_TEST=1 to run browser checks")
+    def test_short_screen_search_and_paper_selection_round_trip(self) -> None:
+        from urllib.parse import urlsplit
+        from playwright.sync_api import expect, sync_playwright
+
+        paper_path = self.edition / "overview-data.json"
+        data = json.loads(paper_path.read_text())
+        data["items"][0].update(id="theorem-2", label="Theorem 2", title="Example", type="Theorem")
+        paper_path.write_text(json.dumps(data))
+        copy_curated_map(self.source, self.output, project=self.project)
+        origin = "https://reader.test/"
+
+        def serve(route):
+            name = urlsplit(route.request.url).path.lstrip("/") or "index.html"
+            file = self.output / name
+            if file.is_file() and file.resolve().is_relative_to(self.output.resolve()):
+                route.fulfill(path=file)
+            else:
+                route.abort()
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.route("**/*", serve)
+            for width, height in [(320, 568), (360, 640), (390, 844)]:
+                with self.subTest(width=width):
+                    page.set_viewport_size({"width": width, "height": height})
+                    page.goto(origin)
+                    page.locator("#searchInput").fill("theorem 2")
+                    result = page.locator(".item-row")
+                    expect(result).to_have_count(1)
+                    expect(result).to_be_in_viewport(ratio=0.9)
+                    result.click()
+                    expect(page.locator(".detail-header")).to_be_in_viewport()
+                    page.locator("#leanViewLink").click()
+                    expect(page).to_have_url(origin + "?view=lean#result")
+                    expect(page.locator("#paperViewLink")).to_have_attribute("href", "?view=paper#theorem-2")
+                    expect(page.locator(".legend-edge-unclassified")).to_have_count(0)
+                    page.locator("#paperViewLink").click()
+                    expect(page).to_have_url(origin + "?view=paper#theorem-2")
+                    expect(page.locator("#currentLabel")).to_have_text("Theorem 2")
+            browser.close()
 
     def test_missing_reader_template_does_not_publish_a_redirect(self) -> None:
         (self.edition / "index.html").unlink()

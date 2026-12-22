@@ -82,6 +82,49 @@ class NativeDocumentationLinkTests(unittest.TestCase):
             self.assertIn(raw, rendered)
             self.assertEqual(resolve_native_documentation_links(root, '/ReasBook/')['pages'], 0)
 
+    def test_private_verso_links_bind_to_local_and_imported_definitions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            version = root / 'versions/v4.32.0'
+            docs = version / 'docs/ReasBook/declarations'
+            docs.mkdir(parents=True)
+            (docs / 'declaration-data.bmp').write_text('{"declarations":{}}')
+            sections = version / 'papers/demo/sections'
+            head = '<head><base href="/ReasBook/versions/v4.32.0/"><script>window.__versoSiteRoot="/ReasBook/";</script></head>'
+
+            def link(name):
+                return (f'<a title="Documentation" href="docs/ReasBook/find?pattern={name}#doc">'
+                        '<span class="const token" data-verso-hover="4">bound</span></a>')
+
+            local = link('_private.0.Demo.bound')
+            imported = link('_private.Demo.Source.0.Demo.bound')
+            binder = ('<span class="keyword token">private</span><span class=inter-text> </span>'
+                      '<span class="keyword token">theorem</span> ')
+            source = sections / 'source/index.html'
+            reader = sections / 'reader/index.html'
+            for path in [source, reader]:
+                path.parent.mkdir(parents=True)
+            attribution = ('<div class=reader-attribution><p><a href="/ReasBook/versions/v4.32.0/'
+                           'docs/ReasBook/Demo/Source.html">Docs</a></p></div>')
+            source.write_text(head + attribution + binder + local + ' := by use ' + local)
+            reader.write_text(head + imported + link('_private.0.Demo.missing')
+                              + link('_private.Other.Source.0.Demo.bound'))
+            public = link('Demo.visible')
+            reader.write_text(reader.read_text() + public)
+            report = resolve_native_documentation_links(root, '/ReasBook/', private_only=True)
+            self.assertEqual(report, {'pages': 2, 'local': 3, 'upstream': 0})
+            self.assertIn(public, reader.read_text())
+            self.assertEqual(reader.read_text().count('find?'), 1)
+            report = resolve_native_documentation_links(root, '/ReasBook/')
+            self.assertEqual(report, {'pages': 1, 'local': 0, 'upstream': 1})
+            anchor = 'href="/ReasBook/versions/v4.32.0/papers/demo/sections/source/#private-Demo.bound"'
+            self.assertEqual(source.read_text().count('id="private-Demo.bound"'), 1)
+            self.assertEqual(source.read_text().count(anchor), 2)
+            self.assertEqual(reader.read_text().count(anchor), 1)
+            self.assertEqual(reader.read_text().count('data-verso-hover="4"'), 4)
+            self.assertNotIn('_private.', reader.read_text())
+            self.assertEqual(resolve_native_documentation_links(root, '/ReasBook/')['pages'], 0)
+
     def test_complete_urls_stay_equal_and_only_native_declaration_links_change(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

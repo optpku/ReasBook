@@ -56,6 +56,12 @@ def _attach_sources(root: Path, output: Path) -> None:
             fields = ("file", "line", "endLine", "sourceSha256", "leanCode")
             if original is None or any(excerpt[key] != original[key] for key in fields):
                 raise GraphRenderError(f"stale excerpt for {item['label']}")
+            # A primary statement owns its round trip even when another
+            # paper result also cites the declaration as supporting code.
+            if excerpt is excerpts[0]:
+                original["paperId"] = item["id"]
+            else:
+                original.setdefault("paperId", item["id"])
     for payload, path in ((data, data_path), (overview, overview_path)):
         project = payload["project"]
         project["title"] = re.sub(r"\s*·\s*\d{8}$", "", project["title"])

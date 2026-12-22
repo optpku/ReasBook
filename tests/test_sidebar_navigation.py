@@ -732,6 +732,26 @@ class SidebarBrowserTests(unittest.TestCase):
             self.assertIn('Georgia', page.locator('h1').evaluate('n => getComputedStyle(n).fontFamily'))
             browser.close()
 
+    def test_theorem_map_links_leave_the_verso_reader(self):
+        from playwright.sync_api import sync_playwright
+
+        root = "/ReasBook/versions/v4.32.0/"
+        script = sidebar_scripts()["navLinkRewriteScript"]
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page()
+            for prefix, kind in [(root, "papers"), ("/ReasBook/", "books")]:
+                target = f"{prefix}theorem-maps/{kind}/demo/?view=paper#lemma-4"
+                page.route("**/*", lambda route: route.fulfill(
+                    content_type="text/html", body=f'<a id="map" href="{target}">Map</a>'
+                    f'<script>window.__versoSiteRoot = "{root}";</script><script>{script}</script>'))
+                page.goto("http://reader.test" + root + kind + "/demo/")
+                self.assertEqual(page.locator("#map").get_attribute("href"), target)
+                page.locator("#map").click()
+                self.assertEqual(page.url, "http://reader.test" + target)
+                page.unroute("**/*")
+            browser.close()
+
     def test_navigation_and_fallback_preserve_fragments_history_and_mobile_scroll(self):
         from playwright.sync_api import expect, sync_playwright
 

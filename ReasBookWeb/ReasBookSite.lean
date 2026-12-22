@@ -1112,6 +1112,9 @@ def navLinkRewriteScript : String := r##"
     }
 
     if (u.origin !== window.location.origin) return href;
+    // A map contains a nested papers/ or books/ segment. It is already
+    // a resource URL, not a reading route relative to this Verso site.
+    if (u.pathname.split("/").includes("theorem-maps")) return href;
 
     // Preserve query/hash while normalizing the path component.
     const qh = u.search + u.hash;
