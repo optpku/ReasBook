@@ -1,0 +1,30 @@
+schema_version: 1
+id: OptimizationTheoryAndMethods_SunYuan_2006
+title: 'Optimization Theory and Methods: Nonlinear Programming'
+authors:
+- Wenyu Sun
+- Ya-xiang Yuan
+edition: 1st ed.
+publisher: Springer
+year: 2006
+isbn: null
+toolchain: leanprover/lean4:v4.32.0
+mathlib: v4.32.0
+branch: v4.32.0
+contributors:
+- name: Chenyi Li
+  github: chenyili0818
+- name: Wanli Ma
+  github: wl-ma
+- name: Zichen Wang
+coverage: This package covers Chapters 1–14 and includes the independent development
+  and 24 appendix problems. The two developments share 661 indexed items. Some source
+  statements required corrected hypotheses or counterexamples. See the audit in this
+  directory for the disposition of each historical placeholder.
+statistics:
+  lean_files: 1723
+  lean_lines: 454773
+  sorry: 0
+  admit: 0
+build_command: cd ReasBook/Books/OptimizationTheoryAndMethods_SunYuan_2006 && lake
+  build

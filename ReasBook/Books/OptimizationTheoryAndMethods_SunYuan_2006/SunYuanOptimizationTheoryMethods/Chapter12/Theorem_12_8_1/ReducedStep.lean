@@ -1,0 +1,131 @@
+/-
+Authors: Chenyi Li, Wanli Ma, Zichen Wang
+Released under Apache 2.0 license as described in the file LICENSE.
+Project-level attribution: optpku/ReasBook@f9674e6420188b5921fdbff7917aaf0e10cfa8a0:ReasBook/Books/OptimizationTheoryAndMethods_SunYuan_2006/README.md (Contributors).
+-/
+
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Data.Real.Basic
+
+public section
+
+noncomputable section
+
+section
+
+variable {Point Multiplier Reduced : Type*}
+variable [NormedAddCommGroup Point] [InnerProductSpace ℝ Point] [CompleteSpace Point]
+variable [NormedAddCommGroup Multiplier] [InnerProductSpace ℝ Multiplier]
+  [CompleteSpace Multiplier]
+variable [NormedAddCommGroup Reduced] [NormedSpace ℝ Reduced]
+
+/-- A reduced-space map `Z` is reduced-null for `A` when it parametrizes `ker(Aᵀ)`: every
+reduced vector maps into `ker(Aᵀ)`, and every vector in `ker(Aᵀ)` is `Z u` for some reduced
+coordinate `u`. This is the continuous-linear-map analogue of the project's Chapter 9 owner
+`IsReducedNullMatrix`. -/
+structure IsReducedNullMap
+    (A : Multiplier →L[ℝ] Point) (Z : Reduced →L[ℝ] Point) : Prop where
+  mem_ker : ∀ u : Reduced, A.adjoint (Z u) = 0
+  eq_apply : ∀ p : Point, A.adjoint p = 0 → ∃ u : Reduced, Z u = p
+
+/-- Unfolding `IsReducedNullMap A Z` gives the source kernel-inclusion and kernel-surjectivity
+conditions for the reduced-space map `Z`. -/
+theorem isReducedNullMap_iff
+    (A : Multiplier →L[ℝ] Point) (Z : Reduced →L[ℝ] Point) :
+    IsReducedNullMap A Z ↔
+      (∀ u : Reduced, A.adjoint (Z u) = 0) ∧
+        ∀ p : Point, A.adjoint p = 0 → ∃ u : Reduced, Z u = p := by
+  constructor
+  · intro h
+    exact ⟨h.mem_ker, h.eq_apply⟩
+  · rintro ⟨mem_ker, eq_apply⟩
+    exact ⟨mem_ker, eq_apply⟩
+
+end
+
+section
+
+variable {Point Multiplier Reduced : Type*}
+variable [NormedAddCommGroup Point] [InnerProductSpace ℝ Point] [CompleteSpace Point]
+variable [NormedAddCommGroup Multiplier] [InnerProductSpace ℝ Multiplier]
+  [CompleteSpace Multiplier]
+variable [NormedAddCommGroup Reduced] [InnerProductSpace ℝ Reduced] [CompleteSpace Reduced]
+
+/-- A direction `d_k` is a reduced-Hessian step for the stage data
+`g_k`, `A(x_k)`, `c(x_k)`, `B_k`, and reduced-space map `Z_k` when `Z_k` parametrizes
+`ker(A(x_k)ᵀ)`, the reduced-space equation `B_k (Z_kᵀ d_k) = - Z_kᵀ g_k` holds, and the
+linearized constraint equation `A(x_k)ᵀ d_k = -c(x_k)` holds, matching `(12.8.26)`. -/
+structure IsReducedHessianStep
+    (gk : Point) (Ak : Multiplier →L[ℝ] Point) (ck : Multiplier)
+    (Bk : Reduced →L[ℝ] Reduced) (Zk : Reduced →L[ℝ] Point) (dk : Point) : Prop where
+  reducedNullMap : IsReducedNullMap Ak Zk
+  reduced_eq : Bk (Zk.adjoint dk) = -(Zk.adjoint gk)
+  constraint_eq : Ak.adjoint dk = -ck
+
+/-- Unfolding `IsReducedHessianStep` gives the reduced-null-space owner for `Z_k` together with
+the two equations from `(12.8.26)`. -/
+theorem isReducedHessianStep_iff
+    (gk : Point) (Ak : Multiplier →L[ℝ] Point) (ck : Multiplier)
+    (Bk : Reduced →L[ℝ] Reduced) (Zk : Reduced →L[ℝ] Point) (dk : Point) :
+    IsReducedHessianStep gk Ak ck Bk Zk dk ↔
+      IsReducedNullMap Ak Zk ∧
+        Bk (Zk.adjoint dk) = -(Zk.adjoint gk) ∧
+          Ak.adjoint dk = -ck := by
+  constructor
+  · intro h
+    exact ⟨h.reducedNullMap, h.reduced_eq, h.constraint_eq⟩
+  · rintro ⟨reducedNullMap, reduced_eq, constraint_eq⟩
+    exact ⟨reducedNullMap, reduced_eq, constraint_eq⟩
+
+/-- The reduced-Hessian error ratio from `(12.8.27)`, namely
+`‖(B_k - Z(x*)ᵀ W(x*, λ*) Z(x*)) (Z_kᵀ d_k)‖ / ‖d_k‖`. -/
+def reducedHessianErrorRatio
+    (B : ℕ → Reduced →L[ℝ] Reduced)
+    (Z : ℕ → Reduced →L[ℝ] Point)
+    (ZStar : Reduced →L[ℝ] Point)
+    (WStar : Point →L[ℝ] Point)
+    (d : ℕ → Point) : ℕ → ℝ :=
+  fun k ↦
+    ‖((B k - ZStar.adjoint.comp (WStar.comp ZStar)) ((Z k).adjoint (d k)))‖ /
+      ‖d k‖
+
+/-- Unfolding `reducedHessianErrorRatio B Z ZStar WStar d k` gives the displayed ratio
+from `(12.8.27)`. -/
+theorem reducedHessianErrorRatio_apply
+    (B : ℕ → Reduced →L[ℝ] Reduced)
+    (Z : ℕ → Reduced →L[ℝ] Point)
+    (ZStar : Reduced →L[ℝ] Point)
+    (WStar : Point →L[ℝ] Point)
+    (d : ℕ → Point) (k : ℕ) :
+    reducedHessianErrorRatio B Z ZStar WStar d k =
+      ‖((B k - ZStar.adjoint.comp (WStar.comp ZStar)) ((Z k).adjoint (d k)))‖ /
+        ‖d k‖ :=
+  by
+    simp [reducedHessianErrorRatio]
+
+end
+
+section
+
+variable {Point Multiplier : Type*}
+variable [NormedAddCommGroup Point] [InnerProductSpace ℝ Point] [CompleteSpace Point]
+variable [NormedAddCommGroup Multiplier] [InnerProductSpace ℝ Multiplier]
+  [CompleteSpace Multiplier]
+
+/-- The reduced-Hessian second-order sufficient condition at `x*`: every nonzero direction in
+the nullspace of `A(x*)ᵀ` has strictly positive curvature with respect to `W(x*, λ*)`. -/
+def ReducedHessianSecondOrderSufficientCondition
+    (AStar : Multiplier →L[ℝ] Point) (WStar : Point →L[ℝ] Point) : Prop :=
+  ∀ p : Point, p ≠ 0 → AStar.adjoint p = 0 → 0 < inner ℝ p (WStar p)
+
+/-- Unfolding `ReducedHessianSecondOrderSufficientCondition AStar WStar` gives the source
+nullspace-curvature condition at `x*`. -/
+theorem reducedHessianSecondOrderSufficientCondition_iff
+    (AStar : Multiplier →L[ℝ] Point) (WStar : Point →L[ℝ] Point) :
+    ReducedHessianSecondOrderSufficientCondition AStar WStar ↔
+      ∀ p : Point, p ≠ 0 → AStar.adjoint p = 0 → 0 < inner ℝ p (WStar p) :=
+  Iff.rfl
+
+end

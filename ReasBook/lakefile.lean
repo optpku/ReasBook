@@ -46,6 +46,49 @@ lean_lib «AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008» where
   roots := #[`AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Book]
   globs := #[.submodules `AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008]
 
+/-- Nesterov website overview. The full proof package pins its own ReasLib. -/
+lean_lib IntroductoryLecturesOnConvexOptimization_Nesterov_2004 where
+  srcDir := "Books"
+  roots := #[`IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book]
+  globs := #[.one `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap01,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap02,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap03,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap04,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap05,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap06,
+    .andSubmodules `IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Chap07]
+
+/-- Qualified path used by build_selected_projects.sh. -/
+lean_lib NesterovBookQualified where
+  roots := #[`Books.IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book]
+  globs := #[.one `Books.IntroductoryLecturesOnConvexOptimization_Nesterov_2004.Book]
+
+/-- SunYuan website overview. The full proof package pins its own ReasLib. -/
+lean_lib OptimizationTheoryAndMethods_SunYuan_2006 where
+  srcDir := "Books"
+  roots := #[`OptimizationTheoryAndMethods_SunYuan_2006.Book]
+  globs := #[.one `OptimizationTheoryAndMethods_SunYuan_2006.Book,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap01,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap02,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap03,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap04,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap05,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap06,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap07,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap08,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap09,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap10,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap11,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap12,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap13,
+    .andSubmodules `OptimizationTheoryAndMethods_SunYuan_2006.Chap14]
+
+/-- Qualified path used by build_selected_projects.sh. -/
+lean_lib SunYuanBookQualified where
+  roots := #[`Books.OptimizationTheoryAndMethods_SunYuan_2006.Book]
+  globs := #[.one `Books.OptimizationTheoryAndMethods_SunYuan_2006.Book]
+
 /-- Reusable infrastructure for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_ReasLib» where
   srcDir := "Papers/DFP-Counterexample"
