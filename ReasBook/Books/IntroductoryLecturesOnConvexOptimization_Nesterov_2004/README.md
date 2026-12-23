@@ -12,6 +12,10 @@ The historical directory and module ID
 `IntroductoryLecturesOnConvexOptimization_Nesterov_2004` is retained for link and
 import compatibility, not as bibliographic metadata.
 
-This is a catalog link folder on `main`; the Lean source is kept on the version branch.
+## Lean sources
+
+**[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004/)**
+
+The v4.32.0 formalization covers Chapters 1–7 of the second edition and indexes 1,612 items. See the [build instructions](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004/README.md), [full proof imports](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004/Proofs.lean) and [audit of revised statements and counterexamples](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004/audit.csv). The published reading links above still refer to v4.30.0.
 
 **[Open the source on `v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/IntroductoryLecturesOnConvexOptimization_Nesterov_2004/)**
