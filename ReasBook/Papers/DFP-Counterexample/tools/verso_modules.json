@@ -1,0 +1,91 @@
+{
+  "modules": [
+    {
+      "module": "DFPWolfe.AdaptivePolar.Paper",
+      "title": "Reading guide and theorem index",
+      "slug": "adaptive-guide"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Counterexample",
+      "title": "Theorem 1 and Corollary 8 · Counterexample and identity initialization",
+      "slug": "adaptive-counterexample"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Convergence.Planar",
+      "title": "Theorem 2 · Planar convergence under weak Wolfe",
+      "slug": "adaptive-planar"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Polar.Step",
+      "title": "Lemma 3 · Polar steps and uniform estimates",
+      "slug": "adaptive-step"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Polar.WorkedCycle",
+      "title": "The first two DFP updates",
+      "slug": "adaptive-worked-cycle"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Polar.Cycles",
+      "title": "Lemma 4 · Part 1 of 2 · Continuation and scale",
+      "slug": "adaptive-cycles"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Polar.Entries",
+      "title": "Lemma 4 · Part 2 of 2 · Entry expansions and proof",
+      "slug": "adaptive-entries"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Construction.Trajectory",
+      "title": "Lemmas 5–6 · Geometry and interpolation",
+      "slug": "adaptive-trajectory"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Construction.Wolfe",
+      "title": "Theorem 7 · Explicit planar counterexample",
+      "slug": "adaptive-wolfe"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Construction.Parameters",
+      "title": "General Wolfe parameters and Hölder exponents",
+      "slug": "adaptive-parameters"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Convergence.Degeneration",
+      "title": "Lemma 9 · Planar secant degeneration",
+      "slug": "adaptive-degeneration"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Projection",
+      "title": "Projection estimates for the adaptive orbit",
+      "slug": "adaptive-projection"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Spectrum",
+      "title": "Spectral estimates along the orbit",
+      "slug": "adaptive-spectrum"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Asymptotics.Orbit",
+      "title": "Asymptotics of the adaptive orbit",
+      "slug": "adaptive-orbit"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Finite.Cutoff",
+      "title": "Section 5 · Quintic cutoff and Hessian estimates",
+      "slug": "adaptive-cutoff"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Finite.Interpolant",
+      "title": "Section 5 · Finite interpolant",
+      "slug": "adaptive-interpolant"
+    },
+    {
+      "module": "DFPWolfe.AdaptivePolar.Finite.Prescription",
+      "title": "Section 5 · Adaptive turns and data conditions",
+      "slug": "adaptive-prescription"
+    }
+  ],
+  "schemaVersion": 1,
+  "description": "The nine numbered results of the adaptive polar proof and the conditional finite-data certificates."
+}

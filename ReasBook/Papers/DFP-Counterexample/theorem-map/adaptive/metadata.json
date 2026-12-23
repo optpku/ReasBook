@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "DFP-Counterexample",
+    "title": "On the nonconvergence of the DFP method",
+    "kind": "papers",
+    "branch": "v4.32.0",
+    "commit": "8d21e89afd21c7eee092427c8a70036739329ec9",
+    "sourceRoot": "ReasBook",
+    "repository": "https://github.com/optpku/ReasBook"
+  },
+  "nodes": 313,
+  "edges": 651,
+  "generation": {
+    "mode": "compiled",
+    "view": "lean",
+    "rootModule": "DFPWolfe.AdaptivePolar.Paper",
+    "manuscriptSha256": "2787abd8145024643430bad33bca339e5d8ef33227ee344c4f9b05a8db209816",
+    "nodes": 313,
+    "edges": 651,
+    "scope": "Public theorems and lemmas in AdaptivePolar with internal dependencies projected through definitions and auxiliary constants.",
+    "compiledItemCount": 313,
+    "sourceOnlyItemCount": 0,
+    "dependencyModel": "projected-lean-constant-paths"
+  },
+  "paper": {
+    "mode": "curated-paper-numbered",
+    "view": "paper",
+    "rootModule": "DFPWolfe.AdaptivePolar.Paper",
+    "manuscriptSha256": "2787abd8145024643430bad33bca339e5d8ef33227ee344c4f9b05a8db209816",
+    "nodes": 9,
+    "edges": 13,
+    "scope": "Shared theorem counter of main(3).tex",
+    "dependencyModel": "curated-paper-proof",
+    "curatedItemCount": 9
+  },
+  "formulaCount": 101
+}

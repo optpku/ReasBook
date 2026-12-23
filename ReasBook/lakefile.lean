@@ -91,18 +91,18 @@ lean_lib SunYuanBookQualified where
 
 /-- Reusable infrastructure for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_ReasLib» where
-  srcDir := "Papers/DFP_wolfe_local"
+  srcDir := "Papers/DFP-Counterexample"
   roots := #[`ReasLib]
 
 /-- Paper-facing modules for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_DFPWolfe» where
-  srcDir := "Papers/DFP_wolfe_local"
+  srcDir := "Papers/DFP-Counterexample"
   roots := #[`DFPWolfe]
 
 /-- The ReasBook entry point for the DFP Wolfe counterexample formalization. -/
-lean_lib «DFP_wolfe_local» where
+lean_lib «DFP-Counterexample» where
   srcDir := "Papers"
-  roots := #[`DFP_wolfe_local.Paper]
+  roots := #[`«DFP-Counterexample».Paper]
 
 /-- The counterexample on c₀, with project-prefixed modules to coexist with DFP. -/
 lean_lib «RockafellarSum_2026» where
