@@ -1,0 +1,29 @@
+schema_version: 1
+id: ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017
+title: "Convex Analysis and Monotone Operator Theory in Hilbert Spaces"
+authors:
+- Heinz H. Bauschke
+- Patrick L. Combettes
+edition: 2nd ed.
+publisher: Springer
+year: 2017
+isbn: 978-3-319-48310-8
+toolchain: leanprover/lean4:v4.32.0
+mathlib: v4.32.0
+branch: v4.32.0
+contributors:
+- name: Yifan Bai
+  github: TTony2019
+- name: Zichen Wang
+- name: Zaiwen Wen
+coverage: "Definitions, results, examples, and remarks of Chapters 1–30. 27 numbered items have no file of their own and 10 are formalized in a weaker or partial form; the exercises are not covered systematically."
+statistics:
+  declarations: 12429
+  theorem_lemma_example: 11074
+  other_declarations: 1355
+  lean_files: 1378
+  lean_lines: 362418
+  proof_completion: 12429/12429
+  sorry: 0
+  admit: 0
+build_command: "cd ReasBook && lake build ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017"
