@@ -1,0 +1,29 @@
+/-
+Authors: Yifan Bai, Zichen Wang, Zaiwen Wen
+Released under Apache 2.0 license as described in the file LICENSE.
+Project-level attribution: optpku/ReasBook@27b1884b425e21534fa998f6ea571f578671cc34:ReasBook/Books/ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017/README.md (Contributors).
+-/
+
+import Mathlib
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_2
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_3
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_5
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_9
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_10
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_11
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_12
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Corollary_30_15
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Example_30_4
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Example_30_13
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Lemma_30_6
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Remark_30_14
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Theorem_30_1
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Theorem_30_7
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.Theorem_30_8
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap30.UnitIndexing
+
+/-!
+# Chapter 30 — Convex Analysis and Monotone Operator Theory (Bauschke & Combettes, 2017)
+
+Aggregation module for all formalized items in Chapter 30.
+-/

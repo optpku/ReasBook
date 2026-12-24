@@ -1,0 +1,24 @@
+/-
+Authors: Yifan Bai, Zichen Wang, Zaiwen Wen
+Released under Apache 2.0 license as described in the file LICENSE.
+Project-level attribution: optpku/ReasBook@27b1884b425e21534fa998f6ea571f578671cc34:ReasBook/Books/ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017/README.md (Contributors).
+-/
+
+import Mathlib
+import Mathlib.Tactic.Recall
+
+/- Definition 1.21: for an extended-real-valued function `f : X → EReal`, lower semicontinuity
+at a point `x` is the canonical predicate `LowerSemicontinuousAt f x`, and lower semicontinuity
+on `X` is the canonical predicate `LowerSemicontinuous f`. -/
+recall LowerSemicontinuousAt
+
+/- Companion recall: the textbook liminf inequality along every convergent net is expressed in
+mathlib by the neighborhood-filter characterization `lowerSemicontinuousAt_iff_le_liminf`. -/
+recall lowerSemicontinuousAt_iff_le_liminf
+
+/- Companion recall: lower semicontinuity on the whole space is the canonical predicate
+`LowerSemicontinuous f`. -/
+recall LowerSemicontinuous
+
+/- Companion recall: global lower semicontinuity is exactly pointwise lower semicontinuity. -/
+recall lowerSemicontinuous_iff

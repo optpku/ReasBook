@@ -46,6 +46,12 @@ lean_lib «AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008» where
   roots := #[`AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Book]
   globs := #[.submodules `AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008]
 
+/-- Bauschke–Combettes, Convex Analysis and Monotone Operator Theory in Hilbert Spaces. -/
+lean_lib «ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017» where
+  srcDir := "Books"
+  roots := #[`ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Book]
+  globs := #[.submodules `ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017]
+
 /-- Reusable infrastructure for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_ReasLib» where
   srcDir := "Papers/DFP-Counterexample"

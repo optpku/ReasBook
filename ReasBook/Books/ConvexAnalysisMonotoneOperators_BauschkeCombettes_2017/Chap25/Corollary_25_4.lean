@@ -1,0 +1,487 @@
+/-
+Authors: Yifan Bai, Zichen Wang, Zaiwen Wen
+Released under Apache 2.0 license as described in the file LICENSE.
+Project-level attribution: optpku/ReasBook@27b1884b425e21534fa998f6ea571f578671cc34:ReasBook/Books/ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017/README.md (Contributors).
+-/
+
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap06.Proposition_6_17
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap06.Proposition_6_21
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap06.Proposition_6_33
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap06.Fact_6_14
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap06.Theorem_6_37
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap20.Proposition_20_56
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap21.Corollary_21_20
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap21.Proposition_21_12
+import ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017.Chap25.Theorem_25_2
+
+open Set
+open ERealFunction
+open scoped InnerProductSpace Pointwise SetValuedOperator
+
+universe u
+
+namespace SetValuedOperator
+
+noncomputable section
+
+variable {H : Type u}
+variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- Helper for Corollary 25.4: maximal monotonicity forces the graph to be nonempty. -/
+private theorem graphNonemptyOfMaximal
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {T : SetValuedOperator E E} (hT : Maximal IsMonotone T) :
+    (gra T).Nonempty := by
+  -- Compare `T` with the zero operator; emptiness would contradict maximality at the origin.
+  by_contra hT_graph
+  let Z : SetValuedOperator E E := fun _ ↦ ({0} : Set E)
+  have hZ_mono : Z.IsMonotone := by
+    rw [SetValuedOperator.isMonotone_iff]
+    intro x u y v hu hv
+    simp [Z] at hu hv
+    subst u
+    subst v
+    simp
+  have hTZ : T ≤ Z := by
+    intro x u hu
+    have hmem : (x, u) ∈ gra T := by
+      simpa [SetValuedOperator.mem_graph] using hu
+    exact (hT_graph ⟨(x, u), hmem⟩).elim
+  have hzero_mem : 0 ∈ T 0 := (hT.2 hZ_mono hTZ 0) (by simp [Z])
+  have hmem_zero : (0, 0) ∈ gra T := by
+    simpa [SetValuedOperator.mem_graph] using hzero_mem
+  exact hT_graph ⟨(0, 0), hmem_zero⟩
+
+/-- Helper for Corollary 25.4: the projected Fitzpatrick domain is convex for a maximally
+monotone operator. -/
+private theorem convexFstImageDomFitzpatrickOfMaximal
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    (T : SetValuedOperator E E) (hT : Maximal IsMonotone T) :
+    Convex ℝ T.fstImageDomFitzpatrick := by
+  have hT_graph : (gra T).Nonempty := graphNonemptyOfMaximal hT
+  have hT_mono : T.IsMonotone := Maximal.isMonotone hT
+  let FT : E × E → Set.Ioi (⊥ : EReal) :=
+    properIoi (F[T])
+      (fitzpatrickFunction_isProper_of_graph_nonempty_of_monotone T hT_graph hT_mono)
+  have hFT : FT ∈ Γ₀(E × E) := by
+    -- Package the Fitzpatrick owner through the canonical `Γ₀` interface before projecting.
+    simpa [FT] using fitzpatrickFunction_mem_gammaZero T hT_graph hT_mono
+  -- The first-coordinate image of a convex effective domain is convex.
+  exact hFT.2.convex_effectiveDomain.linear_image (ContinuousLinearMap.fst ℝ E E).toLinearMap
+
+omit [InnerProductSpace ℝ H] [CompleteSpace H] in
+/-- Helper for Corollary 25.4: first-coordinate projection commutes with Minkowski subtraction. -/
+private theorem fstImageSub_eq_sub_fstImage {S T : Set (H × H)} :
+    Prod.fst '' (S - T) = (Prod.fst '' S) - (Prod.fst '' T) := by
+  ext x
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    rcases Set.mem_sub.mp hp with ⟨s, hs, t, ht, hst⟩
+    refine Set.mem_sub.mpr ⟨s.1, ⟨s, hs, rfl⟩, t.1, ⟨t, ht, rfl⟩, ?_⟩
+    simpa using congrArg Prod.fst hst
+  · intro hx
+    rcases Set.mem_sub.mp hx with ⟨xs, hs, xt, ht, hxt⟩
+    rcases hs with ⟨s, hs, rfl⟩
+    rcases ht with ⟨t, ht, rfl⟩
+    refine ⟨s - t, Set.mem_sub.mpr ⟨s, hs, t, ht, rfl⟩, ?_⟩
+    simpa using hxt
+
+/-- Helper for Corollary 25.4: the exact-span hypothesis puts the origin in
+`ri (convexHull ℝ (A.dom - B.dom))`. -/
+private theorem zeroMemRiConvexHullDomSub_of_coneDomSubEqSpan
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B)
+    (hcone :
+      cone (A.dom - B.dom) = (Submodule.span ℝ (A.dom - B.dom) : Set H)) :
+    (0 : H) ∈ ri (convexHull ℝ (A.dom - B.dom)) := by
+  let D : Set H := A.dom - B.dom
+  let C : Set H := convexHull ℝ D
+  have hD_nonempty : D.Nonempty := by
+    rcases dom_nonempty_of_maximal A hA with ⟨x, hx⟩
+    rcases dom_nonempty_of_maximal B hB with ⟨y, hy⟩
+    exact ⟨x - y, Set.mem_sub.mpr ⟨x, hx, y, hy, rfl⟩⟩
+  have hC_convex : Convex ℝ C := by
+    simpa [C] using convex_convexHull ℝ D
+  have hspanC :
+      Submodule.span ℝ C = Submodule.span ℝ D := by
+    apply le_antisymm
+    · refine Submodule.span_le.2 ?_
+      -- The convex hull already lies in the span generated by the original difference set.
+      simpa [C] using
+        (convexHull_min (fun z hz ↦ Submodule.subset_span hz) (Submodule.span ℝ D).convex)
+    · exact Submodule.span_mono (subset_convexHull ℝ D)
+  have hconeHull :
+      cone C = cone D := by
+    apply Set.Subset.antisymm
+    · -- Passing to the convex hull does not enlarge the generated cone.
+      intro z hz
+      exact
+        (ConvexCone.hull_min
+          (C := ConvexCone.hull ℝ D)
+          (convexHull_min ConvexCone.subset_hull (ConvexCone.hull ℝ D).convex)) hz
+    · -- The original set sits inside its convex hull, so the cone only grows monotonically.
+      intro z hz
+      exact
+        (ConvexCone.hull_min
+          (C := ConvexCone.hull ℝ C)
+          ((subset_convexHull ℝ D).trans ConvexCone.subset_hull)) hz
+  have hconeC :
+      cone C = (Submodule.span ℝ C : Set H) := by
+    calc
+      cone C = cone D := hconeHull
+      _ = (Submodule.span ℝ D : Set H) := hcone
+      _ = (Submodule.span ℝ C : Set H) := by rw [hspanC]
+  have h0C : (0 : H) ∈ C := by
+    rcases hD_nonempty with ⟨z, hzD⟩
+    have hzC : z ∈ C := subset_convexHull ℝ D hzD
+    have hnegConeD : -z ∈ cone D := by
+      rw [hcone]
+      exact (Submodule.span ℝ D).neg_mem (Submodule.subset_span hzD)
+    have hnegConeC : -z ∈ cone C := by
+      rwa [← hconeHull] at hnegConeD
+    rw [cone_eq_toCone_of_convex hC_convex] at hnegConeC
+    rcases (hC_convex.mem_toCone).1 hnegConeC with ⟨c, hc, y, hyC, hcy⟩
+    have hdenom_pos : 0 < 1 + c := by
+      linarith
+    have ha : 0 ≤ (1 / (1 + c) : ℝ) := by
+      positivity
+    have hb : 0 ≤ c / (1 + c) := by
+      positivity
+    have hab : (1 / (1 + c) : ℝ) + c / (1 + c) = 1 := by
+      field_simp [hdenom_pos.ne']
+    have hb_mul : c / (1 + c) = (1 / (1 + c)) * c := by
+      field_simp [hdenom_pos.ne']
+    have hzero_combo :
+        (1 / (1 + c) : ℝ) • z + (c / (1 + c)) • y = (0 : H) := by
+      calc
+        (1 / (1 + c) : ℝ) • z + (c / (1 + c)) • y
+            = (1 / (1 + c) : ℝ) • z + ((1 / (1 + c)) * c) • y := by rw [hb_mul]
+        _ = (1 / (1 + c) : ℝ) • z + (1 / (1 + c) : ℝ) • (c • y) := by
+              rw [← smul_smul]
+        _ = (1 / (1 + c) : ℝ) • (z + c • y) := by rw [smul_add]
+        _ = 0 := by
+              rw [hcy]
+              simp
+    have hcombo :
+        (1 / (1 + c) : ℝ) • z + (c / (1 + c)) • y ∈ C := by
+      exact hC_convex hzC hyC ha hb hab
+    exact hzero_combo ▸ hcombo
+  -- Evaluate the relative-interior criterion at the origin after normalizing the translation.
+  refine Set.mem_relativeInterior_iff.mpr ⟨h0C, ?_⟩
+  simpa [C, sub_singleton_zero_eq_self] using hconeC
+
+/-- Helper for Corollary 25.4: the convex hull of `A.dom - B.dom` lies in the projected
+Fitzpatrick-domain difference. -/
+private theorem convexHullDomSub_subset_projectedFitzpatrickDifference
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B) :
+    convexHull ℝ (A.dom - B.dom) ⊆ A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick := by
+  have hconv :
+      Convex ℝ (A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick) := by
+    exact
+      (convexFstImageDomFitzpatrickOfMaximal A hA).sub
+        (convexFstImageDomFitzpatrickOfMaximal B hB)
+  refine convexHull_min ?_ hconv
+  intro z hz
+  rcases Set.mem_sub.mp hz with ⟨x, hx, y, hy, rfl⟩
+  refine Set.mem_sub.mpr ⟨x, ?_, y, ?_, rfl⟩
+  · exact dom_subset_fst_image_dom_fitzpatrick (A := A) hA hx
+  · exact dom_subset_fst_image_dom_fitzpatrick (A := B) hB hy
+
+/-- Helper for Corollary 25.4: the projected Fitzpatrick-domain difference stays inside
+`closure (convexHull ℝ (A.dom - B.dom))`. -/
+private theorem projectedFitzpatrickDifference_subset_closureConvexHullDomSub
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B) :
+    A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick ⊆
+      closure (convexHull ℝ (A.dom - B.dom)) := by
+  let Ψ : H × H →L[ℝ] H := ContinuousLinearMap.fst ℝ H H - ContinuousLinearMap.snd ℝ H H
+  have hΨ_image_prod :
+      Ψ '' (A.dom ×ˢ B.dom) = A.dom - B.dom := by
+    ext z
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      exact Set.mem_sub.mpr ⟨p.1, hp.1, p.2, hp.2, rfl⟩
+    · intro hz
+      rcases Set.mem_sub.mp hz with ⟨x, hx, y, hy, rfl⟩
+      exact ⟨(x, y), ⟨hx, hy⟩, rfl⟩
+  intro z hz
+  rcases Set.mem_sub.mp hz with ⟨x, hx, y, hy, hxy⟩
+  have hx_cl : x ∈ closure (convexHull ℝ A.dom) := by
+    exact closure_mono (subset_convexHull ℝ A.dom)
+      (fst_image_dom_fitzpatrick_subset_closure_dom (A := A) hA hx)
+  have hy_cl : y ∈ closure (convexHull ℝ B.dom) := by
+    exact closure_mono (subset_convexHull ℝ B.dom)
+      (fst_image_dom_fitzpatrick_subset_closure_dom (A := B) hB hy)
+  have hprod :
+      (x, y) ∈ closure (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom) := by
+    rw [closure_prod_eq]
+    exact ⟨hx_cl, hy_cl⟩
+  have hmaps :
+      Set.MapsTo Ψ (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom)
+        (Ψ '' (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom)) := by
+    intro p hp
+    exact Set.mem_image_of_mem Ψ hp
+  have hz_closure :
+      x - y ∈ closure (Ψ '' (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom)) := by
+    exact (Set.MapsTo.closure hmaps Ψ.continuous) hprod
+  have himageHull :
+      Ψ '' (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom) =
+        convexHull ℝ (A.dom - B.dom) := by
+    calc
+      Ψ '' (convexHull ℝ A.dom ×ˢ convexHull ℝ B.dom)
+          = Ψ '' convexHull ℝ (A.dom ×ˢ B.dom) := by
+              rw [← convexHull_prod]
+      _ = convexHull ℝ (Ψ '' (A.dom ×ˢ B.dom)) := by
+            simpa using (LinearMap.image_convexHull Ψ.toLinearMap (A.dom ×ˢ B.dom))
+      _ = convexHull ℝ (A.dom - B.dom) := by
+            rw [hΨ_image_prod]
+  simpa [hxy, himageHull] using hz_closure
+
+/-- Helper for Corollary 25.4: the convex hull of `A.dom - B.dom` and the projected
+Fitzpatrick-domain difference have the same closure. -/
+private theorem closureConvexHullDomSub_eq_closureProjectedFitzpatrickDifference
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B) :
+    closure (convexHull ℝ (A.dom - B.dom)) =
+      closure (A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick) := by
+  -- Freeze the common ambient closure once so later projected regularity lemmas can just rewrite.
+  apply Set.Subset.antisymm
+  · exact closure_mono (convexHullDomSub_subset_projectedFitzpatrickDifference hA hB)
+  · simpa using
+      closure_mono (projectedFitzpatrickDifference_subset_closureConvexHullDomSub hA hB)
+
+/-- Helper for Corollary 25.4: the convex-hull carrier and the projected Fitzpatrick carrier have
+the same closed span. -/
+private theorem closedSpanCarrier_eq_closedHullCarrier_of_coneDomSubEqSpan
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B) :
+    let C : Set H := convexHull ℝ (A.dom - B.dom)
+    let S : Set H := A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick
+    (((Submodule.span ℝ C).topologicalClosure : Submodule ℝ H) : Set H) =
+      (((Submodule.span ℝ S).topologicalClosure : Submodule ℝ H) : Set H) := by
+  let C : Set H := convexHull ℝ (A.dom - B.dom)
+  let S : Set H := A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick
+  have hC_subset_S : C ⊆ S := by
+    -- The hull-side source carrier already sits inside the projected Fitzpatrick surface.
+    simpa [C, S] using convexHullDomSub_subset_projectedFitzpatrickDifference hA hB
+  have hS_subset_closedSpanC :
+      S ⊆ (((Submodule.span ℝ C).topologicalClosure : Submodule ℝ H) : Set H) := by
+    -- The projected surface stays inside `closure C`, hence inside the closed span generated by `C`.
+    intro x hx
+    have hx_closureC : x ∈ closure C := by
+      simpa [C, S] using projectedFitzpatrickDifference_subset_closureConvexHullDomSub hA hB hx
+    have hx_closedSpanC : x ∈ closure ((Submodule.span ℝ C : Set H)) := by
+      exact closure_mono (fun y hy ↦ Submodule.subset_span hy) hx_closureC
+    simpa [Submodule.topologicalClosure_coe] using hx_closedSpanC
+  have hclosedSpanC_le_closedSpanS :
+      (Submodule.span ℝ C).topologicalClosure ≤ (Submodule.span ℝ S).topologicalClosure := by
+    -- Inclusion `C ⊆ S` gives the forward closed-span comparison immediately.
+    exact Submodule.topologicalClosure_mono (Submodule.span_mono hC_subset_S)
+  have hclosedSpanS_le_closedSpanC :
+      (Submodule.span ℝ S).topologicalClosure ≤ (Submodule.span ℝ C).topologicalClosure := by
+    -- The reverse comparison only uses that every point of `S` already lies in the closed span of `C`.
+    exact
+      Submodule.topologicalClosure_minimal _
+        (Submodule.span_le.2 hS_subset_closedSpanC)
+        (Submodule.isClosed_topologicalClosure _)
+  -- Freeze the carrier equality once so the remaining subtype arguments live on one ambient space.
+  simpa using
+    congrArg
+      (fun V : Submodule ℝ H => (V : Set H))
+      (le_antisymm hclosedSpanC_le_closedSpanS hclosedSpanS_le_closedSpanC)
+
+/-- Helper for Corollary 25.4: cone membership on the closed-span subtype is exactly ambient cone
+membership on the original convex carrier. -/
+private theorem memConeClosedSpanSubtypePreimage_iff
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {S : Set E} (hS_convex : Convex ℝ S) :
+    let B : ClosedSubmodule ℝ E :=
+      ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+    let T : Set (B : Submodule ℝ E) := ((↑) ⁻¹' S)
+    ∀ {v : (B : Submodule ℝ E)}, v ∈ cone T ↔ ((v : E) ∈ cone S) := by
+  let B : ClosedSubmodule ℝ E :=
+    ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+  let T : Set (B : Submodule ℝ E) := ((↑) ⁻¹' S)
+  let B0 : Submodule ℝ E := (B : Submodule ℝ E)
+  change ∀ {v : B0}, v ∈ cone T ↔ ((v : E) ∈ cone S)
+  have hT_convex : Convex ℝ T := by
+    -- Pull convexity back along the closed-span subtype inclusion.
+    simpa [T, B0] using hS_convex.affine_preimage B0.subtype.toAffineMap
+  intro v
+  constructor
+  · intro hv
+    rw [cone_eq_toCone_of_convex_aux hT_convex] at hv
+    rcases (Convex.mem_toCone hT_convex).1 hv with ⟨c, hc, y, hy, rfl⟩
+    rw [cone_eq_toCone_of_convex_aux hS_convex]
+    exact (Convex.mem_toCone hS_convex).2 ⟨c, hc, (y : E), hy, rfl⟩
+  · intro hv
+    rw [cone_eq_toCone_of_convex_aux hS_convex] at hv
+    rcases (Convex.mem_toCone hS_convex).1 hv with ⟨c, hc, y, hy, hyv⟩
+    have hyB : y ∈ (B : Set E) := by
+      -- Every generator of `S` lies in the closed span generated by `S`.
+      change y ∈ (((Submodule.span ℝ S).topologicalClosure : Submodule ℝ E) : Set E)
+      exact (Submodule.span ℝ S).le_topologicalClosure (Submodule.subset_span hy)
+    rw [cone_eq_toCone_of_convex_aux hT_convex]
+    refine (Convex.mem_toCone hT_convex).2 ⟨c, hc, ⟨y, hyB⟩, hy, ?_⟩
+    apply Subtype.ext
+    simpa using hyv
+
+/-- Helper for Corollary 25.4: on the closed-span subtype, the closure of the projected
+Fitzpatrick-domain difference is exactly the closed hull of `convexHull ℝ (A.dom - B.dom)`. -/
+private theorem closureClosedSpanSubtype_projectedFitzpatrickDifference_eq_closedHullSubtype_of_coneDomSubEqSpan
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B)
+    (_hcone :
+      cone (A.dom - B.dom) = (Submodule.span ℝ (A.dom - B.dom) : Set H)) :
+    let D : Set H := A.dom - B.dom
+    let C : Set H := convexHull ℝ D
+    let S : Set H := A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick
+    let Bc : ClosedSubmodule ℝ H :=
+      ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+    let T : Set (Bc : Submodule ℝ H) := ((↑) ⁻¹' S)
+    let U : Set (Bc : Submodule ℝ H) := ((↑) ⁻¹' closure C)
+    closure T = U := by
+  let D : Set H := A.dom - B.dom
+  let C : Set H := convexHull ℝ D
+  let S : Set H := A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick
+  let Bc : ClosedSubmodule ℝ H :=
+    ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+  let T : Set (Bc : Submodule ℝ H) := ((↑) ⁻¹' S)
+  let U : Set (Bc : Submodule ℝ H) := ((↑) ⁻¹' closure C)
+  let B0 : Submodule ℝ H := (Bc : Submodule ℝ H)
+  change closure T = U
+  have hS_subset_B0 : S ⊆ (B0 : Set H) := by
+    -- Every projected generator lies in the closed span used for the subtype carrier.
+    intro x hx
+    exact (Submodule.span ℝ S).le_topologicalClosure (Submodule.subset_span hx)
+  have himageT : ((↑) : B0 → H) '' T = S := by
+    -- Expanding the subtype preimage recovers the original projected support set.
+    ext x
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact hy
+    · intro hx
+      exact ⟨⟨x, hS_subset_B0 hx⟩, hx, rfl⟩
+  rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image]
+  change ((↑) : B0 → H) ⁻¹' closure (((↑) : B0 → H) '' T) = U
+  rw [himageT]
+  -- Normalize the subtype closure through the already-proved ambient closure
+  -- identity instead of restarting the old containments-only argument.
+  simpa [U, C, S, B0] using
+    congrArg (fun V : Set H => ((↑) : B0 → H) ⁻¹' V)
+      (closureConvexHullDomSub_eq_closureProjectedFitzpatrickDifference hA hB).symm
+
+/-- Helper for Corollary 25.4: a closed-span subtype core witness on a convex support surface
+upgrades to ambient strong-relative-interior regularity on that same surface. -/
+private theorem zeroMemSri_of_zeroMemCore_closedSpanSubtypePreimage
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {S : Set E} (hS_convex : Convex ℝ S)
+    (hcore_support :
+      let B : ClosedSubmodule ℝ E :=
+        ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+      let T : Set (B : Submodule ℝ E) := ((↑) ⁻¹' S)
+      (0 : (B : Submodule ℝ E)) ∈ Set.core T) :
+    (0 : E) ∈ sri S := by
+  let B : ClosedSubmodule ℝ E :=
+    ⟨(Submodule.span ℝ S).topologicalClosure, Submodule.isClosed_topologicalClosure _⟩
+  let T : Set (B : Submodule ℝ E) := ((↑) ⁻¹' S)
+  let B0 : Submodule ℝ E := (B : Submodule ℝ E)
+  have h0T : (0 : B0) ∈ T := (Set.mem_core_iff.mp hcore_support).1
+  have h0S : (0 : E) ∈ S := by
+    -- Unpack the subtype origin witness back to the ambient support surface.
+    simpa [T, B0] using h0T
+  have hS_nonempty : S.Nonempty := ⟨0, h0S⟩
+  have hTsub : T - ({(0 : B0)} : Set B0) = T := by
+    -- Subtracting the subtype origin does not change the closed-span preimage.
+    ext v
+    constructor
+    · rintro ⟨u, hu, w, hw, huw⟩
+      rcases Set.mem_singleton_iff.mp hw with rfl
+      have huv : u = v := by
+        simpa using huw
+      simpa [huv] using hu
+    · intro hv
+      exact Set.mem_sub.mpr ⟨v, hv, 0, by simp, by simp⟩
+  have hconeT : cone T = (univ : Set B0) := by
+    -- Read the core predicate through the cone criterion on the subtype carrier.
+    simpa [hTsub] using (Set.mem_core_iff.mp hcore_support).2
+  have hconeS :
+      cone S = (((Submodule.span ℝ S).topologicalClosure : Submodule ℝ E) : Set E) := by
+    apply Set.Subset.antisymm
+    · -- Every ambient cone point lies in the closed span generated by the surface.
+      exact cone_subset_topologicalClosure_span S
+    · intro x hx
+      let xB : B0 := ⟨x, hx⟩
+      have hxConeT : xB ∈ cone T := by
+        -- The subtype cone fills the entire closed span.
+        simp [hconeT]
+      -- Forget the closed-span subtype once before reading cone membership in the ambient space.
+      exact
+        (memConeClosedSpanSubtypePreimage_iff (E := E) (S := S) hS_convex).1 hxConeT
+  -- The ambient surface now satisfies the canonical cone-equals-closed-span criterion for `sri`.
+  exact
+    (zero_mem_strongRelativeInterior_iff_cone_eq_closure_span_of_nonempty_convex
+      hS_nonempty hS_convex).2 hconeS
+
+/-- Helper for Corollary 25.4: the closed-span hypothesis on `A.dom - B.dom` puts the origin in the
+strong relative interior of the projected Fitzpatrick-domain difference. Each projected Fitzpatrick
+domain lies between the domain and its closure, so Proposition 6.21 applies with `L = id`. -/
+private theorem zeroMemSri_projectedFitzpatrickDifference_of_coneDomSubEqClosedSpan
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B)
+    (hcone :
+      cone (A.dom - B.dom) =
+        ((Submodule.span ℝ (A.dom - B.dom)).topologicalClosure : Set H)) :
+    (0 : H) ∈ sri (A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick) := by
+  have hA_subset : A.fstImageDomFitzpatrick ⊆ closure (convexHull ℝ A.dom) := fun x hx ↦
+    closure_mono (subset_convexHull ℝ A.dom)
+      (fst_image_dom_fitzpatrick_subset_closure_dom (A := A) hA hx)
+  have hB_subset : B.fstImageDomFitzpatrick ⊆ closure (convexHull ℝ B.dom) := fun x hx ↦
+    closure_mono (subset_convexHull ℝ B.dom)
+      (fst_image_dom_fitzpatrick_subset_closure_dom (A := B) hB hx)
+  have hcone_id :
+      cone (A.dom - (ContinuousLinearMap.id ℝ H) '' B.dom) =
+        ((Submodule.span ℝ (A.dom - (ContinuousLinearMap.id ℝ H) '' B.dom)).topologicalClosure :
+          Set H) := by
+    simpa [ContinuousLinearMap.id_apply] using hcone
+  simpa [ContinuousLinearMap.id_apply] using
+    (zero_mem_strongRelativeInterior_sub_image_of_subset_closure_convexHull
+      (A := B.dom) (B := A.dom)
+      (C := B.fstImageDomFitzpatrick) (D := A.fstImageDomFitzpatrick)
+      (L := ContinuousLinearMap.id ℝ H)
+      ((dom_nonempty_of_maximal B hB).mono (dom_subset_fst_image_dom_fitzpatrick (A := B) hB))
+      ((dom_nonempty_of_maximal A hA).mono (dom_subset_fst_image_dom_fitzpatrick (A := A) hA))
+      (convexFstImageDomFitzpatrickOfMaximal B hB)
+      (convexFstImageDomFitzpatrickOfMaximal A hA)
+      (dom_subset_fst_image_dom_fitzpatrick (A := B) hB)
+      hB_subset
+      (dom_subset_fst_image_dom_fitzpatrick (A := A) hA)
+      hA_subset
+      hcone_id)
+
+omit [CompleteSpace H] in
+/-- Helper for Corollary 25.4: the projected Fitzpatrick-domain difference is exactly the set used
+in the hypothesis of Theorem 25.2. -/
+private theorem zeroMemSri_ownerSurface_of_zeroMemSriProjectedDifference
+    {A B : SetValuedOperator H H}
+    (hsri :
+      (0 : H) ∈ sri (A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick)) :
+    (0 : H) ∈
+      sri (Prod.fst '' (ERealFunction.dom (F[A]) - ERealFunction.dom (F[B]))) := by
+  -- Normalize the projected Fitzpatrick-domain difference to the Chapter 25 owner spelling once.
+  simpa [fstImageDomFitzpatrick, fstImageSub_eq_sub_fstImage] using hsri
+
+/-- Corollary 25.4: let `A` and `B` be maximally monotone operators from `H → 2^H` such that
+`cone (dom A - dom B)` is the closed linear span of `dom A - dom B`; then `A + B` is maximally
+monotone. -/
+theorem Maximal.add_of_cone_dom_sub_eq_span
+    {A B : SetValuedOperator H H} (hA : Maximal IsMonotone A) (hB : Maximal IsMonotone B)
+    (hcone :
+      cone (A.dom - B.dom) =
+        ((Submodule.span ℝ (A.dom - B.dom)).topologicalClosure : Set H)) :
+    Maximal IsMonotone (A + B) := by
+  have hsriProjected :
+      (0 : H) ∈ sri (A.fstImageDomFitzpatrick - B.fstImageDomFitzpatrick) :=
+    zeroMemSri_projectedFitzpatrickDifference_of_coneDomSubEqClosedSpan hA hB hcone
+  -- Theorem 25.2 turns the projected `sri` condition into maximality of the sum.
+  exact
+    Maximal.add_of_zero_mem_sri_fst_image_dom_fitzpatrick_sub hA hB
+      (zeroMemSri_ownerSurface_of_zeroMemSriProjectedDifference hsriProjected)
+
+end
+
+end SetValuedOperator
