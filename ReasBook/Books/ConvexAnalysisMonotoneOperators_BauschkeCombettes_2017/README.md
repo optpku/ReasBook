@@ -9,3 +9,8 @@ Project-level formalization credit is recorded in the [catalog](https://github.c
 This is a catalog link folder on `main`; the Lean source is kept on the version branch.
 
 **[Open the source on `v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017/)**
+
+**[Open the source on `v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/ConvexAnalysisMonotoneOperators_BauschkeCombettes_2017/)**
+
+The `v4.32.0` source covers Chapters 1–30 and is not part of the published site yet;
+the reading links above refer to `v4.30.0`, which covers Chapters 1–20.
