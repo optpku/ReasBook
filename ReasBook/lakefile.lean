@@ -1,5 +1,6 @@
 /-
-Authors: Zichen Wang, Qiming Dai, Wanli Ma
+Authors: Zichen Wang, Qiming Dai, Wanli Ma, Yankun Wang
+Yankun Wang contributed the Number Fields library registration.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
@@ -45,6 +46,13 @@ lean_lib «AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008» where
   srcDir := "Books"
   roots := #[`AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008.Book]
   globs := #[.submodules `AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008]
+
+/-- Selected results from Frans Keune's Number Fields, with their local dependencies. -/
+lean_lib «NumberFields_Keune_2023» where
+  srcDir := "Books"
+  roots := #[`NumberFields_Keune_2023.Book]
+  globs := #[.submodules `NumberFields_Keune_2023]
+  weakLeanArgs := #["-j1"]
 
 /-- Reusable infrastructure for the DFP Wolfe counterexample formalization. -/
 lean_lib «DFP_wolfe_ReasLib» where
