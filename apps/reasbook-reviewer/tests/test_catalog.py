@@ -34,6 +34,13 @@ class CatalogTests(unittest.TestCase):
             "https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/"
             "AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/",
         ))
+        keune = records["numberfields_keune_2023"]
+        self.assertEqual(keune.title, "Number Fields")
+        self.assertIn("Frans Keune", keune.authors)
+        self.assertEqual(keune.branches, ("v4.32.0",))
+        self.assertEqual(keune.source_urls, (
+            "https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/NumberFields_Keune_2023/",
+        ))
         sendov = records["higherderivativesendov_2026"]
         self.assertEqual(sendov.branches, ("v4.32.0",))
         self.assertIn("Chengliang Tan", sendov.authors)
@@ -46,7 +53,7 @@ class CatalogTests(unittest.TestCase):
         records = discover_books(REPOSITORY_ROOT)
         after = sorted(str(path.relative_to(cache_root)) for path in cache_root.rglob("*") if path.is_file()) if cache_root.exists() else []
 
-        self.assertEqual(len(records), 14)
+        self.assertEqual(len(records), 15)
         self.assertIn("analysis2_tao_2022", {record.slug for record in records})
         self.assertTrue(all(record.kind == "book" for record in records))
         self.assertTrue(all(record.review_index_state == "not-built" for record in records))
@@ -68,7 +75,7 @@ class CatalogTests(unittest.TestCase):
             loaded = load_catalog(target)
             self.assertEqual(target.stat().st_mode & 0o777, 0o644)
             self.assertEqual(list(target.parent.glob(".catalog.json*")), [])
-        self.assertEqual(len(loaded["books"]), 14)
+        self.assertEqual(len(loaded["books"]), 15)
 
     def test_discovers_papers_when_requested(self) -> None:
         records = discover_books(REPOSITORY_ROOT, include_papers=True)
