@@ -1,0 +1,28 @@
+schema_version: 1
+id: NumberFields_Keune_2023
+title: Number Fields
+authors:
+- Frans Keune
+edition: Version 2023-01
+publisher: Radboud University Press, Nijmegen
+year: 2023
+isbn: 978-94-9329-603-9
+toolchain: leanprover/lean4:v4.32.0
+mathlib: v4.32.0
+branch: v4.32.0
+contributors:
+- name: Yankun Wang
+  github: yankunwang1028
+coverage: Selected Lean formalization of 359 results across the 20 chapters of Frans Keune’s Number Fields.
+  The project includes the definitions and supporting proofs for these results. Additional textbook statements,
+  exercises and unfinished drafts are outside this selection.
+statistics:
+  declarations: 6196
+  theorem_lemma_example: 4754
+  other_declarations: 1442
+  lean_files: 1311
+  lean_lines: 133189
+  proof_completion: 4754/4754
+  sorry: 0
+  admit: 0
+build_command: cd ReasBook && lake build NumberFields_Keune_2023
