@@ -38,7 +38,7 @@ as a separate entry point. For self-hosting, see
 
 | Branch | Lean/mathlib | Registry status | Books/Papers |
 | --- | --- | --- | ---: |
-| `v4.32.0` | `v4.32.0` | Active | 1 / 4 |
+| `v4.32.0` | `v4.32.0` | Active | 3 / 4 |
 | `v4.32.2` | `v4.32.2` | Active | 0 / 2 |
 | `v4.30.0` | `v4.30.0` | Active | 9 / 2 |
 | `v4.26.0` | `v4.26.0` | Active | 4 / 2 |
@@ -174,6 +174,7 @@ Titles open their catalog pages; version links open the Lean source directly.
 | **[Lectures on Riemann Surfaces](ReasBook/Books/RiemannSurfaces_Forster_1981/)**<br><sub>Otto Forster (1981)</sub> | [`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/RiemannSurfaces_Forster_1981/) | Zichen Wang, Zaiwen Wen | [Docs](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/RiemannSurfaces_Forster_1981/Book.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/books/riemannsurfaces_forster_1981/) &#124; [Theorem map](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/books/riemannsurfaces_forster_1981/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/riemannsurfaces_forster_1981/) |
 | **[Computational Methods for Inverse Problems](ReasBook/Books/ComputationalMethodsInverseProblems_Vogel_2002/)**<br><sub>Curtis R. Vogel (2002)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/ComputationalMethodsInverseProblems_Vogel_2002/) | Yifan Bai, Wanli Ma, Zichen Wang | Source only (excluded from the current release profile) |
 | **[A Computational Introduction to Number Theory and Algebra](ReasBook/Books/AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/)**<br><sub>Victor Shoup (Version 2, 2008)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/) | Yankun Wang (@yankunwang1028) | Source only (documentation and public theorem maps pending) |
+| **[Number Fields](ReasBook/Books/NumberFields_Keune_2023/)**<br><sub>Frans Keune (2023)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/NumberFields_Keune_2023/) | Yankun Wang (@yankunwang1028) | Source only · [359 selected results](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Books/NumberFields_Keune_2023/RESULTS.md) |
 
 ## Papers
 

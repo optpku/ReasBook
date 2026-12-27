@@ -29,7 +29,7 @@
 
 | 分支 | Lean/mathlib | 注册状态 | 书籍/论文 |
 | --- | --- | --- | ---: |
-| `v4.32.0` | `v4.32.0` | 活跃 | 1 / 4 |
+| `v4.32.0` | `v4.32.0` | 活跃 | 3 / 4 |
 | `v4.32.2` | `v4.32.2` | 活跃 | 0 / 2 |
 | `v4.30.0` | `v4.30.0` | 活跃 | 9 / 2 |
 | `v4.26.0` | `v4.26.0` | 活跃 | 4 / 2 |
@@ -145,6 +145,7 @@ GitHub Pages 继续发布静态站点，公众评论需要运行 reviewer 后端
 | **[Lectures on Riemann Surfaces](ReasBook/Books/RiemannSurfaces_Forster_1981/)**<br><sub>Otto Forster (1981)</sub> | [`v4.30.0`](https://github.com/optpku/ReasBook/tree/v4.30.0/ReasBook/Books/RiemannSurfaces_Forster_1981/) | Zichen Wang, Zaiwen Wen | [文档](https://optpku.github.io/ReasBook/versions/v4.30.0/docs/ReasBook/RiemannSurfaces_Forster_1981/Book.html) &#124; [Verso](https://optpku.github.io/ReasBook/versions/v4.30.0/books/riemannsurfaces_forster_1981/) &#124; [定理依赖图](https://optpku.github.io/ReasBook/versions/v4.30.0/theorem-maps/books/riemannsurfaces_forster_1981/) &#124; [Reviewer](https://reasbook.reaslab.io/review/books/riemannsurfaces_forster_1981/) |
 | **[Computational Methods for Inverse Problems](ReasBook/Books/ComputationalMethodsInverseProblems_Vogel_2002/)**<br><sub>Curtis R. Vogel (2002)</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/ComputationalMethodsInverseProblems_Vogel_2002/) | Yifan Bai, Wanli Ma, Zichen Wang | 仅源代码（不包含在当前发布配置中） |
 | **[A Computational Introduction to Number Theory and Algebra](ReasBook/Books/AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/)**<br><sub>Victor Shoup（Version 2，2008）</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/AComputationalIntroductionToNumberTheoryAndAlgebra_Shoup_2008/) | Yankun Wang (@yankunwang1028) | 仅源码（文档和公开定理图待发布） |
+| **[Number Fields](ReasBook/Books/NumberFields_Keune_2023/)**<br><sub>Frans Keune（2023）</sub> | [`v4.32.0`](https://github.com/optpku/ReasBook/tree/v4.32.0/ReasBook/Books/NumberFields_Keune_2023/) | Yankun Wang (@yankunwang1028) | 仅源码 · [359 项选录结果](https://github.com/optpku/ReasBook/blob/v4.32.0/ReasBook/Books/NumberFields_Keune_2023/RESULTS.md) |
 
 ## 论文
 
