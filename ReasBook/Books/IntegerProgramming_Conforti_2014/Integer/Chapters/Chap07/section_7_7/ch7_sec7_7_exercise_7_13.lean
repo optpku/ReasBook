@@ -5,7 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_2.ch7_sec7_2_example_7_3
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_2.ch7_sec7_2_3_example_7_8
 
 section Exercise713
 
@@ -25,3 +25,45 @@ theorem exercise_7_13_example_7_8_lifted_cover_inequality_induces_facet :
       example_7_3_fractional_lifted_inequality_facet_defining
 
 end Exercise713
+
+open SequenceIndependentLifting
+open scoped Matrix
+
+/-- The actual output of (7.12), including validity, the unchanged cover
+coordinates and the exact supporting face. -/
+theorem exercise_7_13_from_g :
+    let C := example_7_3_cover_set
+    let w := example_7_3_weights
+    let a := lifted_coefficients C (fun _ => 1) w example_7_8_g
+    is_lifting_of_base_inequality (zero_one_knapsack_set w 22) C (fun _ => 1) 3 a ∧
+    a = ![1,1,1,1,1/2,1/2,1/2] ∧
+    IsFacetOf (zero_one_knapsack_polytope w 22)
+      (face_set (zero_one_knapsack_polytope w 22) a 3) := by
+  dsimp only
+  rw [example_7_8_lifted_coefficients_eq]
+  refine ⟨example_7_8_sequence_independent_lifting, example_7_3_fractional_lifted_vector_eq, ?_⟩
+  have hc (j) (hj : j ∈ example_7_3_cover_set) : example_7_3_fractional_lifted_vector j = 1 := by
+    rw [← example_7_8_lifted_coefficients_eq]
+    exact lifted_coefficients_apply_of_mem hj
+  have hf := exercise_7_13_example_7_8_lifted_cover_inequality_induces_facet
+  rwa [lifted_cover_face,example_7_3_lifted_cover_fixed hc,example_7_3_cover_rhs_eq] at hf
+
+/-- The face in the seven coordinates of Example 7.8. -/
+theorem exercise_7_13_displayed :
+    let P := zero_one_knapsack_polytope example_7_3_weights 22
+    IsFacetOf P {x ∈ P | x 0+x 1+x 2+x 3+(x 4+x 5+x 6)/2 = 3} := by
+  obtain ⟨_,he,hf⟩ := exercise_7_13_from_g
+  rw [he] at hf
+  apply Eq.mp _ hf
+  congr 1
+  ext x
+  rw [mem_face_set_iff]
+  simp only [Set.mem_setOf_eq]
+  have e : (![1,1,1,1,1/2,1/2,1/2] : Fin 7 → ℝ) ⬝ᵥ x =
+      x 0+x 1+x 2+x 3+(x 4+x 5+x 6)/2 := by
+    norm_num [dotProduct,Fin.sum_univ_succ]
+    rw [show (Fin.succ (2 : Fin 6)) = 3 by rfl, show (Fin.succ (2 : Fin 5)).succ = 4 by rfl,
+      show (Fin.succ (2 : Fin 4)).succ.succ = 5 by rfl,
+      show (Fin.succ (2 : Fin 3)).succ.succ.succ = 6 by rfl]
+    ring
+  rw [e]

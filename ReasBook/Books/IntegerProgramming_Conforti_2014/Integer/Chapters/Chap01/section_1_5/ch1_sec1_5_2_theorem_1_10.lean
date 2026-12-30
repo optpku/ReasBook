@@ -1048,6 +1048,46 @@ theorem exists_unimodular_columnHermiteNormalForm_of_rank_eq
   rw [hmul]
   exact IsColumnHermiteNormalForm.smul_pos hq hHNF
 
+/-- The integer form of the column-operation equivalence in Lemma 1.16. -/
+theorem isUnit_det_iff_column_product (U : Matrix (Fin n) (Fin n) ℤ) :
+    IsUnit U.det ↔ ∃ ops : List (Matrix (Fin n) (Fin n) ℤ),
+      (∀ E ∈ ops, E.IsElementaryUnimodularColumnMatrix) ∧
+      U = ops.foldl (· * ·) 1 := by
+  have cast_iff : (U.map (Int.castRingHom ℝ)).IsUnimodularReal ↔ IsUnit U.det := by
+    refine (and_iff_right (show (U.map (Int.castRingHom ℝ)).HasIntegralEntries from
+      ⟨U, rfl⟩)).trans ?_
+    change (U.map fun z ↦ (z : ℝ)).det = 1 ∨ (U.map fun z ↦ (z : ℝ)).det = -1 ↔ _
+    rw [← Int.cast_det, Int.isUnit_iff]
+    norm_cast
+  rw [← cast_iff, isUnimodularReal_iff_reachableByUnimodularColumnOps]
+  constructor
+  · rintro ⟨ops, hops, heq⟩
+    refine ⟨ops, hops, ?_⟩
+    ext i j
+    exact Int.cast_injective (α := ℝ) (congrArg (fun M => M i j) heq)
+  · rintro ⟨ops, hops, rfl⟩
+    exact ⟨ops, hops, rfl⟩
+
+/-- Theorem 1.12 in the printed book. Apply the elementary column
+matrices in list order, starting with the given rational matrix. -/
+theorem theorem_1_12_column_operations (A : Matrix (Fin m) (Fin n) ℚ) (hA : A.rank = m) :
+    ∃ ops : List (Matrix (Fin n) (Fin n) ℤ),
+      (∀ E ∈ ops, E.IsElementaryUnimodularColumnMatrix) ∧
+      (ops.foldl (fun B E => B * E.map (Int.castRingHom ℚ)) A).IsColumnHermiteNormalForm := by
+  obtain ⟨U, hd, hnf⟩ := exists_unimodular_columnHermiteNormalForm_of_rank_eq A hA
+  obtain ⟨ops, hops, rfl⟩ := (isUnit_det_iff_column_product U).mp hd
+  refine ⟨ops, hops, ?_⟩
+  have fold (l : List (Matrix (Fin n) (Fin n) ℤ)) (P : Matrix (Fin n) (Fin n) ℤ) :
+      l.foldl (fun B E => B * E.map (Int.castRingHom ℚ)) (A * P.map (Int.castRingHom ℚ)) =
+        A * (l.foldl (· * ·) P).map (Int.castRingHom ℚ) := by
+    induction l generalizing P with
+    | nil => rfl
+    | cons E l ih =>
+      simp only [List.foldl_cons]
+      simpa only [Matrix.mul_assoc, Matrix.map_mul] using ih (P * E)
+  rw [← fold ops 1] at hnf
+  simpa using hnf
+
 end Theorem110
 
 end Matrix

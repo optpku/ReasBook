@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import Mathlib
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_5.ch9_sec9_5_exercise_9_13
 
 open scoped BigOperators
@@ -58,11 +59,8 @@ def exercise_9_22_complete_enumeration_tree_aux (m : ℕ) : ℕ → EnumerationT
         (exercise_9_22_complete_enumeration_tree_aux (m + 1) (k + 2))
         (.leaf (.rightLeaf m))
 
-/-- Exercise 9.22. For the `0,1` linear program
-`max ∑_{j=1}^n x_j` with constraints `x_i + x_j + x_k ≤ 2` on distinct indices and `n ≥ 3`,
-the complete branch-and-bound enumeration tree with isomorphism pruning and orbital fixing is the
-left-spine tree that repeatedly branches on the next unfixed variable, fathoms each right child by
-fixing all remaining variables to `0`, and terminates once only two variables remain unfixed. -/
+/-- Historical candidate shape. Its first right-child fixing is invalid;
+see Exercise922.invalid_fixing and the certified replacement below. -/
 def exercise_9_22_complete_enumeration_tree (n : ℕ) : EnumerationTree Exercise922Node :=
   exercise_9_22_complete_enumeration_tree_aux 0 n
 
@@ -136,5 +134,147 @@ theorem exercise_9_22_complete_enumeration_tree_size
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
   simpa [exercise_9_22_complete_enumeration_tree, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc,
     Nat.mul_add] using exercise_9_22_complete_enumeration_tree_aux_size 0 k
+
+end Exercise922
+
+namespace Exercise922
+
+variable {n : ℕ} {i j : Fin n} {x : Fin n → ℝ}
+
+/-- Process the one child first. At each zero child the remaining free
+indices form a single orbit. Count fixing at the same node. -/
+def tree (i j : Fin n) : EnumerationTree (List (Fin n × Bool)) :=
+  .branch [] (.branch [(i,true)] (.leaf [(i,true),(j,true)]) (.leaf [(i,true),(j,false)]))
+    (.leaf [(i,false)])
+
+def unit (i : Fin n) (k : Fin n) : ℝ := if k = i then 1 else 0
+
+theorem triple (hx : x ∈ exercise_9_22_feasible_set n)
+    {a b c : Fin n} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    x a + x b + x c ≤ 2 := by
+  rcases lt_or_gt_of_ne hab with h|h <;>
+    rcases lt_or_gt_of_ne hac with k|k <;> rcases lt_or_gt_of_ne hbc with l|l <;>
+    first | linarith [hx.2 h l] | linarith [hx.2 h k] | linarith [hx.2 k h] |
+      linarith [hx.2 k l] | linarith [hx.2 l k] | linarith [hx.2 l h]
+
+theorem permute (hx : x ∈ exercise_9_22_feasible_set n) (σ : Equiv.Perm (Fin n)) :
+    x ∘ σ ∈ exercise_9_22_feasible_set n := by
+  exact ⟨fun i => hx.1 _,fun _ _ _ h g =>
+    triple hx (σ.injective.ne h.ne) (σ.injective.ne (h.trans g).ne) (σ.injective.ne g.ne)⟩
+
+theorem pair_valid (hij : i ≠ j) : unit i + unit j ∈ exercise_9_22_feasible_set n := by
+  constructor
+  · intro k
+    simp only [Pi.add_apply,unit]
+    split_ifs <;> norm_num <;> grind
+  · intro a b c h g
+    have hsum (k : Fin n) : unit k a + unit k b + unit k c ≤ 1 := by
+      unfold unit
+      split_ifs <;> norm_num <;> omega
+    simp only [Pi.add_apply]
+    linarith [hsum i,hsum j]
+
+theorem two_fixed (hx : x ∈ exercise_9_22_feasible_set n) (hij : i ≠ j)
+    (hi : x i = 1) (hj : x j = 1) : x = unit i + unit j := by
+  funext k
+  by_cases h : k = i
+  · simp [h,unit,hi,hij]
+  by_cases g : k = j
+  · simp [g,unit,hj,hij.symm]
+  have ht := triple hx hij (Ne.symm h) (Ne.symm g)
+  simp [unit,h,g]
+  rcases hx.1 k with he|he <;> linarith
+
+/-- The permutations are explicit. The second swap fixes the first one,
+as required by the stabilizer in the orbital fixing rule. -/
+theorem leaves_cover (hij : i ≠ j) (hx : x ∈ exercise_9_22_feasible_set n) :
+    ∃ σ : Equiv.Perm (Fin n), x ∘ σ = 0 ∨ x ∘ σ = unit i ∨ x ∘ σ = unit i + unit j := by
+  by_cases h : ∃ k, x k = 1
+  · obtain ⟨k,hk⟩ := h
+    let τ := Equiv.swap i k
+    let y := x ∘ τ
+    have hy := permute hx τ
+    have hi : y i = 1 := by simp [y,τ,hk]
+    by_cases g : ∃ l, l ≠ i ∧ y l = 1
+    · obtain ⟨l,hl,hl'⟩ := g
+      let π := Equiv.swap j l
+      have hp : π i = i := Equiv.swap_apply_of_ne_of_ne hij hl.symm
+      refine ⟨π.trans τ,Or.inr (Or.inr ?_)⟩
+      exact two_fixed (permute hy π) hij (by change y (π i) = 1; rwa [hp])
+        (by change y (π j) = 1; simp [π,hl'])
+    · refine ⟨τ,Or.inr (Or.inl ?_)⟩
+      funext l
+      by_cases hl : l = i
+      · simpa [hl,unit] using hi
+      · simpa [unit,hl] using (hy.1 l).resolve_right (fun he => g ⟨l,hl,he⟩)
+  · refine ⟨Equiv.refl _,Or.inl ?_⟩
+    exact funext fun k => (hx.1 k).resolve_right (fun he => h ⟨k,he⟩)
+
+theorem complete_tree (hij : i ≠ j) :
+    (tree i j).size = 5 ∧
+    IsGreatest (exercise_9_22_objective '' exercise_9_22_feasible_set n) 2 := by
+  refine ⟨rfl,⟨_,pair_valid hij,by norm_num [exercise_9_22_objective,unit,Finset.sum_add_distrib]⟩,?_⟩
+  rintro _ ⟨x,hx,rfl⟩
+  obtain ⟨σ,h⟩ := leaves_cover hij hx
+  have he : exercise_9_22_objective x = exercise_9_22_objective (x ∘ σ) := (Equiv.sum_comp σ x).symm
+  rw [he]
+  rcases h with h|h|h <;> rw [h] <;>
+    norm_num [exercise_9_22_objective,unit,Finset.sum_add_distrib]
+
+theorem invalid_fixing :
+    let x := unit (0 : Fin 4) + unit 1
+    let z := unit (0 : Fin 4)
+    x ∈ exercise_9_22_feasible_set 4 ∧ z ∈ exercise_9_22_feasible_set 4 ∧
+    x 0 = 1 ∧ z 0 = 1 ∧ exercise_9_22_objective x = 2 ∧ exercise_9_22_objective z = 1 := by
+  refine ⟨pair_valid (by decide),⟨?_,?_⟩,?_⟩
+  · intro i; unfold unit; split <;> simp
+  · intro a b c hab hbc
+    unfold unit
+    split_ifs <;> norm_num <;> omega
+  · norm_num [exercise_9_22_objective,unit,Finset.sum_add_distrib]
+
+end Exercise922
+
+namespace Exercise922
+variable {n : ℕ}
+
+/-- At each terminal label keep just the entries fixed to one. -/
+def terminal : EnumerationTree (List (Fin n × Bool)) → Set (Fin n → ℝ)
+  | .leaf l => {fun k => if (k,true) ∈ l then 1 else 0}
+  | .branch _ a b => terminal a ∪ terminal b
+
+theorem terminal_eq {i j : Fin n} (hij : i ≠ j) :
+    terminal (tree i j) = ({unit i + unit j} ∪ {unit i}) ∪ {0} := by
+  have he : (fun k => if (k,true) ∈ [(i,true),(j,true)] then (1:ℝ) else 0) = unit i + unit j := by
+    funext k
+    simp [unit]
+    split_ifs <;> grind
+  simp only [tree,terminal,he]
+  simp [Pi.zero_def]
+  rfl
+
+theorem certified_tree {i j : Fin n} (hij : i ≠ j) :
+    terminal (tree i j) ⊆ exercise_9_22_feasible_set n ∧
+    ∀ x ∈ exercise_9_22_feasible_set n, ∃ σ : Equiv.Perm (Fin n),
+      x ∘ σ ∈ terminal (tree i j) ∧ exercise_9_22_objective (x ∘ σ) = exercise_9_22_objective x := by
+  rw [terminal_eq hij]
+  constructor
+  · rintro x ((h|h)|h)
+    · rw [Set.mem_singleton_iff] at h
+      exact h.symm ▸ pair_valid hij
+    · rw [Set.mem_singleton_iff] at h
+      subst x
+      constructor
+      · intro k; unfold unit; split <;> simp
+      · intro a b c hab hbc
+        unfold unit
+        split_ifs <;> norm_num <;> omega
+    · rw [Set.mem_singleton_iff] at h
+      simp [h,exercise_9_22_feasible_set]
+  · intro x hx
+    obtain ⟨σ,h⟩ := leaves_cover hij hx
+    refine ⟨σ,?_,Equiv.sum_comp σ x⟩
+    simp only [Set.mem_union,Set.mem_singleton_iff]
+    tauto
 
 end Exercise922

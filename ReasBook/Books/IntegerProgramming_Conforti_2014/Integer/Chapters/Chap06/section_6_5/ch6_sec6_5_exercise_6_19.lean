@@ -54,7 +54,7 @@ theorem mem_levelSet_iff
     {f : Fin q → ℝ} {ψ : (Fin q → ℝ) → ℝ} {x : Fin q → ℝ} :
     x ∈ levelSet f ψ ↔ ψ (x - f) ≤ 1 := by
   -- Unfold the translated set once and reuse the unit-sublevel membership API.
-  rw [levelSet, mem_sublinear_unit_sublevel_set]
+  rw [levelSet, Set.mem_setOf_eq, mem_sublinear_unit_sublevel_set]
 
 /-- The shifted unit sublevel set of a sublinear function is convex. -/
 theorem levelSetConvex {f : Fin q → ℝ} {ψ : (Fin q → ℝ) → ℝ}
@@ -130,7 +130,7 @@ theorem mem_interior_levelSet_iff
       hψ.positivelyHomogeneous _ _ hδpos
     have : δ * ψ (x - f) ≤ 1 := by
       simpa [hδψ] using hδle
-    linarith
+    rw [hxeq,mul_one] at this; exact (not_le.mpr hδgt) this
   · intro hx
     have hcont : Continuous fun y : Fin q → ℝ ↦ ψ (y - f) := by
       exact hψ.continuous.comp (continuous_id.sub continuous_const)
@@ -214,7 +214,7 @@ theorem levelSet_eq :
       linarith
   · rintro ⟨hxsum, hxorder⟩
     -- Reassemble the two explicit inequalities into the max-form inequality.
-    rw [NonnegativeInfiniteModel.mem_levelSet_iff, psi_apply, max_le_iff]
+    rw [levelSet,NonnegativeInfiniteModel.mem_levelSet_iff, psi_apply, max_le_iff]
     constructor
     · simp [f, Pi.sub_apply]
       linarith
@@ -232,13 +232,13 @@ instance instSublinear : Function.Sublinear psi := by
         (4 : ℝ) * (r + s) 0 + (4 : ℝ) * (r + s) 1 =
             ((4 : ℝ) * r 0 + (4 : ℝ) * r 1) +
               ((4 : ℝ) * s 0 + (4 : ℝ) * s 1) := by
-                ring
+                simp only [Pi.add_apply]; ring
         _ ≤ psi r + psi s := add_le_add (le_max_left _ _) (le_max_left _ _)
     · calc
         (4 : ℝ) * (r + s) 0 - (4 : ℝ) * (r + s) 1 =
             ((4 : ℝ) * r 0 - (4 : ℝ) * r 1) +
               ((4 : ℝ) * s 0 - (4 : ℝ) * s 1) := by
-                ring
+                simp only [Pi.add_apply]; ring
         _ ≤ psi r + psi s := add_le_add (le_max_right _ _) (le_max_right _ _)
   · intro r c hc
     -- Positive homogeneity follows by pulling the nonnegative scalar through the maximum.
@@ -276,7 +276,11 @@ theorem levelSetFree :
   have hz1_nonneg : 0 ≤ (z 1 : ℝ) := Nat.cast_nonneg (z 1)
   -- The two strict branch inequalities have no nonnegative integer solution.
   simp [f, Pi.sub_apply, Function.comp_apply] at hsum hdiff
-  nlinarith
+  have h : (z 1 : ℝ) < 1 := by linarith
+  have hz : z 1 < 1 := by exact_mod_cast h
+  have e : z 1 = 0 := by omega
+  rw [e,Nat.cast_zero] at hdiff
+  linarith
 
 /-- Exercise 6.19 (2). For `q = 2`, `f = (1/4, 1/2)`, and
 `ψ(r) = max {4 r₁ + 4 r₂, 4 r₁ - 4 r₂}`, the function `ψ` is valid for the

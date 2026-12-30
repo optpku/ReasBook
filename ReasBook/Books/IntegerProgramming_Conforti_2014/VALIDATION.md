@@ -1,4 +1,45 @@
-# Validation record: Lean 4.30.0 candidate
+# Validation record for the Conforti 2014 update
+
+## Lean 4.30.0 local checks
+
+The local check imported the book root with existing dependencies. The checkout
+was restricted to this book, so it did not run a clean, repository-wide Lake build.
+The final packaging pass checked the root again after applying the supplied header
+script and removing two trailing spaces and a trailing blank line. These packaging edits left the proof
+text unchanged apart from whitespace.
+
+- Book.lean imports 2,620 chapter modules. The 38 historical M2FProofAxiomAudit
+  copies remain in the directory and are excluded from the root.
+- A dependency walk from all 49,508 distinct theorem names visited 153,622
+  constants. Every reference resolved. The only axioms encountered were
+  propext, Classical.choice and Quot.sound.
+- With Mathlib as the trusted base, Lean.Environment.replay rechecked the
+  imported chapter declarations in dependency order. We separately checked
+  339 duplicate theorem bodies under fresh names. The replay excluded 582
+  unsafe or partial constants. No theorem was skipped.
+- The book header check passed for 2,659 files. Source command statistics in
+  README.md include historical copies. Kernel counts exclude them.
+
+## Mathematical scope and compatibility
+
+Theorem 8.20 has a verified exhaustive implementation, a compact solution
+representation and a budget equivalence. Its implementation exceeds the
+printed running-time bound. Exercise 9.11 proves certificate existence.
+The old proofs attached constant zero runtimes to classical selections.
+Those algorithm existence claims are omitted pending real cost proofs.
+
+The historical check against frozen revision 27b1884 used Lean Comparator
+on 34 Chapter 9 targets. Five passed and 29 failed. Of these failures, 26
+involved the change from coefficient 1 to the printed 3/4 in (9.4)(ii),
+including an Example 9.5 isolation discrepancy traced to the same definition.
+Three Exercise 9.4 helper statements now require an order hypothesis. The
+exercise's public conclusion passed. This history is separate from local
+kernel replay. There is no independent comparison baseline for the other
+chapters in this checkout.
+
+## Historical import record
+
+The following evidence describes the original submission before this update.
 
 ## Original remote result
 
@@ -33,29 +74,3 @@ All five original statement headers were preserved against the pre-task baseline
 Only the three target Lean files changed before contribution packaging. Core object
 definitions were preserved; stronger Chap09 helpers and imported Remark helpers were reviewed.
 Job success and lexical zero placeholders are not complete per-target axiom evidence.
-
-## Integration checks and limitations
-
-- Proof source is preserved modulo the internal import-prefix rewrite and trimming 14 pre-existing trailing-whitespace lines.
-- Book.lean imports all 1064 chapter modules. Static import closure and metadata
-  schema/toolchain checks are run; these are not Lean kernel validation.
-- Current main-branch author check passes: 1065 files checked, 0 invalid.
-  1010 first-party files use submitter-confirmed project formalization contributors
-  Ziyu Wang and Zaiwen Wen,
-  with a pinned README attribution reference and explicit project-level scope.
-  55 DPRM files preserve Cameron Freer copyright, Apache 2.0 and Authors fields,
-  moved before module. See THIRD_PARTY_NOTICES.md.
-- Header regeneration check: python3 scripts/sync_lean_headers.py --check passes.
-  Header insertion/relocation changes comments only; code-token comparison against
-  the original contribution commit passes for every Lean file.
-- Relocated-root compilation has not been run. Intended command, from ReasBook/:
-  lake env lean Books/IntegerProgramming_Conforti_2014/Book.lean
-- No repository-wide build, new proof job, local proof-search pipeline, or budget increase
-  is performed. Original 3-file compile results do not validate the combined public surface.
-- Remark lifetime usage has token_accounting_complete=false after an interrupted
-  in-flight call. Reported usage is below the original caps, but complete native/cached
-  token usage cannot be certified; the old cached-input accounting issue is not claimed fixed.
-
-Full axiom coverage and the relocated root build remain outstanding before this
-candidate can be described as fully validated. Attribution scope is documented;
-the author-header checker verifies header structure rather than legal ownership.

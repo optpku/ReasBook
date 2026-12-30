@@ -454,6 +454,7 @@ theorem circuit_characteristic_vector_is_extreme_ray_of_circulation_cone
     [Fintype A]
     (tail head : A → V) {C : Finset A} (hC : IsSimpleCircuit tail head C) :
     IsExtremeRayOfCone (circulation_cone tail head) (circuit_characteristic_vector C) := by
+  classical
   -- Route correction: build the extreme ray as the singleton pointed-cone hull and prove
   -- extremality from support rigidity on the simple-circuit support.
   rw [isExtremeRayOfCone_iff]

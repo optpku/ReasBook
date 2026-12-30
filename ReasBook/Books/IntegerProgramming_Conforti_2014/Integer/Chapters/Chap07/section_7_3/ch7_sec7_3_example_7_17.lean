@@ -363,7 +363,7 @@ theorem example_7_17_first_lifting_pair_iff_admissiblePair
           subst α₁
           subst β₁
           exact Or.inr <| Or.inr <| Or.inr rfl
-    · rcases hGap with ⟨ℓ, hℓUpper, hcapacityLower, hcapacityUpper, hα, hβ⟩
+    · rcases hGap with ⟨ℓ, _, hℓUpper, hcapacityLower, hcapacityUpper, hα, hβ⟩
       norm_num [example_7_17_cutIndex] at hℓUpper
       have hℓ : ℓ = 0 ∨ ℓ = 1 ∨ ℓ = 2 ∨ ℓ = 3 := by
         omega
@@ -406,7 +406,7 @@ theorem example_7_17_second_lifting_pair_iff_admissiblePair
       subst β₂
       have hℓUpper : 1 < example_7_17_cutIndex := by
         norm_num [example_7_17_cutIndex]
-      refine Or.inr <| Or.inr <| Or.inr ⟨1, hℓUpper, ?_, ?_, ?_, ?_⟩
+      refine Or.inr <| Or.inr <| Or.inr ⟨1, le_rfl, hℓUpper, ?_, ?_, ?_, ?_⟩
       · norm_num [partialSum, weight, example_7_17_excess, example_7_17_cover_card,
           example_7_17_cover_order, example_7_17_capacity]
       · norm_num [partialSum, weight, example_7_17_excess, example_7_17_cover_card,
@@ -443,7 +443,7 @@ theorem example_7_17_second_lifting_pair_iff_admissiblePair
             example_7_17_cover_order, example_7_17_capacity] at hcapacity
         · norm_num [partialSum, weight, example_7_17_excess, example_7_17_cover_card,
             example_7_17_cover_order, example_7_17_capacity] at hcapacity
-    · rcases hGap with ⟨ℓ, hℓUpper, hcapacityLower, hcapacityUpper, hα, hβ⟩
+    · rcases hGap with ⟨ℓ, _, hℓUpper, hcapacityLower, hcapacityUpper, hα, hβ⟩
       norm_num [example_7_17_cutIndex] at hℓUpper
       have hℓ : ℓ = 0 ∨ ℓ = 1 ∨ ℓ = 2 ∨ ℓ = 3 := by
         omega
@@ -882,6 +882,8 @@ theorem example_7_17_flow_cover_lifted_inequality_facet_defining_iff_pairLists
         example_7_17_cover_order
         example_7_17_cutIndex
         example_7_17_capacity_nonneg
+        (by intro i _; fin_cases i <;> norm_num [example_7_17_capacity])
+        (by intro i _; fin_cases i <;> norm_num [example_7_17_capacity, example_7_17_rhs])
         inferInstance
         example_7_17_cover_order_enumerates
         example_7_17_cover_order_antitone

@@ -7,15 +7,40 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import Mathlib
 
--- Semantic recall note: no `lean_leansearch` tool was available in this session; Mathlib already
--- provides the exact canonical statement `convexHull_add`, which this item specializes to
--- subsets of `Fin n → ℝ`.
-
--- Declarations for this item will be appended below by the statement pipeline.
-
 open scoped Pointwise
 
-/- Exercise 3.10. The convex hull of a Minkowski sum in `ℝ^n` is the Minkowski sum of the
-convex hulls. This is exactly mathlib's canonical theorem `convexHull_add`. -/
+namespace Exercise310
+variable {n : ℕ}
 
-#check convexHull_add
+/-- A fixed translation into a convex set extends from a generating set
+to its entire convex hull. -/
+theorem translate {S T : Set (Fin n → ℝ)} (hT : Convex ℝ T)
+    (r : Fin n → ℝ) (h : ∀ v ∈ S, v + r ∈ T) :
+    ∀ v ∈ convexHull ℝ S, v + r ∈ T := by
+  have hc : Convex ℝ {v | v + r ∈ T} := by
+    intro x hx y hy a b ha hb hab
+    have ht := hT (show x + r ∈ T from hx) (show y + r ∈ T from hy) ha hb hab
+    rw [smul_add,smul_add,add_add_add_comm,← add_smul,hab,one_smul] at ht
+    exact ht
+  exact fun _ hv => convexHull_min (fun _ hx => h _ hx) hc hv
+
+/-- Exercise 3.10. For the reverse inclusion first fix r in R and
+convexify V, then fix v in the resulting hull and convexify R. -/
+theorem decompose (V R : Set (Fin n → ℝ)) (x : Fin n → ℝ) :
+    x ∈ convexHull ℝ (V + R) ↔
+      ∃ v ∈ convexHull ℝ V, ∃ r ∈ convexHull ℝ R, v + r = x := by
+  constructor
+  · exact fun hx => convexHull_add_subset hx
+  · rintro ⟨v,hv,r,hr,rfl⟩
+    have hc := convex_convexHull ℝ (V + R)
+    rw [add_comm v r]
+    refine translate hc v (fun y hy => ?_) r hr
+    rw [add_comm y v]
+    refine translate hc y (fun u hu => ?_) v hv
+    exact subset_convexHull ℝ _ ⟨u,hu,y,hy,rfl⟩
+
+theorem minkowski (V R : Set (Fin n → ℝ)) :
+    convexHull ℝ (V + R) = convexHull ℝ V + convexHull ℝ R :=
+  Set.ext (decompose V R)
+
+end Exercise310

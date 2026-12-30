@@ -173,3 +173,89 @@ theorem prefix_of_bounded_shortest_path_is_bounded_shortest_path
       exact hP_shortest (Q.cons uv) hQ_cons_length
     -- Cancelling the common final-edge contribution recovers the desired prefix comparison.
     exact prefix_weight_le_of_appended_weight_le ℓ P' Q uv h_cons_weight
+
+namespace Quiver.Path
+
+variable {V : Type u} [Quiver V] {s t u w : V}
+  {R : Type v} [AddCommMonoid R] [Preorder R] [IsOrderedCancelAddMonoid R]
+  (ℓ : ∀ {x y : V}, (x ⟶ y) → R)
+
+/-- Page 150 uses paths without repeated vertices. The empty path is allowed
+at the source, as needed when the final arc is the only arc. -/
+def IsShortestSimple413 (P : Path s t) (k : ℕ) : Prop :=
+  P.vertices.Nodup ∧ P.length ≤ k ∧
+    ∀ Q : Path s t, Q.vertices.Nodup → Q.length ≤ k → addWeight ℓ P ≤ addWeight ℓ Q
+
+private lemma vertices_join413 (p : Path s u) (q : Path u t) :
+    (p.comp q).vertices = p.vertices ++ q.vertices.tail := by
+  have h : u :: q.vertices.tail = q.vertices := List.cons_head?_tail (by simp [vertices_head?])
+  have h' : p.vertices.dropLast ++ [u] = p.vertices := by
+    simp
+  rw [vertices_comp]
+  calc
+    _ = p.vertices.dropLast ++ ([u] ++ q.vertices.tail) := by rw [List.singleton_append,h]
+    _ = _ := by rw [← List.append_assoc,h']
+
+/-- Erasing a repeated endpoint from a simple prefix plus one arc removes
+one simple circuit. Its nonnegative length pays for this deletion. -/
+lemma simplify413 (hn : HasNoNegativeLengthCircuit ℓ) (P : Path s t) :
+    ∃ Q : Path s t, Q.vertices.Nodup ∧ Q.length ≤ P.length ∧
+      addWeight ℓ Q ≤ addWeight ℓ P := by
+  induction P with
+  | nil => exact ⟨nil,by simp,le_rfl,le_rfl⟩
+  | @cons u w P e ih =>
+    obtain ⟨Q,hq,hl,hc⟩ := ih
+    have hle : addWeight ℓ (Q.cons e) ≤ addWeight ℓ (P.cons e) := by
+      rw [addWeight_cons,addWeight_cons]
+      exact add_le_add_left hc _
+    by_cases hw : w ∈ Q.vertices
+    · obtain ⟨p,q,rfl,hnot⟩ := Q.exists_eq_comp_and_notMem_tail_of_mem_vertices hw
+      rw [vertices_join413] at hq
+      have hcir : (q.cons e).IsCircuit := by
+        refine ⟨by simp,?_⟩
+        rw [vertices_cons,List.concat_eq_append,List.tail_append_singleton_of_ne_nil q.vertices_ne_nil,
+          List.nodup_append_comm,List.singleton_append,List.nodup_cons]
+        exact ⟨hnot,hq.of_append_right⟩
+      refine ⟨p,hq.of_append_left,?_,le_trans ?_ hle⟩
+      · rw [length_comp] at hl
+        simp only [length_cons]
+        omega
+      · rw [addWeight_cons,addWeight_comp,add_assoc,← addWeight_cons]
+        exact le_add_of_nonneg_right (hn _ hcir)
+    · refine ⟨Q.cons e,?_,by simpa using hl,hle⟩
+      rw [vertices_cons,List.concat_eq_append,List.nodup_append_comm,List.singleton_append,
+        List.nodup_cons]
+      exact ⟨hw,hq⟩
+
+/-- With no negative circuit the two bounded minima agree. Among walks
+the old predicate does not itself impose simplicity. -/
+theorem simple_iff_walk413 (hn : HasNoNegativeLengthCircuit ℓ) (P : Path s t) (k : ℕ) :
+    IsShortestSimple413 ℓ P k ↔
+      P.vertices.Nodup ∧ P.IsShortestPathOfCardinalityAtMost ℓ k := by
+  constructor
+  · rintro ⟨hp,hl,hm⟩
+    refine ⟨hp,hl,fun Q hq => ?_⟩
+    obtain ⟨q,hs,hb,hc⟩ := simplify413 ℓ hn Q
+    exact (hm q hs (hb.trans hq)).trans hc
+  · exact fun ⟨hp,hl,hm⟩ => ⟨hp,hl,fun q _ h => hm q h⟩
+
+/-- Observation 4.13 for simple paths, valid for every arc budget. -/
+theorem simple_prefix413 (hn : HasNoNegativeLengthCircuit ℓ)
+    {k : ℕ} (p : Path s u) (e : u ⟶ t) (hp : IsShortestSimple413 ℓ (p.cons e) k) :
+    IsShortestSimple413 ℓ p (k-1) := by
+  obtain ⟨hs,hm⟩ := (simple_iff_walk413 ℓ hn _ _).mp hp
+  rw [vertices_cons,List.concat_eq_append] at hs
+  exact (simple_iff_walk413 ℓ hn _ _).mpr ⟨hs.of_append_left,
+    prefix_of_bounded_shortest_path_is_bounded_shortest_path ℓ p e hm⟩
+
+end Quiver.Path
+
+/-- Observation 4.13 specialized to the ambient digraph of Section 4.3.2. -/
+theorem Digraph.simple_prefix413 {V : Type u} (D : Digraph V)
+    (ℓ : ∀ {x y : V}, D.Edge x y → ℝ)
+    (hn : D.HasNoNegativeLengthCircuit ℓ)
+    {s u t : V} {k : ℕ} (p : D.Path s u) (e : D.Edge u t)
+    (hp : @Quiver.Path.IsShortestSimple413 V D.toQuiver s t ℝ _ _ (@ℓ)
+      (@Quiver.Path.cons V D.toQuiver s u t p e) k) :
+    @Quiver.Path.IsShortestSimple413 V D.toQuiver s u ℝ _ _ (@ℓ) p (k-1) :=
+  @Quiver.Path.simple_prefix413 V D.toQuiver s t u ℝ _ _ _ (@ℓ) hn k p e hp

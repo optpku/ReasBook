@@ -1201,4 +1201,51 @@ theorem exercise_5_19_sum_le_one_chvatal_rank_upper_bound
             exact (hk.not_valid_on_iterate (j := 0) (Nat.succ_pos _)) (by simpa using hvalidP)
       omega
 
+/-- An integral feasible point survives each rounding step: its left-hand
+side has integer value for every integer objective. -/
+private lemma exercise519_integer_survives {P : Set (Fin n → ℝ)}
+    {x : Fin n → ℝ} (hx : x ∈ pure_integer_points P) (k : ℕ) :
+    x ∈ (pure_integer_chvatal_closure^[k]) P := by
+  obtain ⟨hp, hz⟩ := mem_pure_integer_points_iff_forall.mp hx
+  choose z he using hz
+  induction k with
+  | zero => exact hp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    refine ⟨ih, ?_⟩
+    intro c d hv
+    have hind : (fun i => (c i : ℝ)) ⬝ᵥ x = ((∑ i, c i * z i : ℤ) : ℝ) := by
+      simp [dotProduct, he]
+    have h := hv ih
+    rw [hind] at h ⊢
+    exact_mod_cast Int.le_floor.mpr h
+
+/-- Exercise 5.19. The rank exists and has both stated bounds, without
+assuming a rank witness. -/
+theorem exercise_5_19_rank_exists_with_bounds (hn : 3 ≤ n) :
+    ∃ k, is_iterate_rank_of_inequality pure_integer_chvatal_closure
+      (exercise_5_19_polyhedron n) (1 : Fin n → ℝ) 1 k ∧
+      Nat.log 2 n ≤ k ∧ k ≤ Nat.log 2 n + 1 := by
+  classical
+  let P := exercise_5_19_polyhedron n
+  have hex : ∃ k, is_valid_inequality ((pure_integer_chvatal_closure^[k]) P)
+      (1 : Fin n → ℝ) 1 := ⟨_, exercise_5_19_sum_le_one_valid_on_logIterate hn⟩
+  have hv := Nat.find_spec hex
+  have hr : is_iterate_rank_of_inequality pure_integer_chvatal_closure P
+      (1 : Fin n → ℝ) 1 (Nat.find hex) := by
+    refine ⟨?_, hv, fun _ h => Nat.find_min hex h⟩
+    rw [exercise_5_19_sum_le_one_valid_iff] at hv ⊢
+    have hc : Convex ℝ {x : Fin n → ℝ | ∑ i, x i ≤ 1} := by
+      intro x hx y hy a b ha hb hab
+      change ∑ i, x i ≤ 1 at hx
+      change ∑ i, y i ≤ 1 at hy
+      change ∑ i, (a • x + b • y) i ≤ 1
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+        ← Finset.mul_sum]
+      nlinarith [mul_le_mul_of_nonneg_left hx ha, mul_le_mul_of_nonneg_left hy hb]
+    exact fun _ hx => convexHull_min
+      (fun _ hz => hv (exercise519_integer_survives hz _)) hc hx
+  exact ⟨_, hr, exercise_5_19_sum_le_one_chvatal_rank_lower_bound hn hr,
+    exercise_5_19_sum_le_one_chvatal_rank_upper_bound hr⟩
+
 end Exercise519

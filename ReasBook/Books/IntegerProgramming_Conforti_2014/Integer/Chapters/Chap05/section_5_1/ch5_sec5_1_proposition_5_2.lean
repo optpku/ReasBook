@@ -5,6 +5,8 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_6.ch1_sec1_6_theorem_1_20
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_1.ch4_sec4_1_theorem_4_3
 import Mathlib.Analysis.Convex.Join
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_3.ch3_sec3_3_proposition_3_9
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_6.ch3_sec3_6_proposition_3_15
@@ -1460,3 +1462,172 @@ theorem split_closure_ssubset_iff_not_is_integral
     · exact fun h_eq ↦ h_not_integral h_eq.symm
 
 end Proposition52
+
+namespace Mixed52
+open scoped Matrix IntegerVectorNotation SplitHullNotation
+variable {n m : ℕ}
+noncomputable section
+def mix (I : Finset (Fin n)) : MixedRealPoint n n →ₗ[ℝ] (Fin n → ℝ) where
+  toFun w j := if j ∈ I then w.1 j else w.2 j
+  map_add' x y := by ext j; by_cases h : j ∈ I <;> simp [h]
+  map_smul' a x := by ext j; by_cases h : j ∈ I <;> simp [h]
+
+def liftPt (I : Finset (Fin n)) : (Fin n → ℝ) →ₗ[ℝ] MixedRealPoint n n where
+  toFun z := (fun j => if j ∈ I then z j else 0,fun j => if j ∈ I then 0 else z j)
+  map_add' x y := by ext j <;> by_cases h : j ∈ I <;> simp [h]
+  map_smul' a x := by ext j <;> by_cases h : j ∈ I <;> simp [h]
+
+@[simp] lemma section_eq (I : Finset (Fin n)) (x : Fin n → ℝ) :
+    mix I (liftPt I x) = x := by ext j; by_cases h : j ∈ I <;> simp [mix,liftPt,h]
+
+def mask (I : Finset (Fin n)) (A : Matrix (Fin m) (Fin n) ℚ) :
+    Matrix (Fin m) (Fin n) ℚ := Matrix.of fun i j => if j ∈ I then A i j else 0
+
+local notation "R" => Rat.castHom ℝ
+
+lemma mask_mul (I : Finset (Fin n)) (A : Matrix (Fin m) (Fin n) ℚ) (w : MixedRealPoint n n) :
+    (mask I A).map R *ᵥ w.1 + (mask Iᶜ A).map R *ᵥ w.2 = A.map R *ᵥ mix I w := by
+  ext i
+  simp only [Pi.add_apply,Matrix.mulVec,dotProduct,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j _
+  by_cases hj : j ∈ I <;> simp [mask,mix,hj]
+
+/-- Theorem 1.20 on the equations of the face. A certificate vanishes on
+all real columns, so its integer normal defines an admissible split. -/
+lemma face_strip (I : Finset (Fin n)) (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
+    (F : Set (Fin n → ℝ)) (ne : F.Nonempty)
+    (eq : F = {x | A.map R *ᵥ x = fun i => (b i : ℝ)})
+    (bad : ¬ ∃ x ∈ F, ∀ j ∈ I, ∃ z : ℤ, x j = (z : ℝ)) :
+    ∃ s : Split I, F ⊆ split_strip s s.π0 := by
+  have no := (mixed_integer_linear_equations_infeasible_iff_exists_multiplier
+    (mask I A) (mask Iᶜ A) b).mp
+  obtain ⟨u,hu,hv,hn⟩ := no (by
+    rintro ⟨x,y,h⟩
+    apply bad
+    refine ⟨mix I (Int.cast ∘ x,y),?_,fun j hj => ⟨x j,by simp [mix,hj]⟩⟩
+    rw [eq,Set.mem_setOf_eq,← mask_mul]
+    exact h)
+  choose π hπ using hu
+  let v := u ⬝ᵥ (fun i => (b i : ℝ))
+  have val (x) (hx : x ∈ F) : split_dot π x = v := by
+    rw [eq,Set.mem_setOf_eq] at hx
+    have e := mask_mul I A (x,x)
+    have f : mix I (x,x) = x := by ext j; simp [mix]
+    rw [f,hx] at e
+    dsimp [v,split_dot]
+    rw [← e,dotProduct_add,Matrix.dotProduct_mulVec,Matrix.dotProduct_mulVec,hv,
+      zero_dotProduct,add_zero,show u ᵥ* (mask I A).map R = _ from funext hπ]
+  have nz : π ≠ 0 := by
+    intro h
+    obtain ⟨x,hx⟩ := ne
+    exact hn ⟨0,by simpa [h,split_dot] using (val x hx).symm⟩
+  have supp (j) (hj : j ∈ Iᶜ) : π j = 0 := by
+    have hz := (hπ j).symm
+    simp [Matrix.vecMul,dotProduct,mask,Finset.mem_compl.mp hj] at hz
+    exact hz
+  refine ⟨⟨π,⌊v⌋,nz,supp⟩,fun x hx => ?_⟩
+  change (⌊v⌋ : ℝ) < split_dot π x ∧ split_dot π x < (⌊v⌋ : ℝ) + 1
+  rw [val x hx]
+  exact ⟨lt_of_le_of_ne (Int.floor_le _) (fun e => hn ⟨_,e.symm⟩),Int.lt_floor_add_one _⟩
+
+lemma face_point (I : Finset (Fin n)) (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
+    (full : polyhedron_le_set (A.map R) (fun i => (b i : ℝ)) ⊆
+      splitClosure (A.map R) (fun i => (b i : ℝ)) I)
+    {F : Set (Fin n → ℝ)}
+    (hF : IsMinimalFaceOf ℝ (polyhedron_le_set (A.map R) (fun i => (b i : ℝ))) F) :
+    ∃ x ∈ F, ∀ j ∈ I, ∃ z : ℤ, x j = (z : ℝ) := by
+  classical
+  by_contra bad
+  obtain ⟨T,hT,-⟩ := (isMinimalFaceOf_iff_exists_eq_submatrix_solution_set_and_rank _ _ F
+    (minimal_face_isExposed_of_polyhedron _ _ _ hF) hF.nonempty).mp hF
+  let e := (T.toFinite.toFinset.equivFin).symm
+  let row := fun k => (e k).1
+  have eq : F = {x | (A.submatrix row id).map R *ᵥ x = fun k => (b (row k) : ℝ)} := by
+    rw [hT]
+    ext x
+    simp only [Set.mem_setOf_eq,funext_iff]
+    constructor
+    · intro h k
+      exact h ⟨row k,by simpa [row] using (e k).2⟩
+    · intro h i
+      obtain ⟨k,hk⟩ := e.surjective ⟨i.1,by simp⟩
+      have he : row k = i.1 := congrArg Subtype.val hk
+      simpa [Matrix.mulVec,Matrix.submatrix,Matrix.map,row,show (e k).1 = i.1 from he] using h k
+  obtain ⟨s,hs⟩ := face_strip I _ _ F hF.nonempty eq bad
+  have strict := (split_hull_ssubset_iff_exists_minimalFace_subset_split_strip _
+    ⟨m,A.map R,fun i => (b i : ℝ),rfl⟩ _ s.π0 s.nonzero).mpr ⟨F,hF,hs⟩
+  exact strict.2 fun x hx => ((mem_splitClosure_iff _ _ _ _).mp (full hx)).2 s
+end
+end Mixed52
+
+open scoped Matrix
+open Mixed52 in
+/-- Proposition 5.2(iii), with an arbitrary choice of the integer coordinates.
+The other coordinates remain real, including when I is empty. -/
+theorem splitClosure_ssubset_iff_mixed_integer_hull_ssubset {n m : ℕ}
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (I : Finset (Fin n)) :
+    let M := A.map (Rat.castHom ℝ)
+    let r := fun i => (b i : ℝ)
+    splitClosure M r I ⊂ polyhedron_le_set M r ↔
+    convexHull ℝ (mixed_integer_feasible_set M r I) ⊂ polyhedron_le_set M r := by
+  intro M r
+  have sub := convexHull_mixed_integer_feasible_set_subset_splitClosure M r I
+  have inc := splitClosure_subset_polyhedron M r I
+  refine ⟨fun h => ⟨sub.trans inc,fun e => h.2 (e.trans sub)⟩,fun h => ⟨inc,?_⟩⟩
+  intro full
+  let P := polyhedron_le_set M r
+  -- Independent real and integer blocks. Unused copies are free, so setting
+  -- them to zero preserves any finite optimal value.
+  let Q := rational_mixed_polyhedron (mask I A) (mask Iᶜ A) b
+  have rat : is_rational_mixed_polyhedron Q :=
+    is_rational_mixed_polyhedron_iff.mpr ⟨m,_,_,_,rfl⟩
+  have mem (w) : w ∈ Q ↔ mix I w ∈ P := by
+    unfold Q
+    rw [mem_rational_mixed_polyhedron_iff,mask_mul]
+    rfl
+  have lift (x) (hx : x ∈ P) : liftPt I x ∈ Q := (mem _).mpr (by simpa)
+  have hull : Q = convexHull ℝ (mixed_integer_points Q) := by
+    apply (mixed_integer_hull_eq_iff_linear_maxima_attained_by_mixed_integer_points Q rat).mpr
+    intro c g z hz
+    let f : MixedRealPoint n n →ₗ[ℝ] ℝ :=
+      { toFun := mixed_linear_objective c g
+        map_add' := by intros; simp [mixed_linear_objective,dotProduct_add]; ring
+        map_smul' := by intros; simp [mixed_linear_objective,dotProduct_smul,mul_add] }
+    let l := (f.comp (liftPt I)).toContinuousLinearMap
+    have le (x) (hx : x ∈ P) : l x ≤ z := hz.2 ⟨_,lift x hx,rfl⟩
+    obtain ⟨w,hw,hwz⟩ := hz.1
+    let x := mix I w
+    have hx : x ∈ P := (mem w).mp hw
+    have hq : w + w - liftPt I x ∈ Q := by
+      rw [mem,map_sub,map_add,section_eq,show mix I w = x from rfl,add_sub_cancel_right]
+      exact hx
+    have top : z ≤ l x := by
+      have hle : f (w + w - liftPt I x) ≤ z := hz.2 ⟨_,hq,rfl⟩
+      change f w = z at hwz
+      change z ≤ f (liftPt I x)
+      rw [map_sub,map_add,hwz] at hle
+      linarith
+    let E := {y ∈ P | ∀ t ∈ P, l t ≤ l y}
+    have exposed : IsExposed ℝ P E := fun _ => ⟨l,rfl⟩
+    obtain ⟨F,hF,subF⟩ := existsMinimalFace_subset_of_nonemptyExposedFace
+      ⟨m,M,r,rfl⟩ exposed ⟨x,hx,fun t ht => (le t ht).trans top⟩
+    obtain ⟨y,hy,hI⟩ := face_point I A b full hF
+    have ey := subF hy
+    refine ⟨liftPt I y,⟨lift _ ey.1,?_⟩,le_antisymm (le _ ey.1) (top.trans (ey.2 x hx))⟩
+    rw [mem_mixed_integer_lattice_iff,mem_integerVectors_iff_forall]
+    intro j
+    by_cases hj : j ∈ I
+    · obtain ⟨k,hk⟩ := hI j hj
+      exact ⟨k,by simp [liftPt,hj,hk]⟩
+    exact ⟨0,by simp [liftPt,hj]⟩
+  apply h.2
+  intro x hx
+  have hxQ : x ∈ mix I '' Q := ⟨_,lift x hx,section_eq I x⟩
+  rw [hull,LinearMap.image_convexHull] at hxQ
+  refine convexHull_mono ?_ hxQ
+  rintro _ ⟨w,⟨hw,hZ⟩,rfl⟩
+  refine ⟨(mem _).mp hw,fun j hj => ?_⟩
+  rw [mem_mixed_integer_lattice_iff,mem_integerVectors_iff_forall] at hZ
+  obtain ⟨k,hk⟩ := hZ j
+  exact ⟨k,by simpa [mix,hj] using hk.symm⟩

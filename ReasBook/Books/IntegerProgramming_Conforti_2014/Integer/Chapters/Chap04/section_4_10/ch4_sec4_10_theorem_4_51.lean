@@ -13,7 +13,8 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_18.ch3
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_10.ch4_sec4_10_definition_4_10_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_10.ch4_sec4_10_definition_4_10_extra_2
 
--- Declarations for this item will be appended below by the statement pipeline.
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_10.ch4_sec4_10_lemma_4_49
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_2.ch3_sec3_5_2_corollary_3_14
 
 open scoped BigOperators Matrix NonnegativeRankNotation
 
@@ -272,29 +273,48 @@ lemma valid_inequality_iff_exists_nonneg_row_multiplier_raw
       feasible_nonnegative_linear_system_iff_nonpositive_row_multipliers M d
   exact hdual.symm.trans hcertificate.symm
 
--- Semantic search note: no existing canonical owner for a polytope's intrinsic nonnegative rank
--- was found in the current environment, so Theorem 4.51 uses a same-file source-faithful witness:
--- either `P` is a singleton, or `t` is the nonnegative rank of a slack matrix built from a
--- facet presentation of `P`.
-/-- Auxiliary witness that `t` is the intrinsic nonnegative rank of `P`: either `P` is a
-singleton, or `t` is realized by the slack matrix of a facet-based description of `P`. -/
-def IsNonnegativeRankOfPolytope
-    {n : ℕ}
-    (P : Set (Fin n → ℝ))
-    (t : ℕ) : Prop :=
-  (∃ x : Fin n → ℝ, P = {x} ∧ t = 0) ∨
-    ∃ m p : ℕ,
-      ∃ A : Matrix (Fin m) (Fin n) ℝ,
-        ∃ b : Fin m → ℝ,
-          ∃ vertices : Fin p → Fin n → ℝ,
-              ∃ hP_vertices : P = convexHull ℝ (Set.range vertices),
-              ∃ hP_system : P = polyhedron_le_set A b,
-                (∀ i : Fin m, maximalProperFaceInequality P (A i) (b i)) ∧
-                  let hvertices :=
-                    vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
-                  let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
-                    ⟨slack_matrix A b vertices, slack_matrix_nonneg hvertices⟩
-                  rank₊ S = t
+/-- A slack rank of P from any inequality system, including redundant rows.
+With width zero allowed this relation can have two values on a singleton.
+The positive-width version is independent of both lists by Lemma 4.49. -/
+def IsNonnegativeRankOfPolytope {n : ℕ} (P : Set (Fin n → ℝ)) (t : ℕ) : Prop :=
+  ∃ m p : ℕ, ∃ A : Matrix (Fin m) (Fin n) ℝ, ∃ b : Fin m → ℝ,
+    ∃ v : Fin p → Fin n → ℝ, ∃ hV : P = convexHull ℝ (Set.range v),
+    ∃ hA : P = polyhedron_le_set A b, Set.range v = P.extremePoints ℝ ∧
+      rank₊ ⟨slack_matrix A b v, slack_matrix_nonneg
+        (vertices_feasible_of_polytope_description P A b v hV hA)⟩ = t
+
+/-- The rank relation admits every inequality system for every polytope.
+Compactness and the finite extreme set give the required vertex hull. -/
+theorem slack_rank_of_any_description {m n p : ℕ} {P : Set (Fin n → ℝ)}
+    {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ} {v : Fin p → Fin n → ℝ}
+    (hP : P.IsPolytope ℝ) (hA : P = polyhedron_le_set A b)
+    (hv : Set.range v = P.extremePoints ℝ) :
+    IsNonnegativeRankOfPolytope P
+      (rank₊ ⟨slack_matrix A b v, slack_nonneg_of_description hA hv⟩) := by
+  obtain ⟨V, hV, heq⟩ := hP
+  have hc : IsCompact P := heq.symm ▸ hV.isCompact_convexHull ℝ
+  have hconv : Convex ℝ P := heq.symm ▸ convex_convexHull ℝ V
+  have h := closure_convexHull_extremePoints hc hconv
+  rw [← hv, ((Set.finite_range v).isClosed_convexHull ℝ).closure_eq] at h
+  exact ⟨m, p, A, b, v, h.symm, hA, hv, rfl⟩
+
+/-- In particular the witness in Theorem 4.51 always exists. -/
+theorem exists_slack_rank_of_polytope {n : ℕ} {P : Set (Fin n → ℝ)}
+    (hP : P.IsPolytope ℝ) : ∃ t, IsNonnegativeRankOfPolytope P t := by
+  obtain ⟨m, A, b, hA⟩ := ((polytope_iff_bounded_polyhedron P).mp hP).1
+  have hfin : (P.extremePoints ℝ).Finite := by
+    obtain ⟨V, hV, heq⟩ := hP
+    rw [heq]
+    exact hV.subset extremePoints_convexHull_subset
+  obtain ⟨p, v, _, hv⟩ := hfin.fin_param
+  exact ⟨_, slack_rank_of_any_description hP hA hv⟩
+
+theorem IsNonnegativeRankOfPolytope.positive_width_unique {n s t : ℕ}
+    {P : Set (Fin n → ℝ)} (hs : IsNonnegativeRankOfPolytope P s)
+    (ht : IsNonnegativeRankOfPolytope P t) : max 1 s = max 1 t := by
+  obtain ⟨_, _, A, b, v, hV, hA, hv, rfl⟩ := hs
+  obtain ⟨_, _, C, d, w, _, hC, hw, rfl⟩ := ht
+  exact slack_positive_width_rank_eq ⟨_, Set.finite_range v, hV⟩ hA hC hv hw
 
 /-- Helper for Theorem 4.51: stacking the equality block with its negation turns
 `linear_extended_system Aeq Beq beq Aineq Bineq bineq` into one pure inequality system on the
@@ -454,9 +474,9 @@ lemma existsMixedRowMultiplierOfStackedMultiplier
     rw [hrhs] at hδ
     exact hδ
 
-/-- Helper for Theorem 4.51: every facet row of `P` admits an exact mixed multiplier certificate
+/-- Helper for Theorem 4.51: every tight row of `P` admits an exact mixed multiplier certificate
 with respect to any linear extended formulation of `P`. -/
-lemma facetMultiplierExactOfExtendedFormulation
+lemma tightMultiplierExactOfExtendedFormulation
     {m n : ℕ}
     {ρ : Type u} {σ : Type v} {κ : Type w}
     [Fintype ρ] [Fintype σ] [Fintype κ]
@@ -469,7 +489,7 @@ lemma facetMultiplierExactOfExtendedFormulation
     (Aineq : Matrix σ (Fin n) ℝ)
     (Bineq : Matrix σ κ ℝ)
     (bineq : σ → ℝ)
-    (hfacets : ∀ i : Fin m, maximalProperFaceInequality P (A i) (b i))
+    (htight : ∀ i : Fin m, is_valid_inequality P (A i) (b i) ∧ ∃ x ∈ P, A i ⬝ᵥ x = b i)
     (hEF : P = Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq)
     (i : Fin m) :
     ∃ u : σ → ℝ, ∃ v : ρ → ℝ,
@@ -485,23 +505,14 @@ lemma facetMultiplierExactOfExtendedFormulation
       (-Matrix.fromCols Aeq Beq)
   let rhs : ((σ ⊕ ρ) ⊕ ρ) → ℝ := Sum.elim (Sum.elim bineq beq) (-beq)
   let c : Fin n ⊕ κ → ℝ := Sum.elim (A i) 0
-  have hvalidFacet : is_valid_inequality P (A i) (b i) :=
-    maximalProperFaceInequality_valid (hfacets i)
-  have hface_nonempty : (face_set P (A i) (b i)).Nonempty := by
-    have hproper :
-        is_proper_face P (face_set P (A i) (b i)) := by
-      exact maximalProperFace_to_isProperFace (maximalProperFaceInequality_isFacet (hfacets i))
-    exact (is_proper_face_iff.mp hproper).2.1
-  rcases hface_nonempty with ⟨x₀, hx₀_face⟩
-  have hx₀P : x₀ ∈ P := (mem_face_set_iff.mp hx₀_face).1
-  have hx₀_eq : A i ⬝ᵥ x₀ = b i := (mem_face_set_iff.mp hx₀_face).2
+  obtain ⟨hvalidFacet, x₀, hx₀P, hx₀_eq⟩ := htight i
   rw [hEF] at hx₀P
   rcases hx₀P with ⟨⟨xLift, z₀⟩, hz₀, hxLift⟩
   have hxLift_eq : xLift = x₀ := by simpa using hxLift
   subst xLift
   have hstack_nonempty : Set.Nonempty {y : Fin n ⊕ κ → ℝ | M *ᵥ y ≤ rhs} := by
     refine ⟨Sum.elim x₀ z₀, ?_⟩
-    -- The lifted facet point is feasible for the stacked pure-inequality encoding.
+    -- The lifted tight point is feasible for the stacked pure-inequality encoding.
     simpa [M, rhs] using
       (mem_stackedLinearExtendedSystem_iff Aeq Beq beq Aineq Bineq bineq x₀ z₀).2 hz₀
   have hvalid_stacked :
@@ -533,7 +544,7 @@ lemma facetMultiplierExactOfExtendedFormulation
   have hz₀_le := (mem_linear_extended_system_iff.mp hz₀).2
   have hu_rhs_ge : b i ≤ u ⬝ᵥ bineq + v ⬝ᵥ beq := by
     -- Route correction: exactness is recovered by evaluating the mixed certificate at the lifted
-    -- point where the facet inequality is tight.
+    -- point where the inequality is tight.
     have hu_eval :
         u ⬝ᵥ (Aineq *ᵥ x₀ + Bineq *ᵥ z₀) =
           (u ᵥ* Aineq) ⬝ᵥ x₀ + (u ᵥ* Bineq) ⬝ᵥ z₀ := by
@@ -567,88 +578,13 @@ lemma facetMultiplierExactOfExtendedFormulation
             rw [hz₀_eq]
       _ = u ⬝ᵥ bineq + v ⬝ᵥ beq := rfl
   refine ⟨u, v, hu_nonneg, huA, huB, le_antisymm hu_rhs_le hu_rhs_ge⟩
-/-
-  classical
-  let M :
-      Matrix ((σ ⊕ ρ) ⊕ ρ) (Fin n ⊕ κ) ℝ :=
-    Matrix.fromRows
-      (Matrix.fromRows (Matrix.fromCols Aineq Bineq) (Matrix.fromCols Aeq Beq))
-      (-Matrix.fromCols Aeq Beq)
-  let rhs : ((σ ⊕ ρ) ⊕ ρ) → ℝ := Sum.elim (Sum.elim bineq beq) (-beq)
-  let c : Fin n ⊕ κ → ℝ := Sum.elim (A i) 0
-  have hvalidFacet : is_valid_inequality P (A i) (b i) :=
-    maximalProperFaceInequality_valid (hfacets i)
-  have hface_nonempty : (face_set P (A i) (b i)).Nonempty := by
-    have hproper :
-        is_proper_face P (face_set P (A i) (b i)) := by
-      exact maximalProperFace_to_isProperFace (maximalProperFaceInequality_isFacet (hfacets i))
-    exact (is_proper_face_iff.mp hproper).2.1
-  rcases hface_nonempty with ⟨x₀, hx₀_face⟩
-  have hx₀P : x₀ ∈ P := (mem_face_set_iff.mp hx₀_face).1
-  have hx₀_eq : A i ⬝ᵥ x₀ = b i := (mem_face_set_iff.mp hx₀_face).2
-  rw [hEF] at hx₀P
-  rcases hx₀P with ⟨⟨xLift, z₀⟩, hz₀, hxLift⟩
-  have hxLift_eq : xLift = x₀ := by simpa using hxLift
-  subst xLift
-  have hstack_nonempty : Set.Nonempty {y : Fin n ⊕ κ → ℝ | M *ᵥ y ≤ rhs} := by
-    refine ⟨Sum.elim x₀ z₀, ?_⟩
-    -- The lifted facet point is feasible for the stacked pure-inequality encoding.
-    simpa [M, rhs] using
-      (mem_stackedLinearExtendedSystem_iff Aeq Beq beq Aineq Bineq bineq x₀ z₀).2 hz₀
-  have hvalid_stacked :
-      ∀ ⦃y : Fin n ⊕ κ → ℝ⦄, y ∈ {y : Fin n ⊕ κ → ℝ | M *ᵥ y ≤ rhs} → c ⬝ᵥ y ≤ b i := by
-    intro y hy
-    have hyEF :
-        ((fun j ↦ y (Sum.inl j)), fun k ↦ y (Sum.inr k)) ∈
-          linear_extended_system Aeq Beq beq Aineq Bineq bineq := by
-      have hySplit :
-          Sum.elim (fun j ↦ y (Sum.inl j)) (fun k ↦ y (Sum.inr k)) = y := by
-        funext s
-        rcases s with j | k <;> rfl
-      exact
-        (mem_stackedLinearExtendedSystem_iff Aeq Beq beq Aineq Bineq bineq
-          (fun j ↦ y (Sum.inl j)) (fun k ↦ y (Sum.inr k))).1 <| by
-            simpa [M, rhs, hySplit] using hy
-    have hyP : (fun j ↦ y (Sum.inl j)) ∈ P := by
-      rw [hEF]
-      exact ⟨((fun j ↦ y (Sum.inl j)), fun k ↦ y (Sum.inr k)), hyEF, rfl⟩
-    have hyFacet := hvalidFacet hyP
-    simpa [c, dotProduct, Finset.sum_sumElim] using hyFacet
-  obtain ⟨w, hw_nonneg, hw_row, hw_rhs⟩ :=
-    (valid_inequality_iff_exists_nonneg_row_multiplier_raw M rhs c (b i) hstack_nonempty).mp
-      hvalid_stacked
-  obtain ⟨u, v, hu_nonneg, huA, huB, hu_rhs_le⟩ :=
-    existsMixedRowMultiplierOfStackedMultiplier
-      Aeq Beq beq Aineq Bineq bineq (A i) 0 (b i) w hw_nonneg hw_row hw_rhs
-  have hz₀_eq := (mem_linear_extended_system_iff.mp hz₀).1
-  have hz₀_le := (mem_linear_extended_system_iff.mp hz₀).2
-  have hu_rhs_ge : b i ≤ u ⬝ᵥ bineq + v ⬝ᵥ beq := by
-    -- Route correction: exactness is recovered by evaluating the mixed certificate at the lifted
-    -- point where the facet inequality is tight.
-    calc
-      b i = (A i) ⬝ᵥ x₀ := hx₀_eq.symm
-      _ = ((u ᵥ* Aineq + v ᵥ* Aeq) ⬝ᵥ x₀) + ((u ᵥ* Bineq + v ᵥ* Beq) ⬝ᵥ z₀) := by
-            rw [huA, huB]
-            simp
-      _ = u ⬝ᵥ (Aineq *ᵥ x₀ + Bineq *ᵥ z₀) + v ⬝ᵥ (Aeq *ᵥ x₀ + Beq *ᵥ z₀) := by
-            rw [add_dotProduct, add_dotProduct, dotProduct_add]
-            rw [Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec,
-              Matrix.dotProduct_mulVec]
-            ring
-      _ ≤ u ⬝ᵥ bineq + v ⬝ᵥ beq := by
-            gcongr
-            exact dotProduct_le_dotProduct_of_nonneg_left hz₀_le hu_nonneg
-            rw [hz₀_eq]
-      _ = u ⬝ᵥ bineq + v ⬝ᵥ beq := rfl
-  refine ⟨u, v, hu_nonneg, huA, huB, le_antisymm hu_rhs_le hu_rhs_ge⟩
--/
 
 /-- Auxiliary lower-bound clause for Theorem 4.51. Assume `P` is given both by the displayed
 system `A x ≤ b` and by the convex hull of the displayed finite family `vertices`, and assume the
-rows of `A x ≤ b` are facet-defining inequalities for `P`. Let `S` be the associated nonnegative
+rows of `A x ≤ b` are tight inequalities for `P`. Let `S` be the associated nonnegative
 slack matrix of this chosen presentation. Then every extended formulation of `P` has at least
 `rank₊ S` total constraints. -/
-theorem nonnegative_rank_le_extended_formulation_constraint_count
+theorem nonnegative_rank_le_extended_formulation_constraint_count_tight
     {m n p : ℕ}
     {ρ : Type u} {σ : Type v} {κ : Type w}
     [Fintype ρ] [Fintype σ] [Fintype κ]
@@ -664,7 +600,7 @@ theorem nonnegative_rank_le_extended_formulation_constraint_count
     (bineq : σ → ℝ)
     (hP_vertices : P = convexHull ℝ (Set.range vertices))
     (hP_system : P = polyhedron_le_set A b)
-    (hfacets : ∀ i : Fin m, maximalProperFaceInequality P (A i) (b i))
+    (htight : ∀ i : Fin m, is_valid_inequality P (A i) (b i) ∧ ∃ x ∈ P, A i ⬝ᵥ x = b i)
     (hEF : P = Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq) :
     let hvertices := vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
     let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
@@ -696,8 +632,8 @@ theorem nonnegative_rank_le_extended_formulation_constraint_count
               u ⬝ᵥ bineq + v ⬝ᵥ beq = b i := by
     intro i
     exact
-      facetMultiplierExactOfExtendedFormulation
-        P A b Aeq Beq beq Aineq Bineq bineq hfacets hEF i
+      tightMultiplierExactOfExtendedFormulation
+        P A b Aeq Beq beq Aineq Bineq bineq htight hEF i
   choose U V hU_nonneg hU_A hU_B hU_rhs using hmult
   let inequalitySlack : Matrix σ (Fin p) ℝ :=
     fun s j ↦ bineq s - (Aineq *ᵥ vertices j + Bineq *ᵥ zLift j) s
@@ -776,101 +712,128 @@ theorem nonnegative_rank_le_extended_formulation_constraint_count
   have hσ_le : Fintype.card σ ≤ Fintype.card ρ + Fintype.card σ := by
     omega
   exact hstrong.trans hσ_le
-/-
+
+/-- With no rows, the projection is the whole ambient space. -/
+lemma unconstrained_projection {n : ℕ} {ρ : Type u} {σ : Type v} {κ : Type w}
+    [Fintype ρ] [Fintype σ] [Fintype κ]
+    (Aeq : Matrix ρ (Fin n) ℝ) (Beq : Matrix ρ κ ℝ) (beq : ρ → ℝ)
+    (Aineq : Matrix σ (Fin n) ℝ) (Bineq : Matrix σ κ ℝ) (bineq : σ → ℝ)
+    (hz : Fintype.card ρ + Fintype.card σ = 0) :
+    Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq = Set.univ := by
+  haveI : IsEmpty ρ := Fintype.card_eq_zero_iff.mp (by omega)
+  haveI : IsEmpty σ := Fintype.card_eq_zero_iff.mp (by omega)
+  exact Set.eq_univ_of_forall fun x ↦ ⟨(x, 0), mem_linear_extended_system_iff.mpr
+    ⟨funext fun i ↦ isEmptyElim i, fun i ↦ isEmptyElim i⟩, rfl⟩
+
+/-- A bounded projection in positive ambient dimension needs at least one row. -/
+lemma bounded_projection_constraint_count_pos {n : ℕ} {ρ : Type u} {σ : Type v} {κ : Type w}
+    [Fintype ρ] [Fintype σ] [Fintype κ]
+    {Aeq : Matrix ρ (Fin n) ℝ} {Beq : Matrix ρ κ ℝ} {beq : ρ → ℝ}
+    {Aineq : Matrix σ (Fin n) ℝ} {Bineq : Matrix σ κ ℝ} {bineq : σ → ℝ}
+    (hn : 0 < n)
+    (hc : IsCompact (Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq)) :
+    0 < Fintype.card ρ + Fintype.card σ := by
+  by_contra! hz
+  rw [unconstrained_projection _ _ _ _ _ _ (Nat.eq_zero_of_le_zero hz)] at hc
+  let i : Fin n := ⟨0, hn⟩
+  obtain ⟨x, _, hx⟩ := hc.exists_isMaxOn Set.univ_nonempty (continuous_apply i).continuousOn
+  exact (lt_add_one (x i)).not_ge (hx (Set.mem_univ (fun _ ↦ x i + 1)))
+
+/-- Lower bound for arbitrary descriptions and even arbitrary finite generating lists.
+Tighten each row at its maximum on P. In positive affine dimension the multiplier
+argument of Lemma 4.49 transfers the factorization back to the original right sides. -/
+theorem nonnegative_rank_le_extended_formulation_constraint_count
+    {m n p : ℕ}
+    {ρ : Type u} {σ : Type v} {κ : Type w}
+    [Fintype ρ] [Fintype σ] [Fintype κ]
+    (P : Set (Fin n → ℝ))
+    (A : Matrix (Fin m) (Fin n) ℝ)
+    (b : Fin m → ℝ)
+    (vertices : Fin p → Fin n → ℝ)
+    (Aeq : Matrix ρ (Fin n) ℝ)
+    (Beq : Matrix ρ κ ℝ)
+    (beq : ρ → ℝ)
+    (Aineq : Matrix σ (Fin n) ℝ)
+    (Bineq : Matrix σ κ ℝ)
+    (bineq : σ → ℝ)
+    (hP_vertices : P = convexHull ℝ (Set.range vertices))
+    (hP_system : P = polyhedron_le_set A b)
+    (hd : 0 < n ∨ slack_matrix A b vertices = 0)
+    (hEF : P = Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq) :
+    let hvertices := vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
+    let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
+      ⟨slack_matrix A b vertices, slack_matrix_nonneg hvertices⟩
+    rank₊ S ≤ Fintype.card ρ + Fintype.card σ := by
   classical
-  let hvertices := vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
   let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
-    ⟨slack_matrix A b vertices, slack_matrix_nonneg hvertices⟩
-  let eσ : σ ≃ Fin (Fintype.card σ) := Fintype.equivFin σ
-  have hvertex_lifts :
-      ∀ j : Fin p, ∃ z : κ → ℝ, (vertices j, z) ∈ linear_extended_system Aeq Beq beq Aineq Bineq bineq := by
-    intro j
-    have hjP : vertices j ∈ P := by
-      rw [hP_vertices]
-      exact (subset_convexHull ℝ (Set.range vertices)) (Set.mem_range_self j)
-    rw [hEF] at hjP
-    rcases hjP with ⟨⟨x, z⟩, hxz, hx⟩
-    have hx_eq : x = vertices j := by simpa using hx
-    subst hx_eq
-    exact ⟨z, hxz⟩
-  choose zLift hzLift using hvertex_lifts
-  have hmult :
-      ∀ i : Fin m, ∃ u : σ → ℝ, ∃ v : ρ → ℝ,
-        0 ≤ u ∧
-          u ᵥ* Aineq + v ᵥ* Aeq = A i ∧
-            u ᵥ* Bineq + v ᵥ* Beq = 0 ∧
-              u ⬝ᵥ bineq + v ⬝ᵥ beq = b i := by
-    intro i
-    exact
-      facetMultiplierExactOfExtendedFormulation
-        P A b Aeq Beq beq Aineq Bineq bineq hfacets hEF i
-  choose U V hU_nonneg hU_A hU_B hU_rhs using hmult
-  let inequalitySlack : Matrix σ (Fin p) ℝ :=
-    fun s j ↦ bineq s - (Aineq *ᵥ vertices j + Bineq *ᵥ zLift j) s
-  have hInequalitySlack_nonneg : 0 ≤ inequalitySlack := by
-    intro s j
-    have hs := (mem_linear_extended_system_iff.mp (hzLift j)).2 s
-    exact sub_nonneg.mpr hs
-  let Fσ : Matrix (Fin m) (Fin (Fintype.card σ)) ℝ := fun i h ↦ U i (eσ.symm h)
-  let Wσ : Matrix (Fin (Fintype.card σ)) (Fin p) ℝ := fun h j ↦ inequalitySlack (eσ.symm h) j
-  have hFσ_nonneg : 0 ≤ Fσ := by
-    intro i h
-    exact hU_nonneg i (eσ.symm h)
-  have hWσ_nonneg : 0 ≤ Wσ := by
-    intro h j
-    exact hInequalitySlack_nonneg (eσ.symm h) j
-  have hFactor :
-      slack_matrix A b vertices = Fσ * Wσ := by
+    ⟨slack_matrix A b vertices, slack_matrix_nonneg
+      (vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system)⟩
+  change rank₊ S ≤ _
+  by_cases hz : slack_matrix A b vertices = 0
+  · exact le_trans (le_of_eq ((nonnegative_rank_eq_zero_iff S).mpr hz)) (Nat.zero_le _)
+  have hn := hd.resolve_right hz
+  have hc : IsCompact P := hP_vertices.symm ▸ (Set.finite_range vertices).isCompact_convexHull ℝ
+  have hmem (j : Fin p) : vertices j ∈ P := by
+    rw [hP_vertices]
+    exact subset_convexHull ℝ _ (Set.mem_range_self j)
+  have hne : Nonempty (Fin p) := by
+    by_contra! he
+    exact hz (by ext i j; exact isEmptyElim j)
+  obtain ⟨j₀⟩ := hne
+  by_cases hconst : ∀ j, vertices j = vertices j₀
+  · have hr : rank₊ S ≤ 1 := by
+      apply nonnegative_rank_le_of_has_nonnegative_rank_factorization
+      refine ⟨fun i _ ↦ S.val i j₀, fun _ _ ↦ 1, fun i _ ↦ S.property i j₀,
+        fun _ _ ↦ zero_le_one, ?_⟩
+      ext i j
+      simp [S, Matrix.mul_apply, slack_matrix, hconst j]
+    exact hr.trans (bounded_projection_constraint_count_pos hn (hEF ▸ hc))
+  push Not at hconst
+  obtain ⟨j, hj⟩ := hconst
+  have hdim : 0 < polyhedronDim P := by
+    rw [polyhedronDim, direction_affineSpan, Module.finrank_pos_iff_exists_ne_zero]
+    refine ⟨⟨vertices j -ᵥ vertices j₀, vsub_mem_vectorSpan ℝ (hmem j) (hmem j₀)⟩, ?_⟩
+    exact fun h ↦ hj (vsub_eq_zero_iff_eq.mp (congrArg Subtype.val h))
+  have hmax (i : Fin m) := hc.exists_isMaxOn ⟨_, hmem j₀⟩
+    (show Continuous (fun x ↦ A i ⬝ᵥ x) by unfold dotProduct; fun_prop).continuousOn
+  choose x hx hmaximal using hmax
+  let d : Fin m → ℝ := fun i ↦ A i ⬝ᵥ x i
+  have hdP : P = polyhedron_le_set A d := by
+    ext y
+    rw [mem_polyhedron_le_set_iff]
+    constructor
+    · exact fun hy i ↦ hmaximal i hy
+    · intro hy
+      rw [hP_system, mem_polyhedron_le_set_iff]
+      exact fun i ↦ (hy i).trans ((mem_polyhedron_le_set_iff.mp (hP_system ▸ hx i)) i)
+  have htight (i : Fin m) : is_valid_inequality P (A i) (d i) ∧ ∃ y ∈ P, A i ⬝ᵥ y = d i :=
+    ⟨fun _ hy ↦ hmaximal i hy, x i, hx i, rfl⟩
+  let T : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
+    ⟨slack_matrix A d vertices, slack_matrix_nonneg
+      (vertices_feasible_of_polytope_description P A d vertices hP_vertices hdP)⟩
+  have hT : rank₊ T ≤ Fintype.card ρ + Fintype.card σ :=
+    nonnegative_rank_le_extended_formulation_constraint_count_tight
+      P A d vertices Aeq Beq beq Aineq Bineq bineq hP_vertices hdP htight hEF
+  refine le_trans ?_ hT
+  have hP : P.IsPolytope ℝ := ⟨_, Set.finite_range vertices, hP_vertices⟩
+  have hrows (i : Fin m) : ∃ u : Fin m → ℝ, 0 ≤ u ∧ u ᵥ* A = A i ∧ u ⬝ᵥ d = b i := by
+    apply (valid_inequality_iff_exists_exact_nonneg_row_multiplier_of_polytope_pos_dim
+      A d (A i) (b i) (hdP ▸ hP) (hdP ▸ hdim)).mp
+    rw [← hdP, hP_system]
+    exact fun _ hy ↦ (mem_polyhedron_le_set_iff.mp hy) i
+  choose u hu hrow hrhs using hrows
+  let L : Matrix (Fin m) (Fin m) ℝ := u
+  have hslack : S.val = L * T.val := by
     ext i j
-    have hVeq :
-        V i ⬝ᵥ beq =
-          (V i ᵥ* Aeq) ⬝ᵥ vertices j + (V i ᵥ* Beq) ⬝ᵥ zLift j := by
-      calc
-        V i ⬝ᵥ beq = V i ⬝ᵥ (Aeq *ᵥ vertices j + Beq *ᵥ zLift j) := by
-          rw [(mem_linear_extended_system_iff.mp (hzLift j)).1]
-        _ = (V i ᵥ* Aeq) ⬝ᵥ vertices j + (V i ᵥ* Beq) ⬝ᵥ zLift j := by
-          rw [dotProduct_add, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec]
-  have hSlack_eval :
-      U i ⬝ᵥ (fun s ↦ inequalitySlack s j) = slack_matrix A b vertices i j := by
-      calc
-        U i ⬝ᵥ (fun s ↦ inequalitySlack s j)
-            = U i ⬝ᵥ bineq - U i ⬝ᵥ (fun s ↦ (Aineq *ᵥ vertices j + Bineq *ᵥ zLift j) s) := by
-                simpa [inequalitySlack] using
-                  dotProduct_sub (U i) bineq (fun s ↦ (Aineq *ᵥ vertices j + Bineq *ᵥ zLift j) s)
-        _ = U i ⬝ᵥ bineq - (U i ᵥ* Aineq) ⬝ᵥ vertices j - (U i ᵥ* Bineq) ⬝ᵥ zLift j := by
-              rw [dotProduct_add, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec]
-              ring
-        _ = U i ⬝ᵥ bineq + V i ⬝ᵥ beq -
-              ((U i ᵥ* Aineq + V i ᵥ* Aeq) ⬝ᵥ vertices j) -
-              ((U i ᵥ* Bineq + V i ᵥ* Beq) ⬝ᵥ zLift j) := by
-              rw [hVeq]
-              ring
-        _ = b i - (A i) ⬝ᵥ vertices j := by
-              rw [hU_rhs i, hU_A i, hU_B i]
-              simp
-        _ = slack_matrix A b vertices i j := by
-              rfl
-      calc
-        slack_matrix A b vertices i j = U i ⬝ᵥ (fun s ↦ inequalitySlack s j) := hSlack_eval.symm
-        _ = ∑ h : Fin (Fintype.card σ), Fσ i h * Wσ h j := by
-              change ∑ s : σ, U i s * inequalitySlack s j =
-                  ∑ h : Fin (Fintype.card σ), Fσ i h * Wσ h j
-              simpa [dotProduct, Fσ, Wσ] using
-                (Fintype.sum_equiv eσ
-                  (fun s : σ ↦ U i s * inequalitySlack s j)
-                  (fun h : Fin (Fintype.card σ) ↦ Fσ i h * Wσ h j)
-                  (fun s ↦ by simp [Fσ, Wσ]))
-        _ = (Fσ * Wσ) i j := by rw [Matrix.mul_apply]
-  have hfact :
-      has_nonnegative_rank_factorization (S : Matrix (Fin m) (Fin p) ℝ) (Fintype.card σ) := by
-    refine (has_nonnegative_rank_factorization_iff).2 ⟨Fσ, Wσ, hFσ_nonneg, hWσ_nonneg, ?_⟩
-    exact hFactor
-  have hstrong : rank₊ S ≤ Fintype.card σ :=
-    nonnegative_rank_le_of_has_nonnegative_rank_factorization hfact
-  have hσ_le : Fintype.card σ ≤ Fintype.card ρ + Fintype.card σ := by
-    omega
-  exact hstrong.trans hσ_le
--/
+    change b i - A i ⬝ᵥ vertices j = u i ⬝ᵥ (d - A *ᵥ vertices j)
+    rw [dotProduct_sub, Matrix.dotProduct_mulVec, hrow, hrhs]
+  obtain ⟨F, W, hF, hW, hFW⟩ := (nonnegative_rank_isLeast T).1
+  apply nonnegative_rank_le_of_has_nonnegative_rank_factorization
+  refine ⟨L * F, W, ?_, hW, ?_⟩
+  · intro i j
+    rw [Matrix.zero_apply, Matrix.mul_apply]
+    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hu i a) (hF a j)
+  · rw [hslack, hFW, Matrix.mul_assoc]
 
 /-- Helper for Theorem 4.51: a slack factorization `slack_matrix A b vertices = F * W` yields the
 standard raw Yannakakis lift whose `x`-projection is exactly `P`. -/
@@ -2315,17 +2278,15 @@ theorem
   · simpa [nr, Nat.add_comm] using hvariables
   · exact hraw.trans hcompress
 
-/-- Theorem 4.51 (Yannakakis). Let `P ⊆ ℝ^n` be a polytope, and let `t` be its
-nonnegative rank, encoded here by the source-faithful witness `IsNonnegativeRankOfPolytope P t`
-that separates the singleton case from the positive-dimensional facet-slack case. Then every
-extended formulation of `P` has at least `t` constraints, where "constraints" counts equality
-rows plus inequality rows. Moreover, `P` admits an extended formulation with at most `t + n`
-constraints and `t + n` variables. -/
+/-- Theorem 4.51 for every slack rank from an arbitrary description.
+The zero-dimensional ambient space has a constraint-free singleton formulation.
+Its empty subset requires a constraint, and its singleton cannot give a positive lower bound. -/
 theorem compressRawYannakakisLift
     {n : ℕ}
     (P : Set (Fin n → ℝ))
     (t : ℕ)
-    (ht : IsNonnegativeRankOfPolytope P t) :
+    (ht : IsNonnegativeRankOfPolytope P t)
+    (hd : 0 < n ∨ (P.Nonempty ∧ t = 0)) :
     (∀ {ρ : Type u} {σ : Type v} {κ : Type w} [Fintype ρ] [Fintype σ] [Fintype κ]
       (Aeq : Matrix ρ (Fin n) ℝ)
       (Beq : Matrix ρ κ ℝ)
@@ -2347,65 +2308,83 @@ theorem compressRawYannakakisLift
                         P = Prod.fst ''
                           linear_extended_system Aeq Beq beq Aineq Bineq bineq := by
   classical
-  rcases ht with ⟨x₀, hP_singleton, rfl⟩ | ⟨m, p, A, b, vertices, hP_vertices, hP_system, hfacets, ht⟩
-  · constructor
-    · intro ρ σ κ _ _ _ Aeq Beq beq Aineq Bineq bineq hEF
-      exact Nat.zero_le _
-    · -- The singleton case uses the equality-only lift `x = x₀`.
-      refine ⟨n, 0, 0, by simpa, by simpa,
-        (1 : Matrix (Fin n) (Fin n) ℝ), (0 : Matrix (Fin n) (Fin 0) ℝ), x₀,
-        (0 : Matrix (Fin 0) (Fin n) ℝ), (0 : Matrix (Fin 0) (Fin 0) ℝ), (0 : Fin 0 → ℝ), ?_⟩
-      ext x
-      constructor
-      · intro hx
-        rw [hP_singleton] at hx
-        rw [Set.mem_singleton_iff] at hx
-        subst x
-        refine ⟨(x₀, fun j ↦ Fin.elim0 j), ?_, rfl⟩
-        rw [mem_linear_extended_system_iff]
-        constructor
-        · ext i
-          simp
-        · intro i
-          exact Fin.elim0 i
-      · rintro ⟨⟨x', z⟩, hxz, rfl⟩
-        rw [hP_singleton, Set.mem_singleton_iff]
-        have hxEq := (mem_linear_extended_system_iff.mp hxz).1
-        simpa using hxEq
-  · constructor
-    · intro ρ σ κ _ _ _ Aeq Beq beq Aineq Bineq bineq hEF
-      -- Route correction: the lower bound only uses the facet presentation encoded in `ht`.
-      let hvertices := vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
-      let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
-        ⟨slack_matrix A b vertices, slack_matrix_nonneg hvertices⟩
-      have htS : rank₊ S = t := by
-        simpa [hvertices, S] using ht
-      simpa [htS, hvertices, S] using
-        nonnegative_rank_le_extended_formulation_constraint_count
-          P A b vertices Aeq Beq beq Aineq Bineq bineq hP_vertices hP_system hfacets hEF
-    · have hP_nonempty : P.Nonempty := by
-        by_cases hm : m = 0
-        · subst hm
-          refine ⟨0, ?_⟩
-          rw [hP_system, mem_polyhedron_le_set_iff]
-          intro i
-          exact Fin.elim0 i
-        · let i : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
-          have hface_nonempty : (face_set P (A i) (b i)).Nonempty := by
-            have hproper :
-                is_proper_face P (face_set P (A i) (b i)) := by
-              exact
-                maximalProperFace_to_isProperFace
-                  (maximalProperFaceInequality_isFacet (hfacets i))
-            exact (is_proper_face_iff.mp hproper).2.1
-          rcases hface_nonempty with ⟨x, hxface⟩
-          exact ⟨x, (mem_face_set_iff.mp hxface).1⟩
-      -- The existence clause reduces directly to the factorization-based upper helper theorem.
-      let hvertices := vertices_feasible_of_polytope_description P A b vertices hP_vertices hP_system
-      let S : Matrix.Nonnegative (Fin m) (Fin p) ℝ :=
-        ⟨slack_matrix A b vertices, slack_matrix_nonneg hvertices⟩
-      have htS : rank₊ S = t := by
-        simpa [hvertices, S] using ht
-      simpa [htS, hvertices, S] using
-        exists_extended_formulation_with_constraints_and_variables_le_nonnegative_rank_add_ambient_dim
-          P A b vertices hP_nonempty hP_vertices hP_system
+  obtain ⟨m, p, A, b, v, hV, hA, _, rfl⟩ := ht
+  constructor
+  · intro ρ σ κ _ _ _ Aeq Beq beq Aineq Bineq bineq hEF
+    exact nonnegative_rank_le_extended_formulation_constraint_count
+      P A b v Aeq Beq beq Aineq Bineq bineq hV hA
+      (hd.imp_right fun h ↦ (nonnegative_rank_eq_zero_iff _).mp h.2) hEF
+  · by_cases hp : P.Nonempty
+    · exact exists_extended_formulation_with_constraints_and_variables_le_nonnegative_rank_add_ambient_dim
+        P A b v hp hV hA
+    have hn : 0 < n := hd.resolve_right fun h ↦ hp h.1
+    refine ⟨1, 0, 0, by omega, by omega,
+      0, 0, fun _ ↦ 1, 0, 0, 0, ?_⟩
+    rw [Set.not_nonempty_iff_eq_empty.mp hp]
+    symm
+    apply Set.eq_empty_of_forall_notMem
+    rintro x ⟨⟨y, z⟩, hy, _⟩
+    have h := congrFun (mem_linear_extended_system_iff.mp hy).1 0
+    simp at h
+
+/-- With strictly positive factorization widths Lemma 4.49 gives a unique
+rank max(1,t). Both bounds hold with this value in every positive ambient dimension. -/
+theorem yannakakis_positive_width
+    {n : ℕ}
+    (P : Set (Fin n → ℝ))
+    (t : ℕ)
+    (ht : IsNonnegativeRankOfPolytope P t)
+    (hn : 0 < n) :
+    (∀ {ρ : Type u} {σ : Type v} {κ : Type w} [Fintype ρ] [Fintype σ] [Fintype κ]
+      (Aeq : Matrix ρ (Fin n) ℝ)
+      (Beq : Matrix ρ κ ℝ)
+      (beq : ρ → ℝ)
+      (Aineq : Matrix σ (Fin n) ℝ)
+      (Bineq : Matrix σ κ ℝ)
+      (bineq : σ → ℝ),
+        P = Prod.fst '' linear_extended_system Aeq Beq beq Aineq Bineq bineq →
+          max 1 t ≤ Fintype.card ρ + Fintype.card σ) ∧
+      ∃ r s k : ℕ,
+        ∃ hconstraints : r + s ≤ max 1 t + n,
+          ∃ hvariables : n + k ≤ max 1 t + n,
+            ∃ Aeq : Matrix (Fin r) (Fin n) ℝ,
+              ∃ Beq : Matrix (Fin r) (Fin k) ℝ,
+                ∃ beq : Fin r → ℝ,
+                  ∃ Aineq : Matrix (Fin s) (Fin n) ℝ,
+                    ∃ Bineq : Matrix (Fin s) (Fin k) ℝ,
+                      ∃ bineq : Fin s → ℝ,
+                        P = Prod.fst ''
+                          linear_extended_system Aeq Beq beq Aineq Bineq bineq := by
+  obtain ⟨hl, r, s, k, hc, hv, data⟩ :=
+    compressRawYannakakisLift.{u,v,w} P t ht (Or.inl hn)
+  refine ⟨?_, r, s, k, by omega, by omega, data⟩
+  intro ρ σ κ _ _ _ Aeq Beq beq Aineq Bineq bineq hEF
+  refine max_le ?_ (hl _ _ _ _ _ _ hEF)
+  obtain ⟨_, _, _, _, v, hV, _⟩ := ht
+  refine bounded_projection_constraint_count_pos (Aeq := Aeq) (Beq := Beq) (beq := beq) (Aineq := Aineq) (Bineq := Bineq) (bineq := bineq) hn ?_
+  rw [← hEF, hV]
+  exact (Set.finite_range v).isCompact_convexHull ℝ
+
+/-- The empty polytope in the zero-dimensional space has slack rank zero
+and cannot be the projection of a system with no rows. -/
+theorem empty_zero_ambient_upper_counterexample :
+    IsNonnegativeRankOfPolytope (∅ : Set (Fin 0 → ℝ)) 0 ∧
+    ∀ {r s k : ℕ} (A : Matrix (Fin r) (Fin 0) ℝ) (B : Matrix (Fin r) (Fin k) ℝ)
+      (b : Fin r → ℝ) (C : Matrix (Fin s) (Fin 0) ℝ) (D : Matrix (Fin s) (Fin k) ℝ)
+      (d : Fin s → ℝ), r + s ≤ 0 →
+      Prod.fst '' linear_extended_system A B b C D d ≠ ∅ := by
+  constructor
+  · let b : Fin 1 → ℝ := fun _ ↦ -1
+    let A : Matrix (Fin 1) (Fin 0) ℝ := 0
+    let v : Fin 0 → Fin 0 → ℝ := Fin.elim0
+    have hA : (∅ : Set (Fin 0 → ℝ)) = polyhedron_le_set A b := by
+      symm
+      apply Set.eq_empty_of_forall_notMem
+      intro x hx
+      have h := mem_polyhedron_le_set_iff.mp hx 0
+      norm_num [A, b] at h
+    refine ⟨1, 0, A, b, v, by simp, hA, by simp, ?_⟩
+    exact (nonnegative_rank_eq_zero_iff _).mpr (by ext i j; exact Fin.elim0 j)
+  · intro r s k A B b C D d hz
+    rw [unconstrained_projection _ _ _ _ _ _ (by simpa using hz)]
+    exact Set.univ_nonempty.ne_empty

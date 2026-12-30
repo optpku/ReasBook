@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Convex.Continuous
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.subgradient
 
 -- Declarations for this item will be appended below by the statement pipeline.
@@ -184,7 +185,7 @@ lemma continuousLinearMap_eq_zero_of_add_le_base_and_sub_le_base
   have hy_nonneg : 0 ≤ ℓ y := by
     rw [ℓ.map_sub] at hminusLinear
     linarith
-  linarith
+  exact le_antisymm hy_nonpos hy_nonneg
 
 /-- Helper for Exercise 8.9: a nonzero supporting functional for the graph of `g` must have a
 nonzero scalar coefficient on the final coordinate. -/
@@ -201,22 +202,28 @@ lemma supportingFunctional_scalarCoeff_ne_zero
     intro y
     -- Rewrite graph support through the normalized product-functional coordinates.
     have hy := hgraph (x + y)
-    simpa [ℓ, ha0, productFunctional_apply_eq_linearPart_add_scalarPart] using hy
+    rw [productFunctional_apply_eq_linearPart_add_scalarPart,
+      productFunctional_apply_eq_linearPart_add_scalarPart f x] at hy
+    simpa [ℓ, ha0] using hy
   have hminus : ∀ y : Fin n → ℝ, ℓ (x - y) ≤ ℓ x := by
     intro y
     -- The same normalization handles the `x - y` graph point.
     have hy := hgraph (x - y)
-    simpa [ℓ, ha0, productFunctional_apply_eq_linearPart_add_scalarPart] using hy
+    rw [productFunctional_apply_eq_linearPart_add_scalarPart,
+      productFunctional_apply_eq_linearPart_add_scalarPart f x] at hy
+    simpa [ℓ, ha0] using hy
   have hℓzero : ℓ = 0 :=
     continuousLinearMap_eq_zero_of_add_le_base_and_sub_le_base ℓ x hplus hminus
   have hℓzero_apply (y : Fin n → ℝ) : ℓ y = 0 := by
     simpa using congrArg (fun m : (Fin n → ℝ) →L[ℝ] ℝ => m y) hℓzero
   have hfzero : f = 0 := by
-    ext p
+    apply ContinuousLinearMap.ext
+    intro p
     rcases p with ⟨y, t⟩
     -- Once the horizontal part and scalar coefficient vanish, the separator is zero.
     rw [productFunctional_apply_eq_linearPart_add_scalarPart]
-    simp [ℓ, ha0, hℓzero_apply y]
+    change ℓ y + f (0, 1) * t = 0
+    rw [ha0, hℓzero_apply]; ring
   exact hfne hfzero
 
 /-- Helper for Exercise 8.9: every interior point of an epigraph already lies in the strict
@@ -224,22 +231,21 @@ epigraph. -/
 lemma interior_epigraph_subset_strictEpigraph
     {g : (Fin n → ℝ) → ℝ}
     {p : (Fin n → ℝ) × ℝ}
-    (hp : p ∈ Set.interior ({q : ((Fin n → ℝ) × ℝ) | g q.1 ≤ q.2} : Set ((Fin n → ℝ) × ℝ))) :
+    (hp : p ∈ interior ({q : ((Fin n → ℝ) × ℝ) | g q.1 ≤ q.2} : Set ((Fin n → ℝ) × ℝ))) :
     p ∈ ({q : ((Fin n → ℝ) × ℝ) | g q.1 < q.2} : Set ((Fin n → ℝ) × ℝ)) := by
   rcases Metric.mem_nhds_iff.mp (IsOpen.mem_nhds isOpen_interior hp) with ⟨ε, hε, hball⟩
   have hmemInterior :
       (p.1, p.2 - ε / 2) ∈
-        Set.interior ({q : ((Fin n → ℝ) × ℝ) | g q.1 ≤ q.2} : Set ((Fin n → ℝ) × ℝ)) := by
+        interior ({q : ((Fin n → ℝ) × ℝ) | g q.1 ≤ q.2} : Set ((Fin n → ℝ) × ℝ)) := by
     apply hball
     rw [Metric.mem_ball, dist_eq_norm]
-    change ‖((0 : Fin n → ℝ), -(ε / 2))‖ < ε
     rw [Prod.norm_def, max_lt_iff]
     constructor
     · simpa using hε
-    · simpa [Real.norm_eq_abs, abs_neg] using half_lt_self hε
+    · simp [sub_eq_add_neg, Real.norm_eq_abs, abs_of_pos hε, half_lt_self hε, abs_of_pos (half_pos hε)]
   have hmem :
       (p.1, p.2 - ε / 2) ∈ ({q : ((Fin n → ℝ) × ℝ) | g q.1 ≤ q.2} : Set ((Fin n → ℝ) × ℝ)) :=
-    Set.interior_subset hmemInterior
+    interior_subset hmemInterior
   rcases p with ⟨x, t⟩
   dsimp at hmem ⊢
   linarith
@@ -264,15 +270,15 @@ theorem convex_function_has_subgradient_at
     have hfst : Continuous fun p : ((Fin n → ℝ) × ℝ) ↦ g p.1 := by
       exact hcont.comp continuous_fst
     exact isOpen_lt hfst continuous_snd
-  have hAint : (Set.interior A).Nonempty := by
+  have hAint : (interior A).Nonempty := by
     have hStrictSubset : ({p : ((Fin n → ℝ) × ℝ) | g p.1 < p.2} : Set ((Fin n → ℝ) × ℝ)) ⊆ A := by
       intro p hp
-      exact le_of_lt hp
+      exact le_of_lt (show g p.1 < p.2 from hp)
     have hmemStrict : (lambdaStar, g lambdaStar + 1) ∈ ({p : ((Fin n → ℝ) × ℝ) | g p.1 < p.2} : Set ((Fin n → ℝ) × ℝ)) := by
       simp
     refine ⟨(lambdaStar, g lambdaStar + 1), ?_⟩
     exact interior_maximal hStrictSubset hStrictOpen hmemStrict
-  have hxA : (lambdaStar, g lambdaStar) ∉ Set.interior A := by
+  have hxA : (lambdaStar, g lambdaStar) ∉ interior A := by
     intro hx
     have hxStrict := interior_epigraph_subset_strictEpigraph (g := g) hx
     simpa using hxStrict
@@ -287,7 +293,9 @@ theorem convex_function_has_subgradient_at
     have h := hsupport (lambdaStar, g lambdaStar + 1) hpoint
     have hnormalized :
         ℓ lambdaStar + a * (g lambdaStar + 1) ≤ ℓ lambdaStar + a * g lambdaStar := by
-      simpa [ℓ, a, productFunctional_apply_eq_linearPart_add_scalarPart] using h
+      rw [productFunctional_apply_eq_linearPart_add_scalarPart f lambdaStar (g lambdaStar + 1),
+        productFunctional_apply_eq_linearPart_add_scalarPart f lambdaStar (g lambdaStar)] at h
+      exact h
     have h := hnormalized
     linarith
   have hsupportGraphRaw (y : Fin n → ℝ) :
@@ -304,7 +312,10 @@ theorem convex_function_has_subgradient_at
   have hsupportGraph (y : Fin n → ℝ) :
       ℓ y + a * g y ≤ ℓ lambdaStar + a * g lambdaStar := by
     -- Normalize the graph support inequality into the affine form needed by the subgradient lemma.
-    simpa [ℓ, a, productFunctional_apply_eq_linearPart_add_scalarPart] using hsupportGraphRaw y
+    have h := hsupportGraphRaw y
+    rw [productFunctional_apply_eq_linearPart_add_scalarPart f y (g y),
+      productFunctional_apply_eq_linearPart_add_scalarPart f lambdaStar (g lambdaStar)] at h
+    exact h
   exact subgradientOfSupportingFunctional ℓ ha hsupportGraph
 
 end Exercise89

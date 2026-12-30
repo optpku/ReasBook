@@ -5,6 +5,9 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_14.ch2_sec2_14_proposition_2_23
 
--- Declarations for this item will be appended below by the statement pipeline.
+theorem exercise_2_14 {V : Type*} (G : SimpleGraph V) :
+    G.IsBipartite ↔ ¬ ∃ v : V, ∃ p : G.Walk v v, p.IsCycle ∧ Odd p.length := by
+  rw [G.isBipartite_iff_no_odd_cycle]
+  simp

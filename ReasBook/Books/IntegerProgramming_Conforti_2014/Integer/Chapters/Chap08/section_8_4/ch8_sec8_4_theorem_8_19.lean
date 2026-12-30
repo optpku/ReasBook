@@ -617,7 +617,8 @@ lemma trimmedUsage_sum_exchange
     have hupdate' :
         ((x.update s (x s - 1)).sum g + g s 1) + g s (x s - 1) =
           x.sum g + g s (x s - 1) := by
-      simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm, hs_cancel] using hupdate
+      rw [Nat.add_assoc, Nat.add_comm _ (g s (x s - 1)), hs_cancel]
+      exact hupdate
     exact Nat.add_right_cancel hupdate'
   have htrim :
       (trimmedUsage x s i hsi).sum g =
@@ -675,7 +676,8 @@ lemma trimmedUsage_coordinateSum
       have hExchange' :
           ((trimmedUsage x s i hsi).sum (fun t n ↦ t.1 j * n) + 1) + sDec.1 j =
             x.sum (fun t n ↦ t.1 j * n) + sDec.1 j := by
-        simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm, hsDec_coord] using hExchange
+        rw [Nat.add_assoc, Nat.add_comm _ (sDec.1 j), hsDec_coord]
+        exact hExchange
       exact Nat.add_right_cancel hExchange'
     simpa [hji] using htrim_j
   · have hsDec_coord : sDec.1 j = s.1 j := by
@@ -720,7 +722,8 @@ lemma trimmedUsage_deliveryMass
   have hExchange' :
       (deliveryMass (trimmedUsage x s i hsi) + 1) + ∑ j, sDec.1 j =
         deliveryMass x + ∑ j, sDec.1 j := by
-    simpa [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm, hsDec_sum] using hExchange
+    rw [Nat.add_assoc, Nat.add_comm _ (∑ j, sDec.1 j), hsDec_sum]
+    exact hExchange
   exact Nat.add_right_cancel hExchange'
 
 
@@ -881,7 +884,7 @@ lemma supportMultiplicity_apply
     supportMultiplicity U ξ s = if s ∈ U then ξ else 0 := by
   classical
   -- Collapse the finite sum of singleton multiplicities at the queried pattern.
-  simp [supportMultiplicity]
+  simp [supportMultiplicity, Finsupp.single_apply]
 
 /-- Helper for Theorem 8.19: the support of `supportMultiplicity U ξ` stays inside `U`. -/
 lemma supportMultiplicity_support_subset
@@ -921,10 +924,8 @@ lemma supportMultiplicity_sum
     (supportMultiplicity U ξ).sum g = U.sum (fun s ↦ g s ξ) := by
   classical
   -- Push the additive statistic through the finite sum of singleton multiplicity profiles.
-  rw [supportMultiplicity, Finsupp.sum_finsetSum_index]
-  · simp [hg0]
-  · exact hg0
-  · exact hadd
+  rw [supportMultiplicity, ← Finsupp.sum_finsetSum_index hg0 hadd]
+  exact Finset.sum_congr rfl (fun s _ => Finsupp.sum_single_index (hg0 s))
 
 /-- Helper for Theorem 8.19: the coordinate-delivery statistic of a constant subusage is the
 common multiplicity times the subset-sum vector. -/
@@ -990,7 +991,7 @@ lemma exchangeSum_le_of_le
     (x - δ₁ + δ₂).sum g = (x - δ₁).sum g + δ₂.sum g := by
       rw [Finsupp.sum_add_index' hg0 hadd]
     _ ≤ (x - δ₁).sum g + δ₁.sum g := by
-      exact add_le_add_left hstat _
+      exact add_le_add le_rfl hstat
     _ = (x - δ₁ + δ₁).sum g := by
       rw [Finsupp.sum_add_index' hg0 hadd]
     _ = x.sum g := by rw [tsub_add_cancel_of_le hδ₁]
@@ -1040,12 +1041,12 @@ lemma supportSubsetSum_sdiff_eq_of_eq
       supportSubsetSum U i =
         supportSubsetSum (U \ V) i + supportSubsetSum (U ∩ V) i := by
     simpa [supportSubsetSum] using
-      (Finset.sum_sdiff (s := U) (t := U ∩ V) (Finset.inter_subset_left : U ∩ V ⊆ U)).symm
+      (Finset.sum_sdiff (f := fun s => s.1 i) (Finset.inter_subset_left : U ∩ V ⊆ U)).symm
   have hVi :
       supportSubsetSum V i =
         supportSubsetSum (V \ U) i + supportSubsetSum (U ∩ V) i := by
     simpa [supportSubsetSum, Finset.inter_comm] using
-      (Finset.sum_sdiff (s := V) (t := V ∩ U) (Finset.inter_subset_left : V ∩ U ⊆ V)).symm
+      (Finset.sum_sdiff (f := fun s => s.1 i) (Finset.inter_subset_left : V ∩ U ⊆ V)).symm
   have hEqi : supportSubsetSum U i = supportSubsetSum V i := congrArg (fun f ↦ f i) hEq
   have hcancel :
       supportSubsetSum (U \ V) i + supportSubsetSum (U ∩ V) i =
@@ -1103,7 +1104,8 @@ lemma existsSmallerSupportExactOptimal_of_disjointCollision
         δU.sum (fun s n ↦ s.1 i * n) = δV.sum (fun s n ↦ s.1 i * n) := by
       -- The exchanged subusages deliver the same coordinate totals by the subset-sum collision.
       have hEqi : supportSubsetSum U i = supportSubsetSum V i := congrArg (fun f ↦ f i) hEq
-      rw [δU, δV, supportMultiplicity_coordinateSum, supportMultiplicity_coordinateSum, hEqi]
+      dsimp only [δU, δV]
+      rw [supportMultiplicity_coordinateSum, supportMultiplicity_coordinateSum, hEqi]
     simpa [y] using
       exchangeSum_eq_of_le
         x
@@ -1134,7 +1136,8 @@ lemma existsSmallerSupportExactOptimal_of_disjointCollision
     have hsum_le : y.sum (fun _ n ↦ n) ≤ x.sum (fun _ n ↦ n) := by
       have hstat :
           δV.sum (fun _ n ↦ n) ≤ δU.sum (fun _ n ↦ n) := by
-        rw [δU, δV, supportMultiplicity_objectiveSum, supportMultiplicity_objectiveSum]
+        dsimp only [δU, δV]
+        rw [supportMultiplicity_objectiveSum, supportMultiplicity_objectiveSum]
         exact Nat.mul_le_mul_right ξ hCard
       simpa [y] using
         exchangeSum_le_of_le
@@ -1239,20 +1242,20 @@ lemma supportSubsetSum_injective_of_minimalSupport
           exact Finset.Subset.antisymm
             (Finset.sdiff_eq_empty_iff_subset.mp hUV)
             (Finset.sdiff_eq_empty_iff_subset.mp hVU)
-        exact hne hUeqV
+        exact (hne hUeqV).elim
       · exact Or.inr (Finset.nonempty_iff_ne_empty.mpr hVU)
     · exact Or.inl (Finset.nonempty_iff_ne_empty.mpr hUV)
   have hDisj : Disjoint (U \ V) (V \ U) := by
     -- The set differences are disjoint by construction.
     refine Finset.disjoint_left.mpr ?_
     intro s hsUV hsVU
-    exact (Finset.mem_sdiff.mp hsUV).2 (Finset.mem_of_mem_sdiff hsVU)
+    exact (Finset.mem_sdiff.mp hsUV).2 (Finset.mem_sdiff.mp hsVU).1
   have hUdiff : U \ V ⊆ x.support := by
     intro s hs
-    exact hUsub (Finset.mem_of_mem_sdiff hs)
+    exact hUsub (Finset.mem_sdiff.mp hs).1
   have hVdiff : V \ U ⊆ x.support := by
     intro s hs
-    exact hVsub (Finset.mem_of_mem_sdiff hs)
+    exact hVsub (Finset.mem_sdiff.mp hs).1
   cases Nat.le_total ((U \ V).card) ((V \ U).card) with
   | inl hCard =>
       have hVdiff_nonempty : (V \ U).Nonempty := by
@@ -1260,7 +1263,7 @@ lemma supportSubsetSum_injective_of_minimalSupport
         by_contra hEmpty
         rcases hdiff_nonempty with hUne | hVne
         · have hUpos : 0 < (U \ V).card := Finset.card_pos.mpr hUne
-          have hVzero : (V \ U).card = 0 := Finset.card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp hEmpty)
+          have hVzero : (V \ U).card = 0 := Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hEmpty)
           rw [hVzero] at hCard
           exact (Nat.not_lt_of_ge hCard) hUpos
         · exact hEmpty hVne
@@ -1282,7 +1285,7 @@ lemma supportSubsetSum_injective_of_minimalSupport
         rcases hdiff_nonempty with hUne | hVne
         · exact hEmpty hUne
         · have hVpos : 0 < (V \ U).card := Finset.card_pos.mpr hVne
-          have hUzero : (U \ V).card = 0 := Finset.card_eq_zero.mpr (not_nonempty_iff_eq_empty.mp hEmpty)
+          have hUzero : (U \ V).card = 0 := Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hEmpty)
           rw [hUzero] at hCard
           exact (Nat.not_lt_of_ge hCard) hVpos
       obtain ⟨y, hyOptimal, hyExact, hyLt⟩ :=

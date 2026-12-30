@@ -12,22 +12,9 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2.ch5_
 
 open scoped BigOperators Matrix
 
--- Domain-style sampling for this refine pass:
--- * primary domain: pure-integer Chvátal closures of integral TDI systems with rational
---   right-hand side
--- * sampled owner declarations: Chapter 4 `polyhedron_le_set`, `rational_matrix_polyhedron`,
---   and Chapter 4.6
---   `totally_dual_integral`, Theorem 4.27's integral-matrix TDI presentation, and Chapter 5
---   `chvatalClosure` / `mem_chvatalClosure_expanded_iff`
--- * owner abstraction: the Chapter 5 mixed-integer owner `chvatalClosure A b I`, specialized to
---   `I = Finset.univ`, with the floor-rounded system stated source-faithfully as
---   `polyhedron_le_set` and bridged to the Chapter 4 owner `rational_matrix_polyhedron`
--- * source/core/bridge triage: Exercise 5.17 is source-facing; the main theorem keeps the
---   floor-rounded inequality system, while companions expose the canonical Chapter 4 view
--- * primitive data: an integral constraint matrix `A`, a rational right-hand side `b`, and the
---   TDI hypothesis on the induced rational system
--- * derived API: the pure-integer closure, the floor-rounded polyhedron, and the canonical
---   rational-polyhedron bridge
+/-! The implication from the rounded system to all Chvátal inequalities
+works for a rational TDI system. Taking a single row as a multiplier for
+the converse requires care. The integral matrix interface is retained. -/
 
 section Exercise517
 
@@ -59,15 +46,15 @@ private theorem singleRowIsChvatalMultiplier
 /-- Helper for Exercise 5.17: a primal feasible point together with a feasible dual witness gives
 the finite-optimum hypothesis needed by total dual integrality. -/
 private theorem rationalPrimalFiniteOfDualWitness
-    (A : Matrix (Fin m) (Fin n) ℤ)
+    (A : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
     (c : Fin n → ℤ)
     {x : Fin n → ℝ}
     {u : Fin m → ℝ}
-    (hx : x ∈ polyhedron_le_set (A.map (Int.castRingHom ℝ)) (fun i ↦ (b i : ℝ)))
-    (hu : u ∈ rational_dual_feasible_region (A.map (Int.castRingHom ℚ)) c) :
-    rational_primal_has_finite_optimum (A.map (Int.castRingHom ℚ)) b c := by
-  let AReal : Matrix (Fin m) (Fin n) ℝ := (A.map (Int.castRingHom ℚ)).map (Rat.castHom ℝ)
+    (hx : x ∈ polyhedron_le_set (A.map (Rat.castHom ℝ)) (fun i ↦ (b i : ℝ)))
+    (hu : u ∈ rational_dual_feasible_region A c) :
+    rational_primal_has_finite_optimum A b c := by
+  let AReal : Matrix (Fin m) (Fin n) ℝ := A.map (Rat.castHom ℝ)
   let bReal : Fin m → ℝ := fun i ↦ (b i : ℝ)
   let cReal : Fin n → ℝ := fun j ↦ (c j : ℝ)
   have hxPrimal : x ∈ primal_feasible_region AReal bReal := by
@@ -129,17 +116,16 @@ private theorem nonnegativeIntDotProductFloor_le_floorDotProduct
 /-- Helper for Exercise 5.17: the floor-rounded system already satisfies every Chvátal inequality
 of a totally dual integral presentation. -/
 private theorem floorPolyhedron_subset_chvatalClosure_of_tdi
-    (A : Matrix (Fin m) (Fin n) ℤ)
+    (A : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (hTDI : totally_dual_integral (A.map (Int.castRingHom ℚ)) b)
+    (hTDI : totally_dual_integral A b)
     {x : Fin n → ℝ}
     (hx : x ∈ polyhedron_le_set
-      (A.map (Int.castRingHom ℝ))
+      (A.map (Rat.castHom ℝ))
       (fun i ↦ (Int.floor (b i) : ℝ))) :
-    x ∈ chvatalClosure (A.map (Int.castRingHom ℝ)) (fun i ↦ (b i : ℝ)) Finset.univ := by
+    x ∈ chvatalClosure (A.map (Rat.castHom ℝ)) (fun i ↦ (b i : ℝ)) Finset.univ := by
   classical
-  let AReal : Matrix (Fin m) (Fin n) ℝ := A.map (Int.castRingHom ℝ)
-  let AQ : Matrix (Fin m) (Fin n) ℚ := A.map (Int.castRingHom ℚ)
+  let AReal : Matrix (Fin m) (Fin n) ℝ := A.map (Rat.castHom ℝ)
   let bReal : Fin m → ℝ := fun i ↦ (b i : ℝ)
   let floorB : Fin m → ℝ := fun i ↦ (Int.floor (b i) : ℝ)
   have hfloorLe : ∀ i, floorB i ≤ bReal i := by
@@ -161,12 +147,12 @@ private theorem floorPolyhedron_subset_chvatalClosure_of_tdi
     -- Record the integral objective induced by the Chvátal multiplier once.
     funext j
     exact (Classical.choose_spec (hu.exists_int (Finset.mem_univ j))).symm
-  have huRat : u ∈ rational_dual_feasible_region AQ c := by
+  have huRat : u ∈ rational_dual_feasible_region A c := by
     -- The multiplier is a feasible dual point for the induced integral objective.
     rw [mem_rational_dual_feasible_region_iff]
     refine ⟨?_, fun i ↦ hu.nonneg i⟩
-    simpa [AQ, AReal, c] using hcEq.symm
-  have hFinite : rational_primal_has_finite_optimum AQ b c :=
+    simpa [AReal, c] using hcEq.symm
+  have hFinite : rational_primal_has_finite_optimum A b c :=
     rationalPrimalFiniteOfDualWitness A b c hxBase huRat
   have hDual := hTDI c hFinite
   rw [rational_dual_has_integral_optimal_solution_iff] at hDual
@@ -186,7 +172,7 @@ private theorem floorPolyhedron_subset_chvatalClosure_of_tdi
     -- Both dual points realize the same integral objective `c`.
     calc
       yStar ᵥ* AReal = (fun j ↦ (c j : ℝ)) := by
-        simpa [AQ, AReal, c] using hyRow
+        simpa [AReal, c] using hyRow
       _ = u ᵥ* AReal := hcEq
   have hyFloorLe :
       yStar ⬝ᵥ floorB ≤
@@ -236,6 +222,46 @@ private theorem floorPolyhedron_subset_chvatalClosure_of_tdi
     _ ≤ (((Int.floor (yStar ⬝ᵥ bReal) : ℤ) : ℝ)) := hyFloorLe
     _ ≤ (((Int.floor (u ⬝ᵥ bReal) : ℤ) : ℝ)) := hyFloorOptLe
 
+/-- The unconditional inclusion under the rational TDI definition on p. 155. -/
+theorem exercise_5_17_rational_subset
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (ht : totally_dual_integral A b) :
+    rational_matrix_polyhedron A (fun i => (⌊b i⌋ : ℚ)) ⊆
+      chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ := by
+  intro x hx
+  apply floorPolyhedron_subset_chvatalClosure_of_tdi A b ht
+  simpa [rational_matrix_polyhedron,mem_polyhedron_le_set_iff] using hx
+
+/-- In the other direction, rows with integral right-hand side need no
+rounding. On the remaining rows it suffices to have integral coefficients. -/
+theorem exercise_5_17_rowwise_reverse
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
+    (rows : ∀ i, (∃ z : ℤ, b i = z) ∨ (∀ j, ∃ z : ℤ, A i j = z)) :
+    chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ ⊆
+      rational_matrix_polyhedron A (fun i => (⌊b i⌋ : ℚ)) := by
+  intro x hx i
+  rw [mem_chvatalClosure_iff] at hx
+  rcases rows i with ⟨z,e⟩|h
+  · have l := hx.1 i
+    simpa [e] using l
+  have mul : IsChvatalMultiplier (A.map (Rat.castHom ℝ)) Finset.univ (Pi.single i (1:ℝ)) := by
+    rw [isChvatalMultiplier_iff]
+    refine ⟨?_,?_,fun j hj => (hj (Finset.mem_univ _)).elim⟩
+    · intro k; by_cases e : k = i
+      · subst k; simp
+      · simp [e]
+    intro j _
+    obtain ⟨z,hz⟩ := h j
+    exact ⟨z,by simp [hz]⟩
+  simpa [Matrix.mulVec,dotProduct,Pi.single_apply] using hx.2 _ mul
+
+theorem exercise_5_17_rowwise_eq
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (ht : totally_dual_integral A b)
+    (rows : ∀ i, (∃ z : ℤ, b i = z) ∨ (∀ j, ∃ z : ℤ, A i j = z)) :
+    chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ =
+      rational_matrix_polyhedron A (fun i => (⌊b i⌋ : ℚ)) :=
+  Set.Subset.antisymm (exercise_5_17_rowwise_reverse A b rows)
+    (exercise_5_17_rational_subset A b ht)
+
 /-- Exercise 5.17. Let `P = {x ∈ ℝ^n | A x ≤ b}` where `A x ≤ b` is a totally dual integral
 system with integral matrix `A`, and let `S = P ∩ ℤ^n`. Then the pure-integer Chvátal closure of
 this system is exactly `{x ∈ ℝ^n | A x ≤ ⌊b⌋}`. -/
@@ -259,7 +285,9 @@ theorem exercise_5_17_chvatalClosure_eq_floor_polyhedron
   · intro hx
     -- Route correction: use total dual integrality to prove every Chvátal inequality on the
     -- floor-rounded system instead of rebuilding the closure through the generic integer hull.
-    exact floorPolyhedron_subset_chvatalClosure_of_tdi A b hTDI hx
+    have hr := @floorPolyhedron_subset_chvatalClosure_of_tdi m n
+      (A.map (Int.castRingHom ℚ)) b hTDI x
+    simpa using hr (by simpa using hx)
 
 /-- The floor-rounded polyhedron from Exercise 5.17 is canonically the Chapter 4 owner
 `rational_matrix_polyhedron` on the integral matrix `A` and the floored right-hand side `⌊b⌋`. -/
@@ -285,4 +313,78 @@ theorem mem_exercise_5_17_chvatalClosure_iff
       (A.map (Int.castRingHom ℝ)) *ᵥ x ≤ fun i ↦ (Int.floor (b i) : ℝ) := by
   rw [exercise_5_17_chvatalClosure_eq_floor_polyhedron A b hTDI, mem_polyhedron_le_set_iff]
 
+end Exercise517
+
+namespace Exercise517
+
+def A : Matrix (Fin 1) (Fin 1) ℚ := Matrix.of fun _ _ => 1 / 2
+def b : Fin 1 → ℚ := fun _ => 1 / 2
+
+theorem halfRowTDI : totally_dual_integral A b := by
+  intro c hc
+  obtain ⟨x,hx,_,hmax⟩ := hc
+  have h : (x 0) / 2 ≤ 1 / 2 := by
+    have hh := hx 0
+    norm_num [A,b,Matrix.mulVec,dotProduct,Fin.sum_univ_one] at hh
+    linarith
+  have hm : (fun _ : Fin 1 => x 0 - 1) ∈ rational_matrix_polyhedron A b := by
+    intro i
+    norm_num [A,b,Matrix.mulVec,dotProduct,Fin.sum_univ_one]
+    linarith
+  have hcomp := hmax (Set.mem_image_of_mem _ hm)
+  norm_num [dotProduct,Fin.sum_univ_one] at hcomp
+  have hpos : (0 : ℝ) ≤ c 0 := by linarith
+  let y : Fin 1 → ℝ := fun _ => 2 * (c 0 : ℝ)
+  have hy : y ∈ rational_dual_feasible_region A c := by
+    constructor
+    · ext j
+      fin_cases j
+      norm_num [y,A,Matrix.vecMul,dotProduct,Fin.sum_univ_one]
+      ring
+    · intro i
+      exact mul_nonneg (by norm_num) hpos
+  refine ⟨y, hy, mem_integerVectors_iff.mpr ⟨fun _ => 2 * c 0, ?_⟩,
+    Set.mem_image_of_mem _ hy, ?_⟩
+  · ext i
+    simp [y]
+  · rintro _ ⟨z,hz,rfl⟩
+    have he := congrFun hz.1 0
+    norm_num [A,Matrix.vecMul,dotProduct,Fin.sum_univ_one] at he
+    norm_num [dotProduct,Fin.sum_univ_one,b,y]
+    linarith
+
+theorem halfRowCounterexample :
+    totally_dual_integral A b ∧
+    chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ ≠
+      rational_matrix_polyhedron A (fun i => (⌊b i⌋ : ℚ)) := by
+  refine ⟨halfRowTDI, ?_⟩
+  have hmem : (fun _ : Fin 1 => (1 : ℝ)) ∈
+      chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ := by
+    apply (mem_chvatalClosure_expanded_iff _ _ _ _).mpr
+    constructor
+    · intro i
+      norm_num [A,b,Matrix.mulVec,dotProduct,Fin.sum_univ_one]
+    · intro u _ hu _
+      obtain ⟨z,hz⟩ := hu 0 (Finset.mem_univ _)
+      norm_num [A,Matrix.vecMul,dotProduct,Fin.sum_univ_one] at hz
+      norm_num [A,b,Matrix.vecMul,dotProduct,Fin.sum_univ_one]
+      simp only [one_div] at hz
+      simp [hz]
+  intro eq
+  rw [eq] at hmem
+  have h := hmem 0
+  norm_num [A,b,Matrix.mulVec,dotProduct,Fin.sum_univ_one] at h
+
+theorem halfRow_strict :
+    rational_matrix_polyhedron A (fun i => (⌊b i⌋ : ℚ)) ⊂
+      chvatalClosure (A.map (Rat.castHom ℝ)) (fun i => (b i : ℝ)) Finset.univ :=
+  Set.ssubset_iff_subset_ne.mpr
+    ⟨exercise_5_17_rational_subset A b halfRowTDI,Ne.symm halfRowCounterexample.2⟩
+
+theorem printed_false :
+    ¬ (∀ (m n : ℕ) (M : Matrix (Fin m) (Fin n) ℚ) (d : Fin m → ℚ),
+      totally_dual_integral M d →
+      chvatalClosure (M.map (Rat.castHom ℝ)) (fun i => (d i : ℝ)) Finset.univ =
+        rational_matrix_polyhedron M (fun i => (⌊d i⌋ : ℚ))) :=
+  fun all => halfRowCounterexample.2 (all _ _ A b halfRowTDI)
 end Exercise517

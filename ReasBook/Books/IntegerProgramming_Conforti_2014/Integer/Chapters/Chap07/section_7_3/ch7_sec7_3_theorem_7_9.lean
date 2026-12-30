@@ -387,7 +387,7 @@ theorem flow_cover_value_le_of_mem_convexHull
 
 /-- Helper for Theorem 7.9: a sharp valid linear inequality identifies its equality set with the
 corresponding exposed face. -/
-theorem separatorEqualitySet_eq_toExposed_of_mem
+theorem FlowCover79.separatorEqualitySet_eq_toExposed_of_mem
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {P : Set E} {L : E →ₗ[ℝ] ℝ} {δ : ℝ} {x₀ : E}
     (hvalid : ∀ x ∈ P, L x ≤ δ)
@@ -553,7 +553,7 @@ theorem flow_cover_face_isExposed
           ((Fin n → ℝ) × (Fin n → ℝ)) →L[ℝ] ℝ).toExposed
             (convexHull ℝ (single_node_flow_set a b)) := by
     rw [hface_eq]
-    exact separatorEqualitySet_eq_toExposed_of_mem hvalid hx0_face.1 hx0_eq
+    exact FlowCover79.separatorEqualitySet_eq_toExposed_of_mem hvalid hx0_face.1 hx0_eq
   -- Rewriting the equality face as a `toExposed` set gives the canonical exposed-face fact.
   rw [hface_toExposed]
   exact ContinuousLinearMap.toExposed.isExposed

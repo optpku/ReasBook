@@ -538,7 +538,34 @@ theorem face_ne_iff_affineSpan_ne
   · intro hAff hFF'
     exact hAff (congrArg (affineSpan ℝ) hFF')
 
-/-- Part (6) of Proposition 3.25. If one face of a polyhedron is properly
+/-- Dimension with the convention of Section 3.4, including the empty face. -/
+noncomputable def faceDimension325 (S : Set (Fin n → ℝ)) : ℤ := by
+  classical
+  exact if S.Nonempty then (Module.finrank ℝ (affineSpan ℝ S).direction : ℤ) else -1
+
+@[simp] theorem faceDimension325_empty :
+    faceDimension325 (∅ : Set (Fin n → ℝ)) = -1 := by simp [faceDimension325]
+
+/-- Proposition 3.25 (v). The subtraction takes place in the integers. -/
+theorem faceDimension325_le_sub_one_of_ssubset
+    (hP : is_polyhedron P) (hF : IsExposed ℝ P F) (hF' : IsExposed ℝ P F') (hFF' : F ⊂ F') :
+    faceDimension325 F ≤ faceDimension325 F' - 1 := by
+  have hn : F'.Nonempty := by
+    obtain ⟨x,hx,_⟩ := Set.exists_of_ssubset hFF'
+    exact ⟨x,hx⟩
+  rw [faceDimension325,faceDimension325,if_pos hn]
+  split
+  · rename_i h
+    obtain ⟨x,hx⟩ := h
+    have hlt : affineSpan ℝ F < affineSpan ℝ F' :=
+      lt_of_le_of_ne (affineSpan_mono ℝ hFF'.subset)
+        ((face_ne_iff_affineSpan_ne hP hF hF').mp hFF'.ne)
+    have hdim := Submodule.finrank_lt_finrank_of_lt
+      (AffineSubspace.direction_lt_of_nonempty hlt ⟨x,subset_affineSpan ℝ _ hx⟩)
+    omega
+  · omega
+
+/-- Natural-number consequence of Proposition 3.25 (v). If one face of a polyhedron is properly
 contained in another, then its dimension is at least one smaller, measured by
 the direction of the affine hull. -/
 theorem finrank_direction_affineSpan_le_sub_one_of_ssubset

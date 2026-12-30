@@ -1591,136 +1591,6 @@ structure ReducedBasisSelector (n : ℕ) where
       Submodule.span ℤ (Set.range (basis B))
   reduced : ∀ B : RationalBasis n, IsReducedBasis (basis B)
 
-namespace ReducedBasisSelector
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: use the input basis at time
-zero and the selected reduced basis at every positive time. -/
-noncomputable def basisAt {n : ℕ} (S : ReducedBasisSelector n) :
-    RationalBasis n → ℕ → Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
-  fun B t ↦ if t = 0 then B.basis else S.basis B
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the selector run starts from
-the input basis. -/
-lemma basisAt_zero {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) :
-    S.basisAt B 0 = B.basis := by
-  -- The zero branch of the run is definitionally the original input.
-  simp [basisAt]
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: every positive time in the
-selector run contains the chosen reduced basis. -/
-lemma basisAt_of_pos {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n)
-    (t : ℕ) (ht : 0 < t) :
-    S.basisAt B t = S.basis B := by
-  -- Positivity excludes the input branch of `basisAt`.
-  simp [basisAt, Nat.ne_of_gt ht]
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: every basis in the selector
-run spans the original lattice. -/
-lemma basisAt_span {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) (t : ℕ) :
-    (EuclideanSpace.equiv (Fin n) ℝ).symm ''
-        matrix_generated_lattice (B.basisMatrix.map (Rat.castHom ℝ)) =
-      Submodule.span ℤ (Set.range (S.basisAt B t)) := by
-  -- Split the run into its input state and its stable reduced state.
-  by_cases ht : t = 0
-  · rw [ht, S.basisAt_zero]
-    exact B.inputBasis_span
-  · rw [basisAt, if_neg ht]
-    exact S.spans B
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: every positive state of the
-selector run satisfies the size-reduction condition. -/
-lemma basisAt_conditionI {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n)
-    (t : ℕ) (ht : 0 < t) :
-    basis_reduction_condition_i (S.basisAt B t) := by
-  -- Rewrite a positive state to the selected basis and project reducedness condition (i).
-  rw [S.basisAt_of_pos B t ht]
-  exact (S.reduced B).condition_i
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: time one satisfies the first
-reduction condition. -/
-lemma basisAt_one_conditionI {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) :
-    basis_reduction_condition_i (S.basisAt B 1) := by
-  -- Time one is positive, so the positive-state certificate applies.
-  exact S.basisAt_conditionI B 1 Nat.zero_lt_one
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: time one satisfies the second
-reduction condition. -/
-lemma basisAt_one_conditionII {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) :
-    basis_reduction_condition_ii (S.basisAt B 1) := by
-  -- Time one is the selected reduced basis, so project reducedness condition (ii).
-  rw [S.basisAt_of_pos B 1 Nat.zero_lt_one]
-  exact (S.reduced B).condition_ii
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the constant termination
-index one has a constant polynomial bound. -/
-lemma polynomial_iteration_bound (n : ℕ) :
-    ∃ p : Polynomial ℕ, ∀ B : RationalBasis n, 1 ≤ p.eval B.encodingSize := by
-  -- The constant polynomial `1` evaluates to the chosen termination index.
-  refine ⟨Polynomial.C 1, ?_⟩
-  intro B
-  simp
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the zero operation count has a
-constant polynomial bound. -/
-lemma polynomial_bit_bound (n : ℕ) :
-    ∃ p : Polynomial ℕ, ∀ B : RationalBasis n, 0 ≤ p.eval B.encodingSize := by
-  -- The constant zero polynomial bounds the stipulated zero operation count.
-  refine ⟨Polynomial.C 0, ?_⟩
-  intro B
-  simp
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: a same-lattice reduced-basis
-selector yields the one-step algorithm required by Theorem 9.6. -/
-noncomputable def toAlgorithm {n : ℕ} (S : ReducedBasisSelector n) :
-    LovaszBasisReductionAlgorithm n :=
-  { basisAt := S.basisAt
-    terminationIndex := fun _ ↦ 1
-    bitOperationCount := fun _ ↦ 0
-    starts_from_input := S.basisAt_zero
-    preserves_lattice := S.basisAt_span
-    size_reduction := S.basisAt_conditionI
-    termination_condition_i := S.basisAt_one_conditionI
-    termination_condition_ii := S.basisAt_one_conditionII
-    polynomial_iteration_bound := polynomial_iteration_bound n
-    polynomial_bit_bound := polynomial_bit_bound n }
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the algorithm packaged from
-a selector uses the selector's basis at every step. -/
-lemma toAlgorithm_basisAt {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) (t : ℕ) :
-    S.toAlgorithm.basisAt B t = S.basisAt B t := by
-  -- Expose the basis projection without unfolding the construction at later call sites.
-  rfl
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the selector algorithm's
-stored termination index is its single reduction step. -/
-lemma toAlgorithm_terminationIndex {n : ℕ} (S : ReducedBasisSelector n)
-    (B : RationalBasis n) :
-    S.toAlgorithm.terminationIndex B = 1 := by
-  -- Expose the termination projection without unfolding the construction at later call sites.
-  rfl
-
-/-- Helper for remote integer-programming proof cleanup
-`Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: the algorithm constructed
-from a selector has a reduced basis after its single reduction step. -/
-lemma toAlgorithm_reducedAtOne {n : ℕ} (S : ReducedBasisSelector n) (B : RationalBasis n) :
-    IsReducedBasis (S.toAlgorithm.basisAt B 1) := by
-  -- Combine the two reduction certificates already established for the selected basis at time one.
-  exact ⟨S.basisAt_one_conditionI B, S.basisAt_one_conditionII B⟩
-
-end ReducedBasisSelector
-
 /-- Helper for remote integer-programming proof cleanup
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean`: every rational lattice admits
 a basis satisfying both Lovász reduction conditions. -/
@@ -1752,7 +1622,7 @@ theorem RationalBasis.exists_reducedBasis_sameLattice {n : ℕ} (B : RationalBas
     exact hpotentialEq.symm
   have hconditionII :
       basis_reduction_condition_ii (B.basisAfterUnimodular V hV) := by
-    unfold basis_reduction_condition_ii
+    apply LegacyReduction.to_condition_ii
     intro q
     have hkBound : q.val < n := Nat.lt_of_lt_pred q.2
     have hjBound : q.val + 1 < n := Nat.succ_lt_of_lt_pred q.2
@@ -1802,19 +1672,7 @@ theorem exists_reducedBasisSelector (n : ℕ) : Nonempty (ReducedBasisSelector n
   · exact hbSpan
   · exact hbReduced
 
-/-- remote integer-programming proof cleanup Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_1_theorem_9_6.lean — https://en.wikipedia.org/wiki/Lenstra%E2%80%93Lenstra%E2%80%93Lov%C3%A1sz_lattice_basis_reduction_algorithm
-
-ch9_sec9_1_1_theorem_9_6
-
-Theorem 9.6. Lovász' basis reduction algorithm terminates, and it runs in polynomial time in the
-input size of the original basis. -/
-theorem ch9_sec9_1_1_theorem_9_6
-    (n : ℕ) :
-    Nonempty (LovaszBasisReductionAlgorithm n) := by
-  -- Select reduced representatives, then package the stable one-step run.
-  obtain ⟨S⟩ := exists_reducedBasisSelector n
-  exact ⟨S.toAlgorithm⟩
-
+/- The selector above proves pointwise existence only. A one-step jump
+to the selected basis with a stipulated zero bit cost cannot certify
+the running time of the procedure in Theorem 9.6. -/
 end Theorem96
-
-#print axioms ch9_sec9_1_1_theorem_9_6

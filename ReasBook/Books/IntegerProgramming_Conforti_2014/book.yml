@@ -24,13 +24,13 @@
       "github": null
     }
   ],
-  "coverage": "Review candidate containing all received chapter modules Chap01 through Chap10. Five original admit bodies replaced. Only 2/5 original target axiom outputs are available; root compilation remains pending. First-party project-level attribution to formalization contributors Ziyu Wang and Zaiwen Wen was confirmed by the submitter; 55 modules preserve Cameron Freer notices. Textbook-to-source coverage has not been independently established.",
+  "coverage": "Chapters 1–10, with 2,620 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 lacks the stated search time bound. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.",
   "statistics": {
-    "declarations": 17080,
-    "theorem_lemma_example": 13030,
-    "other_declarations": 4050,
-    "lean_files": 1065,
-    "lean_lines": 469843,
+    "declarations": 34670,
+    "theorem_lemma_example": 23368,
+    "other_declarations": 11302,
+    "lean_files": 2659,
+    "lean_lines": 649836,
     "proof_completion": null,
     "sorry": 0,
     "admit": 0

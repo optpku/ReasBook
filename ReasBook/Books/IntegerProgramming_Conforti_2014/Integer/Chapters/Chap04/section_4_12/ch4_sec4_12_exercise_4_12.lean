@@ -38,7 +38,7 @@ noncomputable abbrev incidenceMatrix : Matrix V D.Arc ℚ :=
   M
 
 /-- The undirected support graph of a finite set of arcs, obtained by forgetting orientations. -/
-abbrev supportGraph (F : Finset D.Arc) : SimpleGraph V :=
+noncomputable abbrev supportGraph (F : Finset D.Arc) : SimpleGraph V :=
   (arc_induced_digraph (fun e : D.Arc ↦ e.tail) (fun e ↦ e.head) F).toSimpleGraphInclusive
 
 /-- A finite set of arcs contains a cycle when its orientation-forgetting support graph contains a
@@ -931,5 +931,69 @@ theorem incidenceMatrix_rank_eq_card_vertices_sub_card_connectedComponents
     exact Nat.eq_sub_of_add_eq hsum'
   -- Solve the resulting additive cardinality identity for the rank term.
   exact hrank_nat.trans (congrArg (fun n ↦ Fintype.card V - n) hcomp)
+
+end Digraph
+
+namespace Digraph
+
+variable {V : Type} (D : Digraph V)
+
+/-- Keep arc multiplicities when forgetting orientation. A loop counts as
+a one-edge cycle and opposite arcs as a two-edge cycle. -/
+def HasArcCycle (F : Finset D.Arc) : Prop :=
+  D.HasUndirectedCycle F ∨
+    ∃ e ∈ F, ∃ f ∈ F, e.tail = f.head ∧ e.head = f.tail
+
+/-- Exercise 4.12 (1) for arbitrary digraphs. Only the selected arcs matter. -/
+theorem incidenceMatrix_columns_linearIndependent_iff_no_arc_cycle (F : Finset D.Arc) :
+    LinearIndependent ℚ (fun e : ↥F => fun v : V => D.incidenceMatrix v e.val) ↔
+      ¬ D.HasArcCycle F := by
+  classical
+  let col := fun e : ↥F => fun v : V => D.incidenceMatrix v e.val
+  by_cases h : ∃ e ∈ F, ∃ f ∈ F, e.tail = f.head ∧ e.head = f.tail
+  · refine iff_of_false ?_ (fun hn => hn (Or.inr h))
+    obtain ⟨e,he,f,hf,h1,h2⟩ := h
+    let i : ↥F := ⟨e,he⟩
+    let j : ↥F := ⟨f,hf⟩
+    let c : ↥F → ℚ := fun a => (if a = i then 1 else 0) + (if a = j then 1 else 0)
+    have hz : ∑ a, c a • col a = 0 := by
+      have hc : col i + col j = 0 := by
+        funext v
+        simp only [col,i,j,Pi.add_apply,Pi.zero_apply,incidenceMatrix,digraph_incidence_matrix,
+          h1,h2]
+        ring
+      simpa [c,add_smul,ite_smul,Finset.sum_add_distrib] using hc
+    intro hli
+    have hi := (Fintype.linearIndependent_iff.mp hli) c hz i
+    by_cases hij : i = j <;> norm_num [c,hij] at hi
+  let E := arc_induced_digraph (fun e : D.Arc => e.tail) (fun e => e.head) F
+  have ha : Std.Asymm E.Adj := by
+    constructor
+    rintro u v ⟨e,he,ht,hh⟩ ⟨f,hf,ht',hh'⟩
+    exact h ⟨e,he,f,hf,ht.trans hh'.symm,hh.trans ht'.symm⟩
+  let emb : ↥F ↪ E.Arc :=
+    ⟨fun e => ⟨e.val.val,e.val,e.property,rfl,rfl⟩,
+      fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun a : E.Arc => a.val) h))⟩
+  let T := F.attach.map emb
+  let g : ↥F → ↥T := fun e => ⟨emb e,Finset.mem_map.mpr ⟨e,Finset.mem_attach _ _,rfl⟩⟩
+  have hg : Function.Bijective g := by
+    refine ⟨fun _ _ h => emb.injective (congrArg Subtype.val h),?_⟩
+    rintro ⟨a,ha⟩
+    obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp ha
+    exact ⟨i,rfl⟩
+  have hs : E.supportGraph T = D.supportGraph F := by
+    have heq : arc_induced_digraph (fun e : E.Arc => e.tail) (fun e => e.head) T = E := by
+      ext u v
+      constructor
+      · rintro ⟨e,he,rfl,rfl⟩
+        exact e.property
+      · rintro ⟨e,he,rfl,rfl⟩
+        exact ⟨(g ⟨e,he⟩).val,(g ⟨e,he⟩).property,rfl,rfl⟩
+    exact congrArg Digraph.toSimpleGraphInclusive heq
+  have ht := E.incidenceMatrix_columns_linearIndependent_iff_no_cycle ha T
+  rw [← linearIndependent_equiv (Equiv.ofBijective g hg)] at ht
+  unfold HasUndirectedCycle at ht
+  rw [hs] at ht
+  simpa only [HasArcCycle,h,or_false] using ht
 
 end Digraph

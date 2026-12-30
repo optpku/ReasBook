@@ -54,11 +54,111 @@ representation of its solution polyhedron `P`, then the inequality subsystem has
 `P` has facets. This is the canonical theorem `minimal_representation_facet_rows_count`. -/
 recall minimal_representation_facet_rows_count
 
-/- Corollary 3.32 (4): the rank and facet-count equalities above are necessary consequences of a
-minimal representation, but they are not by themselves a converse criterion for the owner
-`is_minimal_representation`. That owner also contains the affine-hull equation description
-`eq_affine_hull` and the rowwise/facetwise correspondence fields `row_is_facet` and
-`facets_exhausted`, so this file does not introduce a converse theorem from the numerical
-equalities alone. -/
+/-- In any mixed description, every facet is cut out by at least one inequality
+row. Among the positive terms of a Farkas certificate, choose a row slack at
+a point outside the facet. Its proper face contains the facet and must equal it. -/
+theorem mixed_facet_is_row_face {F : Set (Fin n → ℝ)} (hF : is_facet P F) :
+    ∃ i, F = face_set P (Aineq i) (bineq i) := by
+  obtain ⟨hexp, hne, hsub⟩ := hF.isProper
+  obtain ⟨c, δ, hvalid, hface⟩ := hexp.exists_eq_face_set_of_nonempty hne
+  obtain ⟨x, hx, hxF⟩ := Set.exists_of_ssubset hsub
+  obtain ⟨u, v, hu, hrow, hδ⟩ :=
+    (valid_inequality_iff_exists_mixed_row_multiplier Aineq bineq Aeq beq c δ
+      ⟨x, hx⟩).mp hvalid
+  have heval (y) (hy : y ∈ P) :
+      u ⬝ᵥ (Aineq *ᵥ y) + v ⬝ᵥ beq = c ⬝ᵥ y := by
+    rw [← hy.2, Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec, ← add_dotProduct, hrow]
+  have htight (y) (hyF : y ∈ F) : u ⬝ᵥ (Aineq *ᵥ y) = u ⬝ᵥ bineq := by
+    obtain ⟨hy, hyδ⟩ := mem_face_set_iff.mp (hface ▸ hyF : y ∈ face_set P c δ)
+    have hle := dotProduct_le_dotProduct_of_nonneg_left hy.1 hu
+    linarith [heval y hy]
+  have hxlt : c ⬝ᵥ x < δ :=
+    lt_of_le_of_ne (hvalid hx) fun he ↦ hxF (hface.symm ▸ mem_face_set_iff.mpr ⟨hx, he⟩)
+  obtain ⟨y₀, hy₀⟩ := hne
+  have hy₀δ := (mem_face_set_iff.mp (hface ▸ hy₀ : y₀ ∈ face_set P c δ)).2
+  have hsum : 0 < ∑ i, u i * (bineq i - (Aineq *ᵥ x) i) := by
+    change 0 < u ⬝ᵥ (bineq - Aineq *ᵥ x)
+    rw [dotProduct_sub]
+    linarith [heval x hx, heval y₀ (hsub.1 hy₀), htight y₀ hy₀]
+  obtain ⟨i, _, hi⟩ := (Finset.sum_pos_iff_of_nonneg
+    (fun j _ ↦ mul_nonneg (hu j) (sub_nonneg.mpr (hx.1 j)))).mp hsum
+  have hui : 0 < u i := lt_of_le_of_ne (hu i)
+    (Ne.symm (mul_ne_zero_iff.mp hi.ne').1)
+  have hsubi : F ⊆ face_set P (Aineq i) (bineq i) := by
+    intro y hy
+    have hyp := hsub.1 hy
+    refine mem_face_set_iff.mpr ⟨hyp, ?_⟩
+    apply eq_of_positive_dotProduct_sub_eq_zero u (Aineq *ᵥ y) bineq hu hyp.1 _ hui
+    change u ⬝ᵥ (bineq - Aineq *ᵥ y) = 0
+    rw [dotProduct_sub, htight y hy, sub_self]
+  refine ⟨i, (hF.maximal _ ?_ hsubi).symm⟩
+  refine ⟨isExposed_face_set_of_valid_inequality (fun _ hy ↦ hy.1 i), ⟨y₀, hsubi hy₀⟩,
+    fun _ hy ↦ (mem_face_set_iff.mp hy).1, ?_⟩
+  intro h
+  have he : (Aineq *ᵥ x) i = bineq i := (mem_face_set_iff.mp (h hx)).2
+  simp [he] at hi
+
+/-- The rank equality forces the equation solution space, already containing P,
+to have exactly the direction and dimension of its affine hull. -/
+lemma mixed_affine_hull_of_rank (hne : Set.Nonempty P)
+    (hr : Aeq.rank = n - Module.finrank ℝ (affineSpan ℝ P).direction) :
+    (affineSpan ℝ P : Set (Fin n → ℝ)) = {x | Aeq *ᵥ x = beq} := by
+  obtain ⟨x, hx⟩ := hne
+  let E := AffineSubspace.mk' x Aeq.mulVecLin.ker
+  have hE : (E : Set (Fin n → ℝ)) = {y | Aeq *ᵥ y = beq} := by
+    ext y
+    simp [E, AffineSubspace.mem_mk', LinearMap.mem_ker, Matrix.mulVec_sub, hx.2, sub_eq_zero]
+  have hle : affineSpan ℝ P ≤ E := by
+    apply affineSpan_le.mpr
+    rw [hE]
+    exact fun _ hy ↦ hy.2
+  have heq : (affineSpan ℝ P).direction = E.direction := by
+    apply Submodule.eq_of_le_of_finrank_le (AffineSubspace.direction_le hle)
+    rw [show E.direction = Aeq.mulVecLin.ker from AffineSubspace.direction_mk' _ _]
+    have hker : Module.finrank ℝ (LinearMap.ker Aeq.mulVecLin) = n - Aeq.rank := by
+      simpa using finrank_matrix_kernel_eq_card_sub_rank Aeq
+    omega
+  rw [AffineSubspace.eq_of_direction_eq_of_nonempty_of_le heq
+    ⟨x, subset_affineSpan ℝ P hx⟩ hle, hE]
+
+/-- Corollary 3.32. The three numerical conditions characterize minimality. -/
+theorem minimal_representation_iff_rank_and_facet_count (hne : Set.Nonempty P) :
+    is_minimal_representation P Aeq beq Aineq bineq ↔
+      Aeq.rank = meq ∧
+      Aeq.rank = n - Module.finrank ℝ (affineSpan ℝ P).direction ∧
+      mineq = {F : Set (Fin n → ℝ) | is_facet P F}.ncard := by
+  classical
+  constructor
+  · exact fun h ↦ ⟨h.full_row_rank,
+      minimal_representation_solution_set_rank_eq_ambient_sub_polyhedron_dim
+        Aeq beq Aineq bineq hne h,
+      minimal_representation_facet_rows_count P Aeq beq Aineq bineq h⟩
+  rintro ⟨hfull, hr, hcount⟩
+  let facets := {F : Set (Fin n → ℝ) | is_facet P F}
+  let f := fun i ↦ face_set P (Aineq i) (bineq i)
+  have hs : facets ⊆ Set.range f := by
+    intro F hF
+    obtain ⟨i, hi⟩ := mixed_facet_is_row_face Aeq beq Aineq bineq hF
+    exact ⟨i, hi.symm⟩
+  haveI : Fintype facets := ((Set.finite_range f).subset hs).fintype
+  have hchoose (F : facets) : ∃ i, f i = F.val := hs F.property
+  choose g hg using hchoose
+  have hgBij : Function.Bijective g := by
+    refine (Fintype.bijective_iff_injective_and_card g).mpr ⟨?_, ?_⟩
+    · intro F F' h
+      exact Subtype.ext ((hg F).symm.trans ((congrArg f h).trans (hg F')))
+    · rw [Fintype.card_fin, hcount]
+      exact (Nat.card_eq_fintype_card (α := facets)).symm
+  refine ⟨rfl, mixed_affine_hull_of_rank Aeq beq Aineq bineq hne hr, hfull, ?_, ?_⟩
+  · intro i
+    obtain ⟨F, rfl⟩ := hgBij.2 i
+    change is_facet P (f (g F))
+    rw [hg]
+    exact F.property
+  · intro F hF
+    refine ⟨g ⟨F, hF⟩, (hg ⟨F, hF⟩).symm, ?_⟩
+    intro i hi
+    obtain ⟨F', rfl⟩ := hgBij.2 i
+    exact congrArg g (Subtype.ext ((hg F').symm.trans hi.symm))
 
 end Corollary_3_32

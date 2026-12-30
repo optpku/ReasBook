@@ -647,7 +647,8 @@ private theorem hamiltonianPathEdge_mem_hamiltonianTourEdgeFinset
   classical
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hn
   have hm' : n = m + 2 := by omega
-  rw [hm'] at he ⊢
+  clear hm
+  subst n
   have he' :
       e ∈ (insert (hamiltonian_tour_closing_edge σ) (hamiltonian_path_edge_finset σ) :
         Finset (complete_graph_edges (m + 2))) :=
@@ -1402,8 +1403,9 @@ private theorem combGeneratorBoundOnTour
               subtour_elimination_value handle (hamiltonian_tour_incidence_vector σ) / 2) +
             (∑ i : Fin k, ((teeth i).card : ℝ) - (3 : ℝ) * k / 2 +
               subtour_elimination_value handle (hamiltonian_tour_incidence_vector σ) / 2) := by
-            gcongr
-      _ = (handle.card : ℝ) + ∑ i : Fin k, ((teeth i).card : ℝ) - (3 : ℝ) * k / 2 := by
+            exact add_le_add hhandle.le hsum_teeth
+      _ = (totalCard : ℝ) - (3 : ℝ) * k / 2 := by
+            simp only [totalCard,Nat.cast_add,Nat.cast_sum]
             ring
   have hcombDotNat :
       ∃ m : ℕ,
@@ -1418,32 +1420,13 @@ private theorem combGeneratorBoundOnTour
   have hbound' :
       (m : ℝ) ≤ (totalCard : ℝ) - (3 : ℝ) * (2 * t + 1) / 2 := by
     simpa [hm] using hbound
-  have htotal_ge : 3 * t + 2 ≤ totalCard := by
-    have hm_nonneg : (0 : ℝ) ≤ (m : ℝ) := by positivity
-    by_contra hlt
-    have hlt' : (totalCard : ℝ) < 3 * t + 2 := by
-      exact_mod_cast hlt
-    nlinarith [hbound', hm_nonneg]
-  have hm_nat :
-      m ≤ totalCard - (3 * t + 2) := by
-    by_contra hm_nat
-    have hm_lt : totalCard - (3 * t + 2) < m := Nat.lt_of_not_ge hm_nat
-    have hm_succ : totalCard - (3 * t + 1) ≤ m := by
-      omega
-    have hm_succ' : (totalCard : ℝ) - (3 * t + 1 : ℕ) ≤ (m : ℝ) := by
-      have hA1 : 3 * t + 1 ≤ totalCard := by omega
-      have hm_succ_nat : (((totalCard - (3 * t + 1) : ℕ) : ℕ) : ℝ) ≤ (m : ℝ) := by
-        exact_mod_cast hm_succ
-      simpa [Nat.cast_sub hA1] using hm_succ_nat
-    nlinarith [hbound', hm_succ']
-  rw [hm, comb_rhs]
-  have hrhs :
-      (((3 : ℕ) * (2 * t + 1) + 1) / 2 : ℕ) = 3 * t + 2 := by
-    ring_nf
-  rw [hrhs]
-  have hm_nat' : (m : ℝ) ≤ (((totalCard - (3 * t + 2) : ℕ) : ℕ) : ℝ) := by
-    exact_mod_cast hm_nat
-  simpa [totalCard, Nat.cast_sub htotal_ge, Nat.cast_add, Nat.cast_sum] using hm_nat'
+  have hnats : 2*m + 3*(2*t+1) ≤ 2*totalCard := by
+    have hh : 2*(m:ℝ) + 3*(2*(t:ℝ)+1) ≤ 2*(totalCard:ℝ) := by linarith only [hbound']
+    exact_mod_cast hh
+  have hround : m + ((3*(2*t+1)+1)/2) ≤ totalCard := by omega
+  rw [hm,comb_rhs,le_sub_iff_add_le]
+  have hr : (m:ℝ) + (((3*(2*t+1)+1)/2 : ℕ):ℝ) ≤ (totalCard:ℝ) := by exact_mod_cast hround
+  simpa only [totalCard,Nat.cast_add,Nat.cast_sum] using hr
 
 /-- Helper for Proposition 7.20: the direct Hamiltonian-tour comb bound is the final generator
 inequality, so no separate nat-cast rounding witness is needed. -/

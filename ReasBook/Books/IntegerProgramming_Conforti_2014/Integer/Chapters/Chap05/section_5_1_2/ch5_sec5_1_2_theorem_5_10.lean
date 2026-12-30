@@ -119,18 +119,18 @@ theorem appendEquiv_image_mixed_split_hull
 
 /-- The mixed split closure `P^split` is the intersection of `P^(π, π₀)` over all nonzero
 integral split vectors on the integer block and all integral right-hand sides. -/
-def mixed_split_closure
+def MixedBlocks.mixed_split_closure
     (P : Set (MixedRealPoint nI nC)) : Set (MixedRealPoint nI nC) :=
   ⋂ π : {π : Fin nI → ℤ // π ≠ 0}, ⋂ π0 : ℤ, mixed_split_hull P π.1 π0
 
-/-- Membership in `mixed_split_closure P` means belonging to every mixed split hull
+/-- Membership in `MixedBlocks.mixed_split_closure P` means belonging to every mixed split hull
 `P^(π, π₀)` defined by nonzero integral split data on the integer block. -/
-theorem mem_mixed_split_closure_iff
+theorem MixedBlocks.mem_mixed_split_closure_iff
     (P : Set (MixedRealPoint nI nC))
     (xy : MixedRealPoint nI nC) :
-    xy ∈ mixed_split_closure P ↔
+    xy ∈ MixedBlocks.mixed_split_closure P ↔
       ∀ π : {π : Fin nI → ℤ // π ≠ 0}, ∀ π0 : ℤ, xy ∈ mixed_split_hull P π.1 π0 := by
-  simp [mixed_split_closure]
+  simp [MixedBlocks.mixed_split_closure]
 
 /-- Helper for sorry cleanup existing repo batch3 ch5_sec5_1_2_theorem_5_10: the rational block
 matrix obtained by concatenating the integer and continuous constraint columns. -/
@@ -654,7 +654,7 @@ private theorem mixedSplitClosureEqIndependentSupportCutSystem
     (A_C : Matrix (Fin m) (Fin nC) ℝ)
     (b : Fin m → ℝ)
     (hnI : nI ≠ 0) :
-    mixed_split_closure (real_mixed_polyhedron A_I A_C b) =
+    MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b) =
       {xy | xy ∈ real_mixed_polyhedron A_I A_C b ∧
         ∀ u : Fin m → ℝ,
           IsMixedGomoryFractionalCutMultiplier A_I A_C b u →
@@ -663,7 +663,7 @@ private theorem mixedSplitClosureEqIndependentSupportCutSystem
   ext xy
   constructor
   · intro hxyClosure
-    have hclosure := (mem_mixed_split_closure_iff
+    have hclosure := (MixedBlocks.mem_mixed_split_closure_iff
       (real_mixed_polyhedron A_I A_C b) xy).mp hxyClosure
     have hnI_pos : 0 < nI := Nat.pos_of_ne_zero hnI
     let j0 : Fin nI := ⟨0, hnI_pos⟩
@@ -707,7 +707,7 @@ private theorem mixedSplitClosureEqIndependentSupportCutSystem
       exact mixedGomoryCutValidOnSplitHull
         A_I A_C b u πu hπuEq hu xy hxySplit
   · rintro ⟨hxyPoly, hxyCuts⟩
-    rw [mem_mixed_split_closure_iff]
+    rw [MixedBlocks.mem_mixed_split_closure_iff]
     intro π π0
     have hxyPolyFlat :
         Fin.append xy.1 xy.2 ∈ polyhedron_le_set (mixedConstraintMatrix A_I A_C) b := by
@@ -739,14 +739,14 @@ private theorem mixedSplitClosureEqIndependentSupportCutSystem
 block is empty, there are no nonzero split vectors and the mixed split closure is universal. -/
 private lemma mixedSplitClosureEqUnivOfIntegerDimensionZero
     (P : Set (MixedRealPoint 0 nC)) :
-    mixed_split_closure P = Set.univ := by
+    MixedBlocks.mixed_split_closure P = Set.univ := by
   -- The indexing subtype of nonzero functions `Fin 0 → ℤ` is empty.
   ext xy
   constructor
   · intro _
     trivial
   · intro _
-    rw [mem_mixed_split_closure_iff]
+    rw [MixedBlocks.mem_mixed_split_closure_iff]
     intro π
     exfalso
     apply π.2
@@ -1862,7 +1862,7 @@ Theorem 5.10 (Cook et al. [90]). Let `P ⊆ ℝ^I × ℝ^C` be a rational polyhe
 theorem mixed_split_closure_is_rational_mixed_polyhedron
     (P : Set (MixedRealPoint nI nC))
     (hP : is_rational_mixed_polyhedron P) :
-    is_rational_mixed_polyhedron (mixed_split_closure P) := by
+    is_rational_mixed_polyhedron (MixedBlocks.mixed_split_closure P) := by
   -- Extract rational matrix data for the ambient polyhedron first.
   rcases existsRationalMixedPolyhedronPresentation P hP with ⟨m, A_I, A_C, b, rfl⟩
   by_cases hnI : nI = 0

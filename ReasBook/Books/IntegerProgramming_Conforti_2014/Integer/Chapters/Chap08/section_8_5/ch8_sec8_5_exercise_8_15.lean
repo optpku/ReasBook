@@ -30,7 +30,7 @@ def arc_pattern_open (q : ArcPattern K) : ℝ :=
 def arc_pattern_flow (q : ArcPattern K) (k : K) : ℝ :=
   ((q.2 k).toNat : ℝ)
 
-noncomputable local instance : DecidableEq V := Classical.decEq _
+noncomputable local instance network815DecidableVertex : DecidableEq V := Classical.decEq _
 
 /-- The right-hand side of the unit flow-balance equation for commodity `k` at vertex `v`, written
 as the source indicator minus the sink indicator. -/
@@ -50,8 +50,8 @@ section ArcBlock
 
 variable [Fintype K]
 
-noncomputable local instance : DecidableEq (ArcPattern K) := Classical.decEq _
-noncomputable local instance : Fintype (ArcPattern K) := by
+noncomputable local instance network815DecidablePattern : DecidableEq (ArcPattern K) := Classical.decEq _
+noncomputable local instance network815FinitePattern : Fintype (ArcPattern K) := by
   classical
   infer_instance
 
@@ -305,7 +305,7 @@ def enumerates_commodity_paths
   ∀ k p, p ∈ paths k ↔
     IsCommodityStPath tail head source sink k p
 
-noncomputable local instance : DecidableEq A := Classical.decEq _
+noncomputable local instance network815DecidableArc : DecidableEq A := Classical.decEq _
 
 /-- The canonical characteristic vector of `p.toFinset` records path usage by `0`-`1` arc
 entries. -/
@@ -673,3 +673,345 @@ theorem exercise_8_15_commodity_block_pricing_problem
     tail head source sink paths flowCost demand mu sigma k pStar h_paths
 
 end Exercise815
+
+/- Section 2.10.2 uses continuous, splittable flows, binary openings and
+fixed costs only. The binary arc patterns above are not its arc columns. -/
+noncomputable section
+namespace Network815
+
+open ShortestPathLinearProgram
+
+variable {V A K : Type*} [Fintype V] [Fintype A] [Fintype K]
+    (P : ShortestPathLinearProgram V A)
+
+open scoped Classical
+
+/-- Flow balance tested against all vertex potentials. -/
+def balance (x : A → ℝ) (d : ℝ) : Prop :=
+  ∀ φ : V → ℝ, ∑ a, x a * (φ (P.tail a) - φ (P.head a)) = d * (φ P.s - φ P.t)
+
+lemma balance_iff (x : A → ℝ) (d : ℝ) :
+    balance P x d ↔ ∀ v, outgoing_flow P.tail x v - incoming_flow P.head x v =
+      d * ((if P.s = v then 1 else 0) - (if P.t = v then 1 else 0)) := by
+  constructor
+  · intro h v
+    simpa [outgoing_flow,incoming_flow,mul_sub,Finset.sum_sub_distrib,Finset.sum_filter]
+      using h (fun u => if u = v then 1 else 0)
+  · intro h φ
+    have hm (f : A → V) :
+        ∑ v, (∑ a ∈ Finset.univ.filter (fun a => f a = v), x a) * φ v =
+          ∑ a, x a * φ (f a) := by
+      simp only [Finset.sum_filter,Finset.sum_mul]
+      rw [Finset.sum_comm]
+      simp
+    have hh := congrArg (fun z : V → ℝ => ∑ v, z v * φ v) (funext h)
+    simpa [outgoing_flow,incoming_flow,sub_mul,mul_sub,Finset.sum_sub_distrib,hm] using hh
+
+def reaches (x : A → ℝ) (u : V) : Prop :=
+  ∃ p, P.IsDirectedWalkFromTo u P.t p ∧ (P.walkVerticesFrom u p).Nodup ∧
+    ∀ a ∈ p, 0 < x a
+
+omit [Fintype V] [Fintype A] in
+lemma reaches_suffix {x : A → ℝ} {p : List A} {u v : V}
+    (hw : P.IsDirectedWalkFromTo u P.t p) (hn : (P.walkVerticesFrom u p).Nodup)
+    (hx : ∀ a ∈ p, 0 < x a) (hv : v ∈ P.walkVerticesFrom u p) :
+    reaches P x v := by
+  induction p generalizing u with
+  | nil =>
+    simp [walkVerticesFrom] at hv
+    exact hv.symm ▸ (show reaches P x u from ⟨[],hw,hn,hx⟩)
+  | cons a p ih =>
+    rw [walkVerticesFrom,List.mem_cons] at hv
+    rcases hv with rfl|hv
+    · exact ⟨_,hw,hn,hx⟩
+    · rw [IsDirectedWalkFromTo] at hw
+      rw [walkVerticesFrom,List.nodup_cons] at hn
+      exact ih hw.2 hn.2 (fun b hb => hx b (List.mem_cons_of_mem _ hb)) hv
+
+omit [Fintype V] in
+lemma reaches_source {x : A → ℝ} {d : ℝ} (hx : 0 ≤ x) (hb : balance P x d)
+    (hd : 0 < d) : reaches P x P.s := by
+  by_contra hs
+  have ht : reaches P x P.t := ⟨[],by simp [IsDirectedWalkFromTo,walkVerticesFrom]⟩
+  have hc (a : A) (ha : 0 < x a) (h : reaches P x (P.head a)) :
+      reaches P x (P.tail a) := by
+    obtain ⟨p,hw,hn,hx⟩ := h
+    by_cases hm : P.tail a ∈ P.walkVerticesFrom (P.head a) p
+    · exact reaches_suffix P hw hn hx hm
+    · exact ⟨a::p, by rw [IsDirectedWalkFromTo]; exact ⟨rfl,hw⟩,
+        by rw [walkVerticesFrom,List.nodup_cons]; exact ⟨hm,hn⟩,
+        by simpa [ha] using hx⟩
+  let φ := fun v => if reaches P x v then (1:ℝ) else 0
+  have h : 0 ≤ ∑ a, x a * (φ (P.tail a) - φ (P.head a)) := by
+    apply Finset.sum_nonneg
+    intro a _
+    rcases (show 0 ≤ x a from hx a).eq_or_lt with h|h
+    · rw [← h,zero_mul]
+    · apply mul_nonneg h.le
+      by_cases hh : reaches P x (P.head a)
+      · simp [φ,hh,hc a h hh]
+      · simp [φ,hh]
+        split <;> norm_num
+  rw [hb] at h
+  simp [φ,hs,ht] at h
+  exact (not_le.mpr hd) h
+
+omit [Fintype V] [Fintype A] in
+lemma tail_mem {u : V} {p : List A} {a : A}
+    (hw : P.IsDirectedWalkFromTo u P.t p) (ha : a ∈ p) :
+    P.tail a ∈ P.walkVerticesFrom u p := by
+  induction p generalizing u with
+  | nil => simp at ha
+  | cons b p ih =>
+    rw [IsDirectedWalkFromTo] at hw
+    rw [walkVerticesFrom,List.mem_cons]
+    rcases List.mem_cons.mp ha with rfl|ha
+    · exact Or.inl hw.1
+    · exact Or.inr (ih hw.2 ha)
+
+/- The arc-incidence vector of a simple path has unit balance. -/
+omit [Fintype V] [Fintype A] in
+lemma telescope {u : V} {p : List A} (hw : P.IsDirectedWalkFromTo u P.t p)
+    (hn : (P.walkVerticesFrom u p).Nodup) (φ : V → ℝ) :
+    ∑ a ∈ p.toFinset, (φ (P.tail a) - φ (P.head a)) = φ u - φ P.t := by
+  induction p generalizing u with
+  | nil => rw [IsDirectedWalkFromTo] at hw; simp [hw]
+  | cons a p ih =>
+    rw [IsDirectedWalkFromTo] at hw
+    rw [walkVerticesFrom,List.nodup_cons] at hn
+    have ha : a ∉ p.toFinset := by
+      intro h
+      exact hn.1 (hw.1 ▸ tail_mem P hw.2 (List.mem_toFinset.mp h))
+    rw [List.toFinset_cons,Finset.sum_insert ha,ih hw.2 hn.2,hw.1]
+    ring
+
+theorem paths_finite : {p | P.IsStPath p}.Finite := by
+  refine (List.finite_length_le A (Fintype.card V)).subset ?_
+  rintro p ⟨_,hn⟩
+  have h : (P.walkVerticesFrom P.s p).length ≤ Fintype.card V :=
+    List.Nodup.length_le_card hn
+  have hl (l : List A) (v : V) : (P.walkVerticesFrom v l).length = l.length+1 := by
+    induction l generalizing v <;> simp_all [walkVerticesFrom]
+  rw [hl] at h
+  exact Nat.le_of_succ_le h
+
+def paths := (paths_finite P).toFinset
+
+@[simp] lemma mem_paths {p : List A} : p ∈ paths P ↔ P.IsStPath p :=
+  Set.Finite.mem_toFinset _
+
+def load (w : List A → ℝ) (a : A) :=
+  ∑ p ∈ paths P, if a ∈ p then w p else 0
+
+lemma load_balance (w : List A → ℝ) :
+    balance P (load P w) (∑ p ∈ paths P, w p) := by
+  intro φ
+  simp only [load,Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  obtain ⟨hw,hn⟩ := (mem_paths P).mp hp
+  have h := telescope P (u := P.s) hw hn φ
+  rw [← h, Finset.mul_sum]
+  simp [ite_mul, ← Finset.sum_filter]
+
+  congr 1
+  ext
+  simp
+
+lemma load_add (p : List A) (hp : p ∈ paths P) (w : List A → ℝ) (u : ℝ) (a : A) :
+    load P (fun q => w q + if q = p then u else 0) a =
+    load P w a + if a ∈ p then u else 0 := by
+  unfold load
+  have h (q : List A) :
+      (if a ∈ q then w q + if q = p then u else 0 else 0) =
+      (if a ∈ q then w q else 0) + (if q = p then (if a ∈ p then u else 0) else 0) := by
+    by_cases h : q = p <;> by_cases ha : a ∈ p <;> simp [h,ha]
+  simp only [h,Finset.sum_add_distrib]
+  simp [hp]
+
+def supportSize (x : A → ℝ) := (Finset.univ.filter fun a => 0 < x a).card
+
+/-- Peel off a positive simple path. The remaining circulation, if any,
+is discarded, so the constructed path loads never exceed the original flow. -/
+theorem decompose {x : A → ℝ} {d : ℝ} (hx : 0 ≤ x) (hd : 0 ≤ d)
+    (hb : balance P x d) :
+    ∃ w : List A → ℝ, 0 ≤ w ∧ ∑ p ∈ paths P, w p = d ∧ load P w ≤ x := by
+  suffices aux : ∀ n : ℕ, ∀ (y : A → ℝ) (r : ℝ), supportSize y ≤ n →
+      0 ≤ y → 0 ≤ r → balance P y r →
+      ∃ w : List A → ℝ, 0 ≤ w ∧ ∑ p ∈ paths P, w p = r ∧ load P w ≤ y from
+    aux _ x d le_rfl hx hd hb
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro y r hn hy hr hh
+    rcases hr.eq_or_lt with rfl|hpos
+    · exact ⟨0,le_rfl,by simp,by intro a; simpa [load] using hy a⟩
+    obtain ⟨p,hw,hnd,hp⟩ := reaches_source P hy hh hpos
+    have hpath : p ∈ paths P := (mem_paths P).mpr ⟨hw,hnd⟩
+    let costs := insert r (p.toFinset.image y)
+    have hnz : costs.Nonempty := ⟨r,Finset.mem_insert_self _ _⟩
+    let u := costs.min' hnz
+    have hu : u ∈ costs := Finset.min'_mem _ hnz
+    have hsmall : u ≤ r := Finset.min'_le _ _ (Finset.mem_insert_self _ _)
+    have hu' : 0 < u := by
+      rcases Finset.mem_insert.mp hu with h|h
+      · exact h.symm ▸ hpos
+      · obtain ⟨a,ha,he⟩ := Finset.mem_image.mp h
+        exact he ▸ hp a (List.mem_toFinset.mp ha)
+    let z := fun a => y a - if a ∈ p then u else 0
+    have hz : 0 ≤ z := by
+      intro a
+      apply sub_nonneg.mpr
+      split
+      · next ha => exact Finset.min'_le _ _ (Finset.mem_insert_of_mem
+          (Finset.mem_image_of_mem y (List.mem_toFinset.mpr ha)))
+      · exact hy a
+    have hrest : ∃ w : List A → ℝ, 0 ≤ w ∧ ∑ q ∈ paths P, w q = r-u ∧ load P w ≤ z := by
+      rcases Finset.mem_insert.mp hu with h|h
+      · exact ⟨0,le_rfl,by simp [h],by intro a; simpa [load] using hz a⟩
+      obtain ⟨a,ha,he⟩ := Finset.mem_image.mp h
+      have hlt : supportSize z < supportSize y := by
+        apply Finset.card_lt_card
+        constructor
+        · intro b hm
+          have ht := (Finset.mem_filter.mp hm).2
+          simp only [z] at ht
+          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩
+          split at ht <;> linarith
+        · intro hsub
+          have hmem := hsub (Finset.mem_filter.mpr ⟨Finset.mem_univ a, hp _ (List.mem_toFinset.mp ha)⟩)
+          simp [z,List.mem_toFinset.mp ha,he] at hmem
+      refine ih _ (hlt.trans_le hn) z _ le_rfl hz (sub_nonneg.mpr hsmall) ?_
+      intro φ
+      have hi : ∑ a, (if a ∈ p then u else 0) * (φ (P.tail a) - φ (P.head a)) =
+          u * (φ P.s - φ P.t) := by
+        rw [← telescope P hw hnd φ,Finset.mul_sum]
+        simp [ite_mul,← Finset.sum_filter]
+        congr 1
+        ext
+        simp
+      simp only [z,sub_mul,Finset.sum_sub_distrib,hh φ,hi]
+    obtain ⟨w,hw0,hws,hwl⟩ := hrest
+    refine ⟨fun q => w q + if q = p then u else 0,?_,?_,?_⟩
+    · intro q
+      exact add_nonneg (hw0 q) (by split <;> [exact hu'.le; exact le_rfl])
+    · rw [Finset.sum_add_distrib,hws]
+      simp [hpath]
+    · intro a
+      rw [load_add P p hpath]
+      exact le_sub_iff_add_le.mp (hwl a)
+
+variable (tail head : A → V) (s t : K → V) (d : K → ℝ) (cap : A → ℝ)
+
+def network (k : K) : ShortestPathLinearProgram V A := ⟨tail,head,s k,t k,fun _ => 0⟩
+
+/-- The projected design problem in Section 2.10.2. Opening x is binary.
+For each fixed x the cost is ∑ a, f a * x a, independent of the routing. -/
+def design (x : A → ℝ) : Prop :=
+  (∀ a, x a = 0 ∨ x a = 1) ∧ ∃ y : K → A → ℝ, 0 ≤ y ∧
+    (∀ k, balance (network tail head s t k) (y k) (d k)) ∧
+    ∀ a, ∑ k, y k a ≤ cap a * x a
+
+/-- Commodity columns carry flow amounts, not binary assignments. -/
+def pathMaster (x : A → ℝ) : Prop :=
+  (∀ a, x a = 0 ∨ x a = 1) ∧ ∃ w : K → List A → ℝ, 0 ≤ w ∧
+    (∀ k, ∑ p ∈ paths (network tail head s t k), w k p = d k) ∧
+    ∀ a, ∑ k, load (network tail head s t k) (w k) a ≤ cap a * x a
+
+theorem path_reformulation (hd : 0 ≤ d) (x : A → ℝ) :
+    design tail head s t d cap x ↔ pathMaster tail head s t d cap x := by
+  constructor
+  · rintro ⟨hx,y,hy,hb,hc⟩
+    choose w hw hs hl using fun k => decompose _ (hy k) (hd k) (hb k)
+    exact ⟨hx,w,hw,hs,fun a =>
+      (Finset.sum_le_sum (fun k _ => hl k a)).trans (hc a)⟩
+  · rintro ⟨hx,w,hw,hs,hc⟩
+    refine ⟨hx,fun k => load (network tail head s t k) (w k),?_,?_,hc⟩
+    · intro k a
+      apply Finset.sum_nonneg
+      intro p _
+      split
+      · exact hw k p
+      · exact le_rfl
+    · intro k
+      rw [← hs k]
+      exact load_balance _ _
+
+/-- Arc columns are closed, open and idle, or open at full capacity for a
+single commodity. The omitted two weights are 1-x and x-∑ w respectively. -/
+def arcMaster (x : A → ℝ) : Prop :=
+  (∀ a, x a = 0 ∨ x a = 1) ∧ ∃ w : K → A → ℝ, 0 ≤ w ∧
+    (∀ a, ∑ k, w k a ≤ x a) ∧
+    ∀ k, balance (network tail head s t k) (fun a => cap a * w k a) (d k)
+
+omit [Fintype V] in
+theorem arc_reformulation (hc : 0 ≤ cap) (x : A → ℝ) :
+    design tail head s t d cap x ↔ arcMaster tail head s t d cap x := by
+  constructor
+  · rintro ⟨hx,y,hy,hb,hcap⟩
+    refine ⟨hx,fun k a => y k a / cap a,fun k a => div_nonneg (hy k a) (hc a),?_,?_⟩
+    · intro a
+      rcases (show 0 ≤ cap a from hc a).eq_or_lt with h|h
+      · simp [← h]
+        rcases hx a with he|he <;> simp [he]
+      · rw [← Finset.sum_div]
+        exact (div_le_iff₀ h).mpr (by rw [mul_comm]; exact hcap a)
+    · intro k
+      have he : (fun a => cap a * (y k a / cap a)) = y k := by
+        funext a
+        by_cases h : cap a = 0
+        · have hle := (Finset.single_le_sum (f := fun j => y j a)
+            (fun j _ => hy j a) (Finset.mem_univ k)).trans (hcap a)
+          rw [h,zero_mul] at hle
+          exact (by rw [h,zero_mul]; exact le_antisymm (hy k a) hle)
+        · exact mul_div_cancel₀ _ h
+      rw [he]
+      exact hb k
+  · rintro ⟨hx,w,hw,hs,hb⟩
+    refine ⟨hx,fun k a => cap a * w k a,fun k a => mul_nonneg (hc a) (hw k a),hb,?_⟩
+    intro a
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left (hs a) (hc a)
+
+/-- Both projections have exactly the original achievable fixed costs. -/
+theorem same_costs (hd : 0 ≤ d) (hc : 0 ≤ cap) (f : A → ℝ) :
+    let cost := fun x : A → ℝ => ∑ a, f a * x a
+    cost '' {x | design tail head s t d cap x} = cost '' {x | arcMaster tail head s t d cap x} ∧
+    cost '' {x | design tail head s t d cap x} = cost '' {x | pathMaster tail head s t d cap x} := by
+  simp only [← arc_reformulation tail head s t d cap hc, ← path_reformulation tail head s t d cap hd,
+    eq_self, and_self]
+
+/- Arc pricing with reduced opening charge F and reduced unit charges r.
+It suffices to compare the closed, idle, and single-commodity columns. -/
+omit [Fintype A] [Fintype V] in
+theorem arc_pricing (F C L : ℝ) (r : K → ℝ) :
+    (∀ x : ℝ, 0 ≤ x → x ≤ 1 → ∀ w : K → ℝ, 0 ≤ w → (∑ k, w k) ≤ x →
+       L ≤ F*x + ∑ k, C * r k * w k) ↔
+    L ≤ 0 ∧ L ≤ F ∧ ∀ k, L ≤ F + C * r k := by
+  classical
+  constructor
+  · intro h
+    refine ⟨by simpa using h 0 le_rfl zero_le_one 0 le_rfl (by simp),
+      by simpa using h 1 zero_le_one le_rfl 0 le_rfl (by simp),fun k => ?_⟩
+    simpa using h 1 zero_le_one le_rfl (fun i => if i = k then 1 else 0)
+      (by intro i; dsimp; split <;> norm_num) (by simp)
+  · rintro ⟨hz,hf,hk⟩ x _ hx w hw hs
+    have h1 := mul_le_mul_of_nonneg_right hz (sub_nonneg.mpr hx)
+    have h2 := mul_le_mul_of_nonneg_right hf (sub_nonneg.mpr hs)
+    have h3 := Finset.sum_le_sum (s := Finset.univ)
+      (fun k _ => mul_le_mul_of_nonneg_right (hk k) (hw k))
+    simp only [add_mul, Finset.sum_add_distrib, ← Finset.mul_sum] at h3
+    linarith
+
+/- Path pricing for one unit of flow. Capacity prices are arc lengths. -/
+omit [Fintype K] in
+theorem path_pricing (μ : A → ℝ) (σ : K → ℝ) (k : K) (p : List A) :
+    IsOptimalCommodityPathPricingColumn (fun j => paths (network tail head s t j))
+      (fun _ _ => 0) (fun _ => 1) μ σ k p ↔
+      (commodity_shortest_path_problem tail head s t (fun _ => μ) k).IsShortestStPath p := by
+  simpa using exercise_8_15_commodity_block_pricing_problem tail head s t
+    (fun j => paths (network tail head s t j)) (fun _ _ => 0) (fun _ => 1) μ σ k p
+    (fun j q => mem_paths (network tail head s t j))
+
+end Network815
+end

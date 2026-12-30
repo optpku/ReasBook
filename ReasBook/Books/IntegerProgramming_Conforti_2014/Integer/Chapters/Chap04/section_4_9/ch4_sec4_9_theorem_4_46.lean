@@ -82,7 +82,7 @@ lemma is_zero_one_vector_snoc_zero {n : ℕ} {x : Fin n → ℝ}
     (hx : is_zero_one_vector x) :
     is_zero_one_vector (Fin.snoc x 0) := by
   -- Split the coordinates into the old ones and the new last coordinate.
-  unfold is_zero_one_vector at hx ⊢
+  unfold is_zero_one_vector is_zero_one_family at hx ⊢
   rw [Fin.forall_fin_succ']
   constructor
   · intro i
@@ -95,7 +95,7 @@ lemma is_zero_one_vector_snoc_one {n : ℕ} {x : Fin n → ℝ}
     (hx : is_zero_one_vector x) :
     is_zero_one_vector (Fin.snoc x 1) := by
   -- Split the coordinates into the old ones and the new last coordinate.
-  unfold is_zero_one_vector at hx ⊢
+  unfold is_zero_one_vector is_zero_one_family at hx ⊢
   rw [Fin.forall_fin_succ']
   constructor
   · intro i

@@ -27,8 +27,8 @@ def bounded_circulations (tail head : A → V) (ℓ u : A → ℝ) : Set (A → 
 private def lower_bound_imbalance (tail head : A → V) (ℓ : A → ℝ) (v : V) : ℝ :=
   incoming_flow head ℓ v - outgoing_flow tail ℓ v
 
-local instance : DecidableEq V := Classical.decEq V
-local instance : DecidableEq A := Classical.decEq A
+local instance ex414VertexDecidableEq : DecidableEq V := Classical.decEq V
+local instance ex414ArcDecidableEq : DecidableEq A := Classical.decEq A
 
 private abbrev endpoint_support (tail head : A → V) : Finset V :=
   circuit_vertices tail head Finset.univ
@@ -135,7 +135,7 @@ private lemma cut_balance_of_flow_balance
   have hzero : Finset.sum X (lower_bound_imbalance tail head x) = 0 := by
     -- Pointwise conservation makes every summand vanish.
     refine Finset.sum_eq_zero fun v hv ↦ ?_
-    simp [lower_bound_imbalance, hbalance v]
+    exact sub_eq_zero.mpr (hbalance v)
   -- The cut-difference identity turns the vanishing imbalance into cut balance.
   rw [sum_lower_bound_imbalance_eq_cut_difference tail head x X] at hzero
   linarith
@@ -320,7 +320,7 @@ private lemma full_source_side_cut_capacity
   -- Only the sink arcs leave the side containing the source and every supported node.
   simp [cut_capacity, outgoing_cut_arcs, Finset.sum_filter, Fintype.sum_sum_type,
     auxiliaryTail, auxiliaryHead, auxiliaryCapacity, total_sink_capacity, sink_capacity,
-    full_source_side]
+    full_source_side, head_mem_endpoint_support tail head]
 
 private lemma auxiliary_cut_capacity_eq
     (tail head : A → V) (ℓ u : A → ℝ) (S : Set (AuxiliaryVertex V))

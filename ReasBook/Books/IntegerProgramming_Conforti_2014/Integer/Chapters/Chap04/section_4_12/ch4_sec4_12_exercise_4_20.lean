@@ -6,6 +6,10 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_3_3.ch4_sec4_3_3_theorem_4_15
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_5.ch4_sec4_5_theorem_4_25
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_2.ch3_sec3_2_theorem_3_6
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_5
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4_1.ch4_sec4_4_1_theorem_4_20
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4_2.ch4_sec4_4_2_algorithm_4_4_2_extra_1
 
@@ -404,9 +408,7 @@ private lemma exists_vertexCover_encard_le_edgeSet_of_isMaximumCardinalityMatchi
 /-- Exercise 4.20 (2): if `G` is bipartite and finite, then every maximum-cardinality matching of
 `G` has cardinality equal to the minimum cardinality of a vertex cover.
 
-Exercise 4.20 (3) asks for the same equality using Theorem 4.15 (the max-flow/min-cut theorem) as
-the proof route, so the public statement remains this canonical theorem rather than a second
-duplicate declaration. -/
+This is the alternating-path proof. The two requested proofs appear separately below. -/
 theorem encard_edgeSet_eq_vertexCoverNum_of_isBipartite [Finite V]
     {M : G.Subgraph} (hM : M.IsMaximumCardinalityMatching) (hG : G.IsBipartite) :
     M.edgeSet.encard = G.vertexCoverNum := by
@@ -492,3 +494,342 @@ theorem completeGraph_fin3_not_isBipartite_and_exists_maximumCardinalityMatching
   norm_num
 
 end Exercise_4_20
+
+namespace Konig420
+
+open scoped Matrix
+open Classical
+
+/-- Packing/covering LP duality in the all-ones case. Apply the mixed Farkas
+alternative to the dual with an objective upper bound K. -/
+theorem dual {I J : Type*} [Fintype I] [Fintype J] (A : Matrix I J ℝ) (K : ℝ) (hk : 0 ≤ K)
+    (h : ∀ x : J → ℝ, 0 ≤ x → A *ᵥ x ≤ 1 → ∑ j, x j ≤ K) :
+    ∃ y : I → ℝ, 0 ≤ y ∧ (∀ j, 1 ≤ ∑ i, A i j * y i) ∧ ∑ i, y i ≤ K := by
+  let B : Matrix (Option J) I ℝ := fun t i => t.elim 1 (fun j => -A i j)
+  let b : Option J → ℝ := fun t => t.elim K (fun _ => -1)
+  have hh : ∀ u : Option J → ℝ, 0 ≤ u → 0 ≤ u ᵥ* B → 0 ≤ u ⬝ᵥ b := by
+    intro u hu hb
+    let x := fun j => u (some j)
+    have hx : 0 ≤ x := fun j => hu _
+    have ax (i) : (A *ᵥ x) i ≤ u none := by
+      have hi := hb i
+      simp [Matrix.vecMul,dotProduct,Fintype.sum_option,B,mul_comm] at hi
+      simpa [Matrix.mulVec,dotProduct,x] using hi
+    have scaled (t : ℝ) (ht : 0 < t) (ht' : u none ≤ t) : ∑ j, x j ≤ t * K := by
+      have hz : A *ᵥ (t⁻¹ • x) ≤ 1 := by
+        rw [Matrix.mulVec_smul]
+        intro i
+        simpa [inv_mul_le_iff₀ ht] using (ax i).trans ht'
+      have hh' := h _ (fun j => mul_nonneg (inv_pos.mpr ht).le (hx j)) hz
+      simpa [← Finset.mul_sum, inv_mul_le_iff₀ ht] using hh'
+    have he : ∑ j, x j ≤ u none * K := by
+      rcases (hu none : (0 : ℝ) ≤ u none).eq_or_lt with hz|hp
+      · change (0 : ℝ) = u none at hz
+        rw [← hz, zero_mul]
+        by_contra! hg
+        have hp' : 0 < K+1 := by linarith
+        have ht : 0 < (∑ j, x j) / (K+1) := div_pos hg hp'
+        have hle := scaled _ ht (hz ▸ ht.le)
+        rw [div_mul_eq_mul_div, le_div_iff₀ hp'] at hle
+        nlinarith
+      · exact scaled _ hp le_rfl
+    simpa [dotProduct,Fintype.sum_option,b,x,sub_eq_add_neg] using sub_nonneg.mpr he
+  obtain ⟨y,_,hy,hb,_⟩ := (mixed_linear_system_feasible_iff_nonnegative_multiplier_evaluation
+    B (0 : Matrix _ (Fin 0) ℝ) (0 : Matrix (Fin 0) _ ℝ) 0 b 0).mpr (by
+      intro u v hu hv _
+      simpa using hh u hu (by simpa using hv))
+  refine ⟨y,hy,fun j => ?_,?_⟩
+  · simpa [Matrix.mulVec,dotProduct,B,b] using hb (some j)
+  · simpa [Matrix.mulVec,dotProduct,B,b] using hb none
+
+variable {V : Type u} {G : SimpleGraph V} [Fintype V] {M : G.Subgraph}
+
+lemma packing_bound (hM : M.IsMaximumCardinalityMatching) (hG : G.IsBipartite)
+    (x : G.edgeSet → ℝ) (hx : 0 ≤ x) (ha : G.edgeIncMatrix ℝ *ᵥ x ≤ 1) :
+    ∑ e, x e ≤ (M.edgeSet.ncard : ℝ) := by
+  have hmem : x ∈ G.matchingPolytope := by
+    rw [G.matchingPolytope_eq_setOf_mulVec_le_one hG]
+    exact ⟨ha,hx⟩
+  have cv := convex_halfSpace_le (𝕜 := ℝ) (f := fun z : G.edgeSet → ℝ => ∑ e, z e)
+    ⟨by intros; simp [Finset.sum_add_distrib],by intros; simp [Finset.mul_sum]⟩ (M.edgeSet.ncard : ℝ)
+  refine convexHull_min (s := {z | ∃ N : G.Subgraph, N.IsMatching ∧
+    z = G.subgraphIncidenceVector ℝ N}) ?_ cv hmem
+  rintro _ ⟨N,hN,rfl⟩
+  change ∑ e, G.subgraphIncidenceVector ℝ N e ≤ _
+  rw [sum_subgraphIncidenceVector_eq_card_edgeSet]
+  have hle := hM.maximum N hN
+  rw [Set.ncard_eq_toFinset_card',Set.toFinset_card] at hle
+  exact_mod_cast hle
+
+/-- A feasible fractional cover of cost at most K yields an integral one:
+apply Theorem 4.4 to the negated transpose, then separate by the cost functional. -/
+lemma integral_cover {I J : Type*} [Fintype I] [Fintype J] (A : Matrix I J ℤ)
+    (ht : A.IsTotallyUnimodular) (y : I → ℝ) (hy : 0 ≤ y)
+    (ha : ∀ j, 1 ≤ ∑ i, (A i j : ℝ) * y i) :
+    ∃ z : I → ℤ, (∀ i, 0 ≤ z i) ∧ (∀ j, 1 ≤ ∑ i, A i j * z i) ∧
+      (∑ i, (z i : ℝ)) ≤ ∑ i, y i := by
+  let e := Fintype.equivFin I
+  let f := Fintype.equivFin J
+  let B := Matrix.reindex f e (-Aᵀ)
+  let b : Fin (Fintype.card J) → ℤ := fun _ => -1
+  let P := nonnegative_matrix_polyhedron B b
+  have ht' : (-Aᵀ).IsTotallyUnimodular := by
+    convert ht.transpose.flipRowSigns (fun _ => true) using 1
+  have hp : is_integral P := nonnegative_matrix_polyhedron_is_integral_of_isTotallyUnimodular
+    B b (ht'.reindex f e)
+  have mem (x : Fin (Fintype.card I) → ℝ) : x ∈ P ↔
+      (∀ i, 0 ≤ x (e i)) ∧ (∀ j, 1 ≤ ∑ i, (A i j : ℝ) * x (e i)) := by
+    rw [mem_nonnegative_matrix_polyhedron_iff,← f.forall_congr_right,← e.forall_congr_right]
+    simp only [← Equiv.sum_comp e, B, Matrix.reindex_apply, Matrix.submatrix_apply,
+      Equiv.symm_apply_apply, Matrix.neg_apply, Matrix.transpose_apply, Int.cast_neg,
+      neg_mul,Finset.sum_neg_distrib,b, Int.cast_one,neg_le_neg_iff]
+    exact and_comm
+  have hy' : y ∘ e.symm ∈ P := (mem _).mpr (by
+    simp only [Function.comp_apply,Equiv.symm_apply_apply]
+    exact ⟨hy,ha⟩)
+  rw [is_integral_iff.mp hp] at hy'
+  by_contra! h
+  have cv := convex_halfSpace_gt (𝕜 := ℝ) (f := fun x : Fin (Fintype.card I) → ℝ => ∑ i, x i)
+    ⟨by intros; simp [Finset.sum_add_distrib],by intros; simp [Finset.mul_sum]⟩ (∑ i, y i)
+  have hle : ∑ i, y i < ∑ i, (y ∘ e.symm) i := by
+    refine convexHull_min ?_ cv hy'
+    rintro _ ⟨hx, z, rfl⟩
+    obtain ⟨hn,hz⟩ := (mem _).mp hx
+    change ∑ i, y i < ∑ i, (z i : ℝ)
+    rw [← e.sum_comp]
+    apply h (z ∘ e)
+    · intro i
+      simpa using hn i
+    · intro j
+      simp only [Function.comp_apply] at hz ⊢
+      exact_mod_cast hz j
+  rw [← e.sum_comp] at hle
+  simp at hle
+
+omit [Fintype V] in
+lemma edge_entry (e : G.edgeSet) (v : V) (R : Type) [Zero R] [One R] :
+    G.edgeIncMatrix R v e = if v ∈ e.val then 1 else 0 := by
+  simp [edgeIncMatrix,incMatrix_apply',incidenceSet,e.property]
+
+lemma cover_of_integral (z : V → ℤ) (hn : ∀ i, 0 ≤ z i)
+    (ha : ∀ j, 1 ≤ ∑ i, G.edgeIncMatrix ℤ i j * z i) :
+    ∃ C : Set V, G.IsVertexCover C ∧ (C.ncard : ℝ) ≤ ∑ i, (z i : ℝ) := by
+  let C := {v | 0 < z v}
+  refine ⟨C,?_,?_⟩
+  · intro v w hvw
+    by_contra! h
+    have hv : z v = 0 := le_antisymm (le_of_not_gt h.1) (hn _)
+    have hw : z w = 0 := le_antisymm (le_of_not_gt h.2) (hn _)
+    let e : G.edgeSet := ⟨s(v,w),hvw⟩
+    have he : ∑ i, G.edgeIncMatrix ℤ i e * z i = 0 := by
+      refine Finset.sum_eq_zero fun i _ => ?_
+      rw [edge_entry]
+      split_ifs with hi
+      · rcases Sym2.mem_iff.mp hi with rfl|rfl <;> simp_all only [mul_zero]
+      · exact zero_mul _
+    have hbad := ha e
+    rw [he] at hbad
+    omega
+  · rw [Set.ncard_eq_toFinset_card']
+    have he : C.toFinset = Finset.univ.filter (fun i => 0 < z i) := by ext; simp [C]
+    rw [he,← Finset.sum_boole]
+    refine Finset.sum_le_sum fun i _ => ?_
+    split_ifs with hi
+    · exact_mod_cast (show 1 ≤ z i by omega)
+    · exact_mod_cast hn i
+
+lemma finish (hM : M.IsMaximumCardinalityMatching)
+    (C : Set V) (hC : G.IsVertexCover C) (hle : (C.ncard : ℝ) ≤ M.edgeSet.ncard) :
+    M.edgeSet.encard = G.vertexCoverNum := by
+  obtain ⟨D,hd,hd'⟩ := G.vertexCoverNum_exists
+  have hle' : (C.ncard : ℕ∞) ≤ M.edgeSet.ncard := by exact_mod_cast hle
+  exact le_antisymm ((encard_edgeSet_le_encard_of_isMatching_isVertexCover M D
+    hM.isMatching hd').trans hd.le) (hC.vertexCoverNum_le.trans (by simpa using hle'))
+
+omit [Fintype V] in
+/-- Exercise 4.20(2). Corollary 4.19 bounds the primal objective. Strong duality
+and total unimodularity of the incidence matrix produce an integral cover. -/
+theorem by_duality [Finite V] (hM : M.IsMaximumCardinalityMatching) (hG : G.IsBipartite) :
+    M.edgeSet.encard = G.vertexCoverNum := by
+  letI := Fintype.ofFinite V
+  obtain ⟨y,hy,ha,hcost⟩ := dual (G.edgeIncMatrix ℝ) M.edgeSet.ncard (by positivity)
+    (packing_bound hM hG)
+  have ht := (edge_incidence_matrix_isTotallyUnimodular_iff_isBipartite (G := G)).mpr hG
+  obtain ⟨z,hz,haz,hcost'⟩ := integral_cover _ ht y hy (by
+    intro j
+    simpa only [edge_entry,apply_ite Int.cast,Int.cast_zero,Int.cast_one] using ha j)
+  obtain ⟨C,hC,hc⟩ := cover_of_integral z hz haz
+  exact finish hM C hC (hc.trans (hcost'.trans hcost))
+
+/-- Transport the finite network to the index universe of Theorem 4.15. -/
+lemma network {I J : Type*} [DecidableEq I] [Fintype I] [Fintype J] (a b : J → I) (s t : I) (hst : s ≠ t)
+    (c : J → ℝ) (hc : ∀ j, 0 ≤ c j) :
+    ∃ (x : J → ℝ) (S : Set I), s ∈ S ∧ t ∉ S ∧ (∀ j, 0 ≤ x j) ∧ (∀ j, x j ≤ c j) ∧
+    (∀ i, i ≠ s → i ≠ t → (∑ j, if b j = i then x j else 0) =
+      ∑ j, if a j = i then x j else 0) ∧
+    ((∑ j, if a j = s then x j else 0) - (∑ j, if b j = s then x j else 0) =
+      ∑ j, if a j ∈ S ∧ b j ∉ S then c j else 0) := by
+  let e := Fintype.equivFin I
+  let f := Fintype.equivFin J
+  let g := fun d : J → I => e ∘ d ∘ f.symm
+  obtain ⟨y,T,hy,ht,he⟩ := max_flow_min_cut_theorem (g a) (g b) (c ∘ f.symm)
+    (e s) (e t) (e.injective.ne hst) (fun _ => hc _)
+  have hcap (j) := hy.le_capacity (f j)
+  refine ⟨y ∘ f, e ⁻¹' T, ht.isSTCutSide.1,ht.isSTCutSide.2,
+    fun j => hy.nonneg (f j), fun j => by simpa using hcap j,?_,?_⟩
+  · intro i his hit
+    have h := hy.conservation (e i) (e.injective.ne his) (e.injective.ne hit)
+    simpa [incoming_flow,outgoing_flow,Finset.sum_filter,← f.sum_comp,g] using h
+  · simpa [st_flow_value,incoming_flow,outgoing_flow,cut_capacity,outgoing_cut_arcs,
+      Finset.filter_filter,Finset.sum_filter,← f.sum_comp,g] using he
+
+omit [Fintype V] in
+lemma orient (hG : G.IsBipartite) :
+    ∃ (U : Set V) (l r : G.edgeSet → V),
+      ∀ e, l e ∈ U ∧ r e ∉ U ∧ e.val = s(l e,r e) := by
+  obtain ⟨U,W,h⟩ := hG.exists_isBipartiteWith
+  have aux : ∀ e : G.edgeSet, ∃ a b : V, a ∈ U ∧ b ∉ U ∧ e.val = s(a,b) := by
+    rintro ⟨e,he⟩
+    induction e using Sym2.inductionOn with
+    | hf v w =>
+      rcases h.mem_of_adj (G.mem_edgeSet.mp he) with h'|h'
+      · exact ⟨v,w,h'.1,fun hw => Set.disjoint_left.mp h.disjoint hw h'.2,rfl⟩
+      · exact ⟨w,v,h'.2,fun hv => Set.disjoint_left.mp h.disjoint hv h'.1,Sym2.eq_swap⟩
+  choose l r hl using aux
+  exact ⟨U,l,r,hl⟩
+
+section Network
+
+variable (U : Set V) (l r : G.edgeSet → V)
+    (hl : ∀ e, l e ∈ U ∧ r e ∉ U ∧ e.val = s(l e,r e))
+
+def tail : V ⊕ G.edgeSet → V ⊕ Bool :=
+  Sum.elim (fun v => if v ∈ U then .inr true else .inl v) (Sum.inl ∘ l)
+
+def head : V ⊕ G.edgeSet → V ⊕ Bool :=
+  Sum.elim (fun v => if v ∈ U then .inl v else .inr false) (Sum.inl ∘ r)
+
+include hl in
+lemma conservation (x : V ⊕ G.edgeSet → ℝ)
+    (h : ∀ v : V, (∑ j, if head U r j = .inl v then x j else 0) =
+      ∑ j, if tail U l j = .inl v then x j else 0) :
+    (∀ v, (G.edgeIncMatrix ℝ *ᵥ (x ∘ Sum.inr)) v = x (.inl v)) ∧
+    ((∑ j, if tail U l j = .inr true then x j else 0) -
+      (∑ j, if head U r j = .inr true then x j else 0)) = ∑ e : G.edgeSet, x (.inr e) := by
+  have bal (v : V) :
+      (if v ∈ U then x (.inl v) else 0) + (∑ e, if r e = v then x (.inr e) else 0) =
+      (if v ∈ U then 0 else x (.inl v)) + (∑ e, if l e = v then x (.inr e) else 0) := by
+    have hi := h v
+    simp only [Fintype.sum_sum_type,head,tail,Sum.elim_inl,Sum.elim_inr,
+      Function.comp_apply, Sum.inl.injEq] at hi
+    have hin (w : V) :
+        (if (if w ∈ U then (Sum.inl w : V ⊕ Bool) else .inr false) = .inl v
+          then x (.inl w) else 0) = if w = v then (if v ∈ U then x (.inl v) else 0) else 0 := by
+      by_cases hw : w = v
+      · subst w; by_cases hU : v ∈ U <;> simp [hU]
+      · by_cases hw' : w ∈ U <;> simp [hw,hw']
+    have hout (w : V) :
+        (if (if w ∈ U then (Sum.inr true : V ⊕ Bool) else .inl w) = .inl v
+          then x (.inl w) else 0) = if w = v then (if v ∈ U then 0 else x (.inl v)) else 0 := by
+      by_cases hw : w = v
+      · subst w; by_cases hU : v ∈ U <;> simp [hU]
+      · by_cases hw' : w ∈ U <;> simp [hw,hw']
+    have hin' := Finset.sum_congr (s₁ := Finset.univ) rfl (fun w _ => hin w)
+    have hout' := Finset.sum_congr (s₁ := Finset.univ) rfl (fun w _ => hout w)
+    simp only [Finset.sum_ite_eq',Finset.mem_univ,if_true] at hin' hout'
+    exact (congrArg (· + _) hin'.symm).trans (hi.trans (congrArg (· + _) hout'))
+  have left (v : V) (hv : v ∈ U) : x (.inl v) = ∑ e, if l e = v then x (.inr e) else 0 := by
+    have hn (e) : r e ≠ v := fun he => (hl e).2.1 (he ▸ hv)
+    simpa [hv,hn] using bal v
+  constructor
+  · intro v
+    by_cases hv : v ∈ U
+    · rw [left v hv]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      have hn : v ≠ r e := fun he => (hl e).2.1 (he ▸ hv)
+      dsimp only; rw [edge_entry, (hl e).2.2]; simp [Sym2.mem_iff, hn, ite_mul, eq_comm]
+    · have hn (e) : l e ≠ v := fun he => hv (he ▸ (hl e).1)
+      have he : x (.inl v) = ∑ e, if r e = v then x (.inr e) else 0 := by
+        simpa [hv,hn] using (bal v).symm
+      rw [he]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      dsimp only; rw [edge_entry, (hl e).2.2]; simp [Sym2.mem_iff, (hn e).symm, ite_mul, eq_comm]
+  · have hleft (v : V) : (if v ∈ U then x (.inl v) else 0) =
+        ∑ e, if l e = v then x (.inr e) else 0 := by
+      by_cases hv : v ∈ U
+      · exact (if_pos hv).trans (left v hv)
+      · have hn (e) : l e ≠ v := fun he => hv (he ▸ (hl e).1)
+        simp [hv,hn]
+    have he := Finset.sum_congr (s₁ := Finset.univ) rfl (fun v _ => hleft v)
+    rw [Finset.sum_comm] at he
+    simpa [Fintype.sum_sum_type,tail,head,ite_eq_iff] using he
+
+include hl in
+lemma cut (S : Set (V ⊕ Bool)) (hs : .inr true ∈ S) (ht : .inr false ∉ S)
+    (K : ℝ) (hk : 0 ≤ K)
+    (hc : (∑ j, if tail U l j ∈ S ∧ head U r j ∉ S
+      then Sum.elim (fun _ => (1 : ℝ)) (fun _ => K + 1) j else 0) ≤ K) :
+    ∃ C : Set V, G.IsVertexCover C ∧ (C.ncard : ℝ) ≤ K := by
+  let P := fun j => tail U l j ∈ S ∧ head U r j ∉ S
+  let C := {v | P (.inl v)}
+  have cost : (∑ v : V, if P (.inl v) then (1 : ℝ) else 0) +
+      (∑ e : G.edgeSet, if P (.inr e) then K+1 else 0) ≤ K := by
+    rw [Fintype.sum_sum_type] at hc
+    exact hc
+  have hmid (e : G.edgeSet) : ¬ P (.inr e) := by
+    intro hp
+    have hle : K+1 ≤ ∑ j : G.edgeSet, if P (.inr j) then K+1 else 0 := by
+      have h := Finset.single_le_sum (f := fun j => if P (.inr j) then K+1 else 0)
+        (fun j _ => by dsimp only; split_ifs <;> linarith) (Finset.mem_univ e)
+      dsimp only at h
+      rwa [if_pos hp] at h
+    have hn : 0 ≤ ∑ v : V, if P (.inl v) then (1 : ℝ) else 0 :=
+      Finset.sum_nonneg (fun _ _ => by split_ifs <;> norm_num)
+    linarith
+  refine ⟨C,?_,?_⟩
+  · intro v w hvw
+    let e : G.edgeSet := ⟨s(v,w),hvw⟩
+    have ha : l e ∈ C ∨ r e ∈ C := by
+      by_cases h : Sum.inl (l e) ∈ S
+      · right
+        have hr : Sum.inl (r e) ∈ S := by
+          by_contra hr
+          exact hmid e ⟨h,hr⟩
+        simp [C,P,tail,head,(hl e).2.1,hr,ht]
+      · left
+        simp [C,P,tail,head,(hl e).1,h,hs]
+    have he : s(v,w) = s(l e,r e) := (hl e).2.2
+    rcases Sym2.eq_iff.mp he with ⟨hv,hw⟩|⟨hv,hw⟩
+    · rw [hv,hw]; exact ha
+    · rw [hv,hw]; exact ha.symm
+  · have he : C.toFinset = Finset.univ.filter (fun v => P (.inl v)) := by ext; simp [C]
+    rw [Set.ncard_eq_toFinset_card',he,← Finset.sum_boole]
+    exact (le_add_of_nonneg_right (Finset.sum_nonneg
+      (fun j _ => show (0 : ℝ) ≤ if P (.inr j) then K+1 else 0 by split_ifs <;> linarith))).trans cost
+
+end Network
+
+omit [Fintype V] in
+/-- Exercise 4.20(3). Unit capacities at the vertices and large capacities on the
+oriented edges. A real maximum flow suffices, by Corollary 4.19. -/
+theorem by_max_flow [Finite V] (hM : M.IsMaximumCardinalityMatching) (hG : G.IsBipartite) :
+    M.edgeSet.encard = G.vertexCoverNum := by
+  letI := Fintype.ofFinite V
+  obtain ⟨U,l,r,hl⟩ := orient hG
+  let K := (M.edgeSet.ncard : ℝ)
+  have hk : 0 ≤ K := Nat.cast_nonneg _
+  let c : V ⊕ G.edgeSet → ℝ := Sum.elim (fun _ => 1) (fun _ => K+1)
+  obtain ⟨x,S,hs,ht,hn,hc,hbal,he⟩ := network (tail U l) (head U r) (.inr true) (.inr false)
+    (by simp) c (by rintro (v|e) <;> simp [c]; linarith)
+  obtain ⟨ha,hval⟩ := conservation U l r hl x (fun v => hbal (.inl v) (by simp) (by simp))
+  have hbound := packing_bound hM hG (x ∘ Sum.inr) (fun _ => hn _) (by
+    intro v
+    rw [ha]
+    exact hc (.inl v))
+  obtain ⟨C,hC,hsize⟩ := cut U l r hl S hs ht K hk (by
+    change (∑ j, if tail U l j ∈ S ∧ head U r j ∉ S then c j else 0) ≤ K
+    rw [← he,hval]
+    exact hbound)
+  exact finish hM C hC hsize
+
+end Konig420

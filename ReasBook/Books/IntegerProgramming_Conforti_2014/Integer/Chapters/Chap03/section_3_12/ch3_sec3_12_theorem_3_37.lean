@@ -105,7 +105,7 @@ lemma convexHull_add_cone_add_linealitySpace_subset
   simpa [add_assoc, add_left_comm, add_comm] using hyzl
 
 /-- Helper for Theorem 3.37: every matrix polyhedron is convex. -/
-lemma polyhedron_le_set_convex
+lemma decomposition_polyhedron_le_set_convex
     {m : ℕ}
     (A : Matrix (Fin m) (Fin n) ℝ)
     (b : Fin m → ℝ) :
@@ -270,7 +270,7 @@ lemma linealityQuotientCoordinateImage_subset_convexHull_add_cone_of_generator_c
     have hμ_pos : 0 < μ := by
       apply lt_of_le_of_ne hμ_nonneg
       intro hμ_zero
-      have hπy_zero : π y = 0 := by simpa [hμ_zero] using hπy
+      have hπy_zero : π y = 0 := by simpa [← hμ_zero] using hπy
       apply hy_not_lineality
       apply mem_linealitySubmodule_iff.mp
       rw [← linealityQuotientCoordinateMap_ker P, LinearMap.mem_ker]
@@ -361,7 +361,7 @@ theorem polyhedron_eq_convexHull_add_cone_add_linealitySpace_of_generators
   · -- The listed generators already lie in the polyhedron and its recession cone.
     exact
       convexHull_add_cone_add_linealitySpace_subset
-        (polyhedron_le_set A b) X Y (polyhedron_le_set_convex A b) hX_subset hY_subset
+        (polyhedron_le_set A b) X Y (decomposition_polyhedron_le_set_convex A b) hX_subset hY_subset
 
 /-- Theorem 3.37 (1) (Decomposition Theorem for Polyhedra). If `P ⊆ ℝ^n` is a nonempty
 polyhedron, every minimal face of `P` appears among the finite family `minimalFaces`, every
@@ -1005,5 +1005,151 @@ theorem ch3_sec3_12_theorem_3_37
     · intro h_recession_repr
       exact cone_generators_meet_every_lineality_succ_dimension_recession_face
         P Y hP_polyhedron hP_nonempty h_recession_repr hY_pointed
+
+/-- Project away lineality before applying Proposition 3.15. This deduces the recession
+representation from the original finite decomposition. -/
+theorem recessionCone_eq_of_finite_decomposition
+    (P X Y : Set (Fin n → ℝ))
+    (hP : is_polyhedron P) (hne : P.Nonempty)
+    (hX : X.Finite) (hY : Y.Finite)
+    (h : P = convexHull ℝ X + cone Y + linealitySpace P) :
+    recessionCone P = cone Y + linealitySpace P := by
+  classical
+  let π := linealityQuotientCoordinateMap P
+  have hL : π '' linealitySpace P = {0} := by
+    ext z
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      change π x = 0
+      rw [← LinearMap.mem_ker, linealityQuotientCoordinateMap_ker]
+      exact mem_linealitySubmodule_iff.mpr hx
+    · rintro (rfl : z = 0)
+      exact ⟨0, zero_mem_linealitySpace, map_zero π⟩
+  letI := hY.fintype
+  let ys : Fin (Fintype.card Y) → Fin n → ℝ := fun i ↦ ((Fintype.equivFin Y).symm i).1
+  have hys : Set.range ys = Y := by
+    ext y
+    constructor
+    · rintro ⟨i, rfl⟩
+      exact ((Fintype.equivFin Y).symm i).2
+    · intro hy
+      exact ⟨Fintype.equivFin Y ⟨y, hy⟩, by simp [ys]⟩
+  have hYimage : π '' cone Y = cone (π '' Y) := by
+    rw [← hys, ← Set.range_comp]
+    exact linearMap_image_finitelyGeneratedCone π ys
+  have hrepr : π '' P = convexHull ℝ (π '' X) + cone (π '' Y) := by
+    calc
+      π '' P = π '' (convexHull ℝ X + cone Y + linealitySpace P) :=
+        congrArg (fun S ↦ π '' S) h
+      _ = _ := by
+        rw [Set.image_add, Set.image_add, hL, LinearMap.image_convexHull, hYimage]
+        exact add_zero _
+  obtain ⟨p, xs, hxs⟩ := exists_finIndexedVertexFamily_of_isPolytope
+    (convexHull ℝ (π '' X)) ⟨π '' X, hX.image π, rfl⟩
+  have hrec : recessionCone (π '' P) = cone (π '' Y) := by
+    obtain ⟨m, A, b, he⟩ := linearImage_isPolyhedron_of_polyhedron π P hP
+    have hn := hne.image π
+    rw [he] at hn hrepr ⊢
+    rw [hxs, ← hys, ← Set.range_comp] at hrepr
+    rw [← hys, ← Set.range_comp]
+    exact polyhedron_recessionCone_eq_finitely_generated_cone A b xs (π ∘ ys) hn hrepr
+  rw [recessionCone_linearImage_eq_image_recessionCone_of_polyhedron π P hP hne] at hrec
+  apply Set.Subset.antisymm
+  · intro z hz
+    apply mem_cone_add_lineality_of_linealityQuotientCoordinateMap_mem_coneImage P Y hz
+    rw [← hrec]
+    exact ⟨z, hz, rfl⟩
+  · rintro _ ⟨y, hy, l, hl, rfl⟩
+    have hy' := cone_subset_recessionCone_of_convexHull_add_cone_add_linealitySpace_repr
+      P X Y h hy
+    rw [linealitySpace_eq_recessionCone_inter_neg] at hl
+    simpa using recessionCone_add_smul_mem P hy' hl.1 (show (0:ℝ) ≤ 1 by norm_num)
+
+/-- Both converse conclusions of Theorem 3.37 under the finite-generator convention. -/
+theorem finite_decomposition_meets_faces
+    (P X Y : Set (Fin n → ℝ)) (hP : is_polyhedron P) (hne : P.Nonempty)
+    (hX : X.Finite) (hY : Y.Finite)
+    (h : P = convexHull ℝ X + cone Y + linealitySpace P) (hp : is_pointed (cone Y)) :
+    PolyhedronDecomposition.MeetsEveryLinealityDimensionFace P X ∧
+    PolyhedronDecomposition.ContainsGeneratorRayInEveryLinealitySuccDimensionRecessionFace P Y :=
+  ⟨convex_generators_meet_every_lineality_dimension_face P X Y hP hne h hp,
+   cone_generators_meet_every_lineality_succ_dimension_recession_face P Y hP hne
+     (recessionCone_eq_of_finite_decomposition P X Y hP hne hX hY h) hp⟩
+
+namespace HalfLine337
+
+def P : Set (Fin 1 → ℝ) := {x | 0 ≤ x 0}
+
+lemma zero : (0 : Fin 1 → ℝ) ∈ P := by simp [P]
+lemma one : (1 : Fin 1 → ℝ) ∈ P := by simp [P]
+
+lemma poly : is_polyhedron P := by
+  refine ⟨1, ![![-1]], 0, ?_⟩
+  ext x
+  simp [P, mem_polyhedron_le_set_iff, Pi.le_def, Matrix.mulVec, dotProduct]
+
+lemma rec_eq : recessionCone P = P := by
+  ext d
+  rw [mem_recessionCone_iff]
+  constructor
+  · intro h
+    simpa using h zero 1 zero_le_one
+  · intro hd x hx a ha
+    change 0 ≤ x 0 + a * d 0
+    exact add_nonneg hx (mul_nonneg ha hd)
+
+lemma pointed : is_pointed P := by
+  rw [is_pointed_iff_eq_zero_of_mem_linealitySpace]
+  intro d hd
+  rw [linealitySpace_eq_recessionCone_inter_neg, rec_eq] at hd
+  have h1 : 0 ≤ d 0 := hd.1
+  have h2 : 0 ≤ -d 0 := hd.2
+  ext i
+  fin_cases i
+  change d 0 = 0
+  linarith
+
+lemma full : affineSpan ℝ P = ⊤ := by
+  apply top_unique
+  intro x _
+  have hx := (affineSpan ℝ P).smul_vsub_vadd_mem (x 0)
+    (mem_affineSpan ℝ one) (mem_affineSpan ℝ zero) (mem_affineSpan ℝ zero)
+  have he : (x 0) • (1 : Fin 1 → ℝ) = x := by
+    ext i
+    fin_cases i
+    simp
+  simpa [vsub_eq_sub, vadd_eq_add, he] using hx
+
+lemma dim : Module.finrank ℝ (affineSpan ℝ P).direction = 1 := by
+  rw [full, AffineSubspace.direction_top, finrank_top, Module.finrank_fintype_fun_eq_card]
+  simp
+
+/-- With unrestricted generators, the whole half-line can be put into X and Y can be empty. -/
+theorem infinite_generators_counterexample :
+    is_polyhedron P ∧ P.Nonempty ∧
+    P = convexHull ℝ P + cone (∅ : Set (Fin 1 → ℝ)) + linealitySpace P ∧
+    is_pointed (cone (∅ : Set (Fin 1 → ℝ))) ∧
+    ¬ PolyhedronDecomposition.ContainsGeneratorRayInEveryLinealitySuccDimensionRecessionFace
+      P ∅ := by
+  have hL : linealitySpace P = {0} := is_pointed_iff.mp pointed
+  have hconv : Convex ℝ P := by
+    intro x hx y hy a b ha hb _
+    exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
+  refine ⟨poly, ⟨0, zero⟩, ?_, ?_, ?_⟩
+  · rw [hconv.convexHull_eq, cone_empty, hL]
+    simp
+  · rw [cone_empty, is_pointed_iff_eq_zero_of_mem_linealitySpace]
+    intro d hd
+    simpa using (mem_linealitySpace_iff.mp hd) (Set.mem_singleton (0 : Fin 1 → ℝ)) 1
+  · intro h
+    have hbot : linealitySubmodule P = ⊥ := by
+      ext d
+      rw [mem_linealitySubmodule_iff, hL, Set.mem_singleton_iff, Submodule.mem_bot]
+    obtain ⟨y, hy, _⟩ := h (recessionCone P) (IsExposed.refl _) (by
+      rw [rec_eq, dim, PolyhedronDecomposition.linealityRank, hbot]
+      simp)
+    exact hy
+
+end HalfLine337
 
 end Theorem337

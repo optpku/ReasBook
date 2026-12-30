@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Set.Basic
@@ -201,3 +202,54 @@ theorem example_8_15_redundant_roll_bound
     exact ⟨hx, hupper hx⟩
 
 end Example815
+
+/-- Example 8.15. A feasible plan using at most p rolls suffices to preserve
+the complete set of minimizers. No upper bound on overproduction is needed. -/
+theorem example_8_15_same_minimizers {m : ℕ}
+    (b : Fin m → ℕ) (S : Finset (Fin m → ℕ)) (p : ℕ)
+    (hp : (gilmore_gomory_feasible_set_with_roll_bound b S p).Nonempty)
+    (x : (Fin m → ℕ) → ℕ) :
+    (x ∈ gilmore_gomory_feasible_set_with_roll_bound b S p ∧
+      ∀ y ∈ gilmore_gomory_feasible_set_with_roll_bound b S p,
+        gilmore_gomory_objective S x ≤ gilmore_gomory_objective S y) ↔
+    (x ∈ gilmore_gomory_feasible_set b S ∧ ∀ y ∈ gilmore_gomory_feasible_set b S,
+      gilmore_gomory_objective S x ≤ gilmore_gomory_objective S y) := by
+  obtain ⟨z,hz,hp⟩ := hp
+  constructor
+  · rintro ⟨⟨hx,hxp⟩,hmin⟩
+    refine ⟨hx, fun y hy => ?_⟩
+    by_cases h : gilmore_gomory_objective S y ≤ p
+    · exact hmin y ⟨hy,h⟩
+    · exact hxp.trans (le_of_not_ge h)
+  · rintro ⟨hx,hmin⟩
+    exact ⟨⟨hx,(hmin z hz).trans hp⟩, fun y hy => hmin y hy.1⟩
+
+/-- The feasible sets themselves can differ. One unit-width order can be met
+by either one or two identical rolls, even though one is sufficient. -/
+theorem example_8_15_overproduction :
+    let S : Finset (Fin 1 → ℕ) := {0, fun _ => 1}
+    let b : Fin 1 → ℕ := fun _ => 1
+    (∀ s, s ∈ S ↔ s ∈ cutting_patterns 1 b) ∧
+    (gilmore_gomory_feasible_set_with_roll_bound b S 1).Nonempty ∧
+    gilmore_gomory_feasible_set_with_roll_bound b S 1 ≠ gilmore_gomory_feasible_set b S := by
+  classical
+  intro S b
+  have hn : (0 : Fin 1 → ℕ) ≠ (fun _ => 1) := fun h => Nat.zero_ne_one (congrFun h 0)
+  refine ⟨?_, ⟨fun s => s 0, ?_, ?_⟩, ?_⟩
+  · intro s
+    simp only [S, Finset.mem_insert, Finset.mem_singleton, mem_cutting_patterns_iff, b,
+      Fin.sum_univ_one, one_mul]
+    constructor
+    · rintro (rfl | rfl) <;> decide
+    · intro h
+      rcases show s 0 = 0 ∨ s 0 = 1 by omega with h|h
+      · left; funext i; rw [Subsingleton.elim i 0]; exact h
+      · right; funext i; rw [Subsingleton.elim i 0]; exact h
+  · simp [S, b, gilmore_gomory_feasible_set, hn]
+  · simp [S, gilmore_gomory_objective, hn]
+  · intro he
+    have hy : (fun s => 2 * s 0) ∈ gilmore_gomory_feasible_set b S := by
+      simp [S,b,gilmore_gomory_feasible_set,hn]
+    rw [← he] at hy
+    have hc := hy.2
+    simp [S,gilmore_gomory_objective,hn] at hc

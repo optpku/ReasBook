@@ -13,7 +13,7 @@ open scoped BigOperators Matrix Pointwise
 -- use the canonical `Fin`-coordinate bridge without depending on the later mixed-integer
 -- infrastructure from Lemma 6.2.
 
-section Remark61
+namespace Remark61
 
 variable {B N : Type}
 

@@ -628,6 +628,126 @@ lemma exercise_5_26_pairwisePolyhedron_isPolyhedron
         exact hxrow
       exact hij_row
 
+/-- Use all smaller supports as well, so the last level is the simplex. -/
+def exercise526Capped (n k : ℕ) : Set (Fin n → ℝ) :=
+  {x | (∀ i, 0 ≤ x i) ∧ ∀ J : Finset (Fin n), J.card ≤ k + 2 → J.sum x ≤ 1}
+
+private lemma exercise526Capped_convex (n k : ℕ) : Convex ℝ (exercise526Capped n k) := by
+  intro x hx y hy a b ha hb hab
+  constructor
+  · intro i
+    exact add_nonneg (mul_nonneg ha (hx.1 i)) (mul_nonneg hb (hy.1 i))
+  · intro J hJ
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+      ← Finset.mul_sum]
+    nlinarith [mul_le_mul_of_nonneg_left (hx.2 J hJ) ha,
+      mul_le_mul_of_nonneg_left (hy.2 J hJ) hb]
+
+/-- For this polytope every split can use the same normalized remainder construction.
+No distribution of convex hull over intersections is needed. -/
+theorem exercise_5_26_all_levels (hn : 2 ≤ n) (k : ℕ) :
+    kth_lift_project_closure (Nat.le_refl n) (exercise_5_19_polyhedron n) k =
+      exercise526Capped n k := by
+  induction k with
+  | zero =>
+    rw [kth_lift_project_closure_zero, exercise_5_19_polyhedron_eq_subset_sum_relaxation_zero hn]
+    have hm : Nat.min n (2 ^ 0 + 1) = 2 := Nat.min_eq_right hn
+    exact Set.Subset.antisymm
+      (fun _ hx => ⟨hx.1, fun J hJ =>
+        exercise_5_19_subset_sum_relaxation_card_le hx (by rw [hm]; exact hJ)⟩)
+      (fun _ hx => ⟨hx.1, fun J hJ => hx.2 J (by rw [hm] at hJ; omega)⟩)
+  | succ k ih =>
+    rw [kth_lift_project_closure_succ, ih]
+    ext x
+    rw [mem_prefix_lift_project_closure_iff]
+    constructor
+    · intro hx
+      have hcoord (i : Fin n) : x ∈ coordinate_lift_project_hull (exercise526Capped n k) i :=
+        hx i
+      have hx' : x ∈ exercise526Capped n k := by
+        have h := hcoord ⟨0, by omega⟩
+        rw [coordinate_lift_project_hull_def] at h
+        exact convexHull_min (Set.union_subset Set.inter_subset_left Set.inter_subset_left)
+          (exercise526Capped_convex n k) h
+      refine ⟨hx'.1, ?_⟩
+      intro J hJ
+      by_cases hsmall : J.card ≤ k + 2
+      · exact hx'.2 J hsmall
+      obtain ⟨i, hi⟩ := Finset.card_pos.mp (show 0 < J.card by omega)
+      have h := hcoord i
+      rw [coordinate_lift_project_hull_def] at h
+      have hc : Convex ℝ {y : Fin n → ℝ | J.sum y ≤ 1} := by
+        intro y hy z hz a b ha hb hab
+        change J.sum y ≤ 1 at hy
+        change J.sum z ≤ 1 at hz
+        change J.sum (a • y + b • z) ≤ 1
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
+          ← Finset.mul_sum]
+        nlinarith [mul_le_mul_of_nonneg_left hy ha, mul_le_mul_of_nonneg_left hz hb]
+      apply convexHull_min _ hc h
+      rintro y (⟨hy, h0⟩ | ⟨hy, h1⟩)
+      · change y i = 0 at h0
+        change J.sum y ≤ 1
+        rw [← Finset.add_sum_erase J y hi, h0, zero_add]
+        exact hy.2 _ (by rw [Finset.card_erase_of_mem hi]; omega)
+      · change y i = 1 at h1
+        change J.sum y ≤ 1
+        rw [Finset.sum_eq_single_of_mem i hi]
+        · exact h1.le
+        · intro j hj hji
+          have hpair := hy.2 {j,i} (by rw [Finset.card_pair hji]; omega)
+          rw [Finset.sum_pair hji, h1] at hpair
+          linarith [hy.1 j]
+    · intro hx i
+      change x ∈ coordinate_lift_project_hull (exercise526Capped n k) i
+      rw [coordinate_lift_project_hull_def]
+      have hi : x i ≤ 1 := by simpa using hx.2 {i} (by simp)
+      rcases hi.eq_or_lt with he | hlt
+      · exact subset_convexHull ℝ _ (Or.inr ⟨⟨hx.1, fun J hJ => hx.2 J (by omega)⟩, he⟩)
+      let y : Fin n → ℝ := fun j => if j = i then 0 else x j / (1 - x i)
+      have hd : 0 < 1 - x i := sub_pos.mpr hlt
+      have hy : y ∈ exercise526Capped n k := by
+        constructor
+        · intro j
+          dsimp [y]
+          split
+          · exact le_rfl
+          · exact div_nonneg (hx.1 j) hd.le
+        · intro J hJ
+          have hs := hx.2 (insert i (J.erase i)) (by
+            rw [Finset.card_insert_of_notMem (Finset.notMem_erase _ _)]
+            have := Finset.card_erase_le (a := i) (s := J)
+            omega)
+          rw [Finset.sum_insert (Finset.notMem_erase _ _)] at hs
+          have hsum : J.sum y = (J.erase i).sum x / (1 - x i) := by
+            rw [Finset.sum_div]
+            have he : (J.erase i).sum y = J.sum y := by
+              by_cases hm : i ∈ J
+              · simpa [y] using Finset.sum_erase_add _ y hm
+              · rw [Finset.erase_eq_of_notMem hm]
+            rw [← he]
+            exact Finset.sum_congr rfl (fun j hj => if_neg (Finset.mem_erase.mp hj).1)
+          rw [hsum, div_le_iff₀ hd]
+          linarith
+      have hu : Pi.single i (1 : ℝ) ∈ exercise526Capped n k := by
+        constructor
+        · intro j
+          by_cases h : j = i
+          · subst j; simp
+          · simp [Pi.single_eq_of_ne h]
+        · intro J _
+          simp [Pi.single_apply, Finset.sum_ite_eq']
+          split <;> norm_num
+      have he : x = (1 - x i) • y + x i • Pi.single i (1 : ℝ) := by
+        ext j
+        by_cases h : j = i
+        · simp [y, h]
+        · simp [y, h, mul_div_cancel₀ _ hd.ne']
+      rw [he]
+      refine (convex_convexHull ℝ _) ?_ ?_ hd.le (hx.1 i) (by ring)
+      · exact subset_convexHull ℝ _ (Or.inl ⟨hy, by simp [y]⟩)
+      · exact subset_convexHull ℝ _ (Or.inr ⟨hu, by simp⟩)
+
 /-- Exercise 5.26. For `k + 2 ≤ n`, the `k`th lift-and-project closure of
 `P = {x ∈ ℝ_+^n | x_i + x_j ≤ 1 for all 1 ≤ i < j ≤ n}` is exactly the set
 `{x ∈ ℝ_+^n | ∑_{j ∈ J} x_j ≤ 1 for all J with |J| = k + 2}`. -/
@@ -636,35 +756,40 @@ theorem exercise_5_26_kth_lift_project_closure_eq_subset_sum_relaxation
     (hk : k + 2 ≤ n) :
     kth_lift_project_closure (Nat.le_refl n) (exercise_5_19_polyhedron n) k =
       exercise_5_26_subset_sum_relaxation n k := by
-  have hk_le : k ≤ n := by
+  rw [exercise_5_26_all_levels (by omega : 2 ≤ n)]
+  ext x
+  constructor
+  · exact fun hx => ⟨hx.1, fun J hJ => hx.2 J hJ.le⟩
+  · intro hx
+    refine ⟨hx.1, ?_⟩
+    intro J hJ
+    obtain ⟨L, hJL, hL⟩ := Finset.exists_superset_card_eq hJ (by simpa using hk)
+    exact (Finset.sum_le_sum_of_subset_of_nonneg hJL (fun i _ _ => hx.1 i)).trans (hx.2 L hL)
+
+/-- Once the support bound reaches the dimension, only the simplex remains. -/
+theorem exercise_5_26_saturated (hn : 2 ≤ n) {k : ℕ} (hk : n ≤ k + 2) :
+    kth_lift_project_closure (Nat.le_refl n) (exercise_5_19_polyhedron n) k =
+      {x | (∀ i, 0 ≤ x i) ∧ ∑ i, x i ≤ 1} := by
+  rw [exercise_5_26_all_levels hn]
+  ext x
+  exact ⟨fun hx => ⟨hx.1, hx.2 Finset.univ (by simpa using hk)⟩,
+    fun hx => ⟨hx.1, fun J _ => (Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ J) (fun i _ _ => hx.1 i)).trans hx.2⟩⟩
+
+theorem exercise_5_26_out_of_range_counterexample :
+    kth_lift_project_closure (le_refl 2) (exercise_5_19_polyhedron 2) 1 ≠
+      exercise_5_26_subset_sum_relaxation 2 1 := by
+  rw [exercise_5_26_saturated (le_refl 2) (by decide)]
+  intro he
+  have h : (fun _ => (1 : ℝ)) ∈ exercise_5_26_subset_sum_relaxation 2 1 := by
+    refine ⟨fun _ => zero_le_one, ?_⟩
+    intro J hJ
+    have ht := Finset.card_le_univ J
+    simp at ht
     omega
-  have hpoly : is_polyhedron (exercise_5_19_polyhedron n) :=
-    exercise_5_26_pairwisePolyhedron_isPolyhedron n
-  calc
-    kth_lift_project_closure (Nat.le_refl n) (exercise_5_19_polyhedron n) k
-        =
-          ⋂ J : {J : Finset (Fin n) // J.card = k},
-            convexHull ℝ
-              (binary_prefix_points_on_subset
-                (Nat.le_refl n) (exercise_5_19_polyhedron n) J.1) := by
-              exact kth_lift_project_closure_eq_iInter_convexHull_binary_on_k_subsets
-                (Nat.le_refl n) (exercise_5_19_polyhedron n) hpoly k hk_le
-    _ =
-          ⋂ J : {J : Finset (Fin n) // J.card = k},
-            exercise_5_26_pair_relaxation n J.1 := by
-              ext x
-              simp only [Set.mem_iInter]
-              constructor
-              · intro hx J
-                simpa [exercise_5_26_binarySliceConvexHull_eq_pairRelaxation
-                  (n := n) J.1 (by simpa [J.2] using hk)]
-                  using hx J
-              · intro hx J
-                simpa [exercise_5_26_binarySliceConvexHull_eq_pairRelaxation
-                  (n := n) J.1 (by simpa [J.2] using hk)]
-                  using hx J
-    _ = exercise_5_26_subset_sum_relaxation n k :=
-          exercise_5_26_iInter_pairRelaxation_eq_subset_sum_relaxation n k hk
+  rw [← he] at h
+  have hs := h.2
+  norm_num [Fin.sum_univ_two] at hs
 
 /-- Membership in the `k`th lift-and-project closure from Exercise 5.26 is exactly
 nonnegativity together with the subset-sum inequalities `∑_{j ∈ J} x_j ≤ 1` for all

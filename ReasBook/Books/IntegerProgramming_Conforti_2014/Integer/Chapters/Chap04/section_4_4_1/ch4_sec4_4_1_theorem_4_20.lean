@@ -394,9 +394,10 @@ lemma endpointMemDiffOfSingletonSymmDiffNeighbor {M N : Subgraph G} (hM : M.IsMa
 
 /-- Helper for Theorem 4.20: a strictly larger matching should yield an augmenting path via the
 textbook symmetric-difference decomposition into paths and cycles. -/
-lemma exists_augmenting_path_of_exists_larger_matching [Finite V] {M N : Subgraph G}
+lemma exists_augmenting_path_in_symmDiff [Finite V] {M N : Subgraph G}
     (hM : M.IsMatching) (hN : N.IsMatching) (hMN : M.edgeSet.ncard < N.edgeSet.ncard) :
-    ∃ (u v : V) (p : G.Walk u v), IsMatchingAugmenting M p := by
+    ∃ (u v : V) (p : G.Walk u v), IsMatchingAugmenting M p ∧
+      p.edgeSet ⊆ M.edgeSet ∆ N.edgeSet := by
   classical
   -- Follow the source decomposition in the single normal form
   -- `H := M.spanningCoe ∆ N.spanningCoe`.
@@ -505,7 +506,23 @@ lemma exists_augmenting_path_of_exists_larger_matching [Finite V] {M N : Subgrap
     simpa [hM.support_eq_verts] using hvNOnly.2
   -- Mapping along `H ≤ G` preserves the path and its support, so the endpoint and alternation
   -- facts assemble directly into the required augmenting path.
-  exact ⟨u, v, q, hqMatchingAlt, hqNotNil, huUncovered, hvUncovered⟩
+  refine ⟨u, v, q, ⟨hqMatchingAlt, hqNotNil, huUncovered, hvUncovered⟩, ?_⟩
+  rw [← Walk.edgeSet_toSubgraph]
+  intro e
+  induction e using Sym2.ind with
+  | h x y =>
+    intro hxy
+    have hpxy : p.toSubgraph.Adj x y :=
+      (Walk.adj_toSubgraph_mapLe hHG).mp (Subgraph.mem_edgeSet.mp hxy)
+    have hh : s(x, y) ∈ H.edgeSet := hpxy.adj_sub
+    simpa [H, Subgraph.edgeSet_spanningCoe] using hh
+
+/-- Berge's augmenting path, forgetting the containing symmetric difference. -/
+lemma exists_augmenting_path_of_exists_larger_matching [Finite V] {M N : Subgraph G}
+    (hM : M.IsMatching) (hN : N.IsMatching) (hMN : M.edgeSet.ncard < N.edgeSet.ncard) :
+    ∃ (u v : V) (p : G.Walk u v), IsMatchingAugmenting M p := by
+  obtain ⟨u, v, p, hp, _⟩ := exists_augmenting_path_in_symmDiff hM hN hMN
+  exact ⟨u, v, p, hp⟩
 
 /-- A matching of `G` has maximum cardinality when no other matching of `G` uses more edges. -/
 @[mk_iff]

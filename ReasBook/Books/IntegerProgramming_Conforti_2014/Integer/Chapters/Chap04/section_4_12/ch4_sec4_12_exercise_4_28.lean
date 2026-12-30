@@ -137,8 +137,8 @@ lemma incidence_eq_one_of_total_edge_sum_and_lower_bounds {x : G.edgeSet → ℝ
 /-- Helper for Exercise 4.28: the owner file's edge-coordinate enumeration of `G.edgeSet`
 coincides with the ambient one. -/
 lemma edge_univ_eq_of_decidableRel :
-    (letI : DecidableEq V := SimpleGraph.instDecidableEq_integer
-     letI : DecidableRel G.Adj := SimpleGraph.instDecidableRelAdj_integer G
+    (letI : DecidableEq V := Classical.decEq V
+     letI : DecidableRel G.Adj := Classical.decRel G.Adj
      (Finset.univ : Finset G.edgeSet)) = Finset.univ := by
   -- Both `Finset.univ` terms enumerate the same subtype `G.edgeSet`; only the proof-level
   -- decidability data changes, so extensional finset membership is unchanged.
@@ -148,8 +148,8 @@ lemma edge_univ_eq_of_decidableRel :
 /-- Helper for Exercise 4.28: the incidence-filter sum is unchanged when the Chapter 4 owner
 switches to its canonical classical decision procedures. -/
 lemma incidence_filter_sum_eq_of_decidableRel (x : G.edgeSet → ℝ) (v : V) :
-    (letI : DecidableEq V := SimpleGraph.instDecidableEq_integer
-     letI : DecidableRel G.Adj := SimpleGraph.instDecidableRelAdj_integer G
+    (letI : DecidableEq V := Classical.decEq V
+     letI : DecidableRel G.Adj := Classical.decRel G.Adj
      (Finset.univ.filter fun e : G.edgeSet ↦ (e : Sym2 V) ∈ G.incidenceFinset v).sum x) =
       (Finset.univ.filter fun e : G.edgeSet ↦ (e : Sym2 V) ∈ G.incidenceFinset v).sum x := by
   -- Rewrite the owner-side filtered finset by extensionality; the predicate is the same edge-
@@ -161,8 +161,8 @@ lemma incidence_filter_sum_eq_of_decidableRel (x : G.edgeSet → ℝ) (v : V) :
 /-- Helper for Exercise 4.28: summing over `G.edgeSet` is independent of the Chapter 4 owner's
 canonical classical decision procedures. -/
 lemma edge_sum_eq_owner_instances (x : G.edgeSet → ℝ) :
-    (letI : DecidableEq V := SimpleGraph.instDecidableEq_integer
-     letI : DecidableRel G.Adj := SimpleGraph.instDecidableRelAdj_integer G
+    (letI : DecidableEq V := Classical.decEq V
+     letI : DecidableRel G.Adj := Classical.decRel G.Adj
      ∑ e, x e) = ∑ e, x e := by
   -- Rewrite the owner-side sum through the common `Finset.univ` enumeration of the edge subtype.
   simpa using congrArg (fun s : Finset G.edgeSet => s.sum x)
@@ -658,7 +658,7 @@ lemma mem_matchingConstraintSet_of_mem_perfectMatchingConstraintSet {x : G.edgeS
     linarith
 
 /-- Helper for Exercise 4.28: incidence vectors of subgraphs have nonnegative edge coordinates. -/
-lemma subgraphIncidenceVector_nonneg (M : G.Subgraph) :
+lemma exercise428_subgraphIncidenceVector_nonneg (M : G.Subgraph) :
     ∀ e : G.edgeSet, 0 ≤ G.subgraphIncidenceVector ℝ M e := by
   intro e
   -- Each coordinate is an indicator value, so it is either `0` or `1`.
@@ -756,7 +756,7 @@ lemma perfectMatchingCutLowerBound {M : G.Subgraph} (hM : M.IsPerfectMatching)
               simp [SimpleGraph.subgraphIncidenceVector, heM]
         _ ≤ (δ[G] S).sum (G.subgraphIncidenceVector ℝ M) := by
               exact Finset.single_le_sum
-                (fun e' _ ↦ subgraphIncidenceVector_nonneg (G := G) M e') heCut
+                (fun e' _ ↦ exercise428_subgraphIncidenceVector_nonneg (G := G) M e') heCut
     linarith
   have hinduced_match : (M.induce S).IsMatching := by
     intro v hv
@@ -789,7 +789,7 @@ lemma subgraphIncidenceVector_mem_perfectMatchingConstraintSet {M : G.Subgraph}
     G.subgraphIncidenceVector ℝ M ∈ perfectMatchingConstraintSet G := by
   rw [SimpleGraph.mem_perfectMatchingConstraintSet_iff]
   refine ⟨?_, ?_, ?_⟩
-  · exact subgraphIncidenceVector_nonneg (G := G) M
+  · exact exercise428_subgraphIncidenceVector_nonneg (G := G) M
   · intro v
     exact (incidence_filter_sum_eq_of_decidableRel (G := G) (G.subgraphIncidenceVector ℝ M) v).trans
       (perfectMatchingIncidenceSum_eq_one (G := G) hM v)

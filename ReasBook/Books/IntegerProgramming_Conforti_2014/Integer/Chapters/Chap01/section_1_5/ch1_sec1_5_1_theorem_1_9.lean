@@ -5,19 +5,15 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-module
-
-public import Mathlib.Algebra.GCDMonoid.Finset
-public import Mathlib.Algebra.Order.Floor.Defs
-public import Mathlib.Analysis.Convex.Hull
-public import Mathlib.Data.Real.Archimedean
-public import Mathlib.Data.Real.Basic
-public import Mathlib.LinearAlgebra.Matrix.DotProduct
-public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_1.ch1_sec1_1_definition_1_4.MixedSpace
-public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_1.ch5_sec5_1_remark_5_1
-public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2.ch5_sec5_2_definition_5_2_extra_1
-
-public section
+import Mathlib.Algebra.GCDMonoid.Finset
+import Mathlib.Algebra.Order.Floor.Defs
+import Mathlib.Analysis.Convex.Hull
+import Mathlib.Data.Real.Archimedean
+import Mathlib.Data.Real.Basic
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_1.ch1_sec1_1_definition_1_4.MixedSpace
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_1.ch5_sec5_1_remark_5_1
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2.ch5_sec5_2_definition_5_2_extra_1
 
 open scoped IntegerVectorNotation Matrix
 
@@ -176,5 +172,3 @@ theorem convexHull_eq_roundedHalfspace
       simp [roundedHalfspace, split_dot, dotProduct, g, s]
 
 end PureIntegerHalfspace
-
-end

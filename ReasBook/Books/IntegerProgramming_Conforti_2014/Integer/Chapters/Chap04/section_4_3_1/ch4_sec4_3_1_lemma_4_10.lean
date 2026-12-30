@@ -393,8 +393,8 @@ private theorem supported_circulation_is_scalar_multiple_of_circuit_characterist
   · -- Off the circuit support, both the circulation and the characteristic vector vanish.
     simpa [Pi.smul_apply, circuit_characteristic_vector_apply, ha, hsupp a ha]
 
-noncomputable local instance : DecidableEq A := Classical.decEq A
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance lemma410ArcDecidableEq : DecidableEq A := Classical.decEq A
+noncomputable local instance lemma410VertexDecidableEq : DecidableEq V := Classical.decEq V
 
 /-- Helper for Lemma 4.10: a list of arcs is a directed walk from `u` to `v` when consecutive arc
 endpoints match, starting at `u` and ending at `v`. -/
@@ -1149,7 +1149,7 @@ theorem extreme_ray_of_circulation_cone_sameRay_circuit_characteristic_vector
       SameRay ℝ x (circuit_characteristic_vector C) := by
   classical
   -- Route correction: instead of the missing TU/polytope bridge, finish from an extracted positive
-  -- simple circuit and rule out any support gap by the cone-level decomposition criterion.
+  -- simple circuit and rule out any support gap by extremality of the ray.
   have hx_mem : x ∈ circulation_cone tail head := extreme_ray_mem_of_isExtremeRayOfCone hx
   have hx_ne : x ≠ 0 := extreme_ray_ne_zero hx
   have hx_circ : IsCirculation tail head x := (mem_circulation_cone_iff tail head x).1 hx_mem
@@ -1170,7 +1170,6 @@ theorem extreme_ray_of_circulation_cone_sameRay_circuit_characteristic_vector
   · -- Otherwise, subtract the minimum circuit value to obtain a forbidden proper conic sum.
     rcases not_forall.mp hsupp with ⟨a_gap, hsupp_gap⟩
     rcases Classical.not_imp.mp hsupp_gap with ⟨ha_gap, hx_gap_ne_zero⟩
-    have hx_gap_pos : 0 < x a_gap := lt_of_le_of_ne (hx_circ.nonneg a_gap) (Ne.symm hx_gap_ne_zero)
     let values : Finset ℝ := C.image x
     have hvalues_nonempty : values.Nonempty := by
       rcases hC.nonempty with ⟨a, ha⟩
@@ -1210,12 +1209,6 @@ theorem extreme_ray_of_circulation_cone_sameRay_circuit_characteristic_vector
           simpa [y, z, circuit_characteristic_vector_apply, ha, Pi.smul_apply] using hsub_nonneg
         · simpa [y, z, circuit_characteristic_vector_apply, ha, Pi.smul_apply]
             using hx_circ.nonneg a
-    have hy_ne : y ≠ 0 := by
-      intro hy_zero
-      have hy_eval := congrArg (fun f : A → ℝ ↦ f a_gap) hy_zero
-      have : x a_gap = 0 := by
-        simpa [y, z, circuit_characteristic_vector_apply, ha_gap, Pi.smul_apply] using hy_eval
-      exact hx_gap_ne_zero this
     have hz_ne : z ≠ 0 := by
       rcases hC.nonempty with ⟨aC, haC⟩
       intro hz_zero
@@ -1223,22 +1216,22 @@ theorem extreme_ray_of_circulation_cone_sameRay_circuit_characteristic_vector
       have : μ = 0 := by
         simpa [z, circuit_characteristic_vector_apply, haC, Pi.smul_apply] using hz_eval
       exact (ne_of_gt hμ_pos) this
-    have hyz_not_same : ¬ SameRay ℝ y z := by
-      intro hyz_same
-      rcases hyz_same.exists_nonneg_right hz_ne with ⟨t, ht, hy_eq⟩
-      have hy_gap_zero : y a_gap = 0 := by
-        have hy_eval := congrArg (fun f : A → ℝ ↦ f a_gap) hy_eq
-        simpa [z, circuit_characteristic_vector_apply, ha_gap, Pi.smul_apply] using hy_eval
-      have hy_gap_pos : 0 < y a_gap := by
-        simpa [y, z, circuit_characteristic_vector_apply, ha_gap, Pi.smul_apply] using hx_gap_pos
-      linarith
-    have hx_not_combo :
-        ¬ ProperConicCombinationOfDistinctConeRays (circulation_cone tail head) x :=
-      (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays hx_mem hx_ne).1 hx
-    exfalso
-    apply hx_not_combo
-    refine ⟨y, z, hy_mem, hz_mem, hy_ne, hz_ne, hyz_not_same, 1, 1, by norm_num, by norm_num, ?_⟩
-    ext a
-    simp [y, z, sub_eq_add_neg, add_assoc]
+    -- The midpoint of the two circulations lies on the given extreme ray.
+    have hhalf : (1/2 : ℝ) • x ∈
+        (PointedCone.hull ℝ ({x} : Set (A → ℝ)) : Set (A → ℝ)) :=
+      mem_singleton_pointedCone_hull_iff.mpr ⟨1/2, by norm_num, rfl⟩
+    have hseg : (1/2 : ℝ) • x ∈ openSegment ℝ y z := by
+      refine ⟨1/2, 1/2, by norm_num, by norm_num, by norm_num, ?_⟩
+      dsimp only [y]
+      module
+    have hz_ray := (isExtremeRayOfCone_iff.mp hx).2.right_mem_of_mem_openSegment
+      hy_mem hz_mem hhalf hseg
+    obtain ⟨t, _, ht⟩ := mem_singleton_pointedCone_hull_iff.mp hz_ray
+    have hzero : t * x a_gap = 0 := by
+      change (t • x) a_gap = 0
+      rw [← ht]
+      simp [z, circuit_characteristic_vector_apply, ha_gap, Pi.smul_apply]
+    have ht0 := (mul_eq_zero.mp hzero).resolve_right hx_gap_ne_zero
+    exact (hz_ne (by rw [ht, ht0, zero_smul])).elim
 
 end Lemma_4_10

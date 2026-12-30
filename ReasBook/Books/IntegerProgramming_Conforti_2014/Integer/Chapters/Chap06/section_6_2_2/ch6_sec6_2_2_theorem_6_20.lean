@@ -822,7 +822,7 @@ lemma sSup_ofReal_image_Ici :
 
 /-- Helper for Theorem 6.20: flattening a translated mixed point by `Fin.appendEquiv` commutes
 with the affine ray expression. -/
-lemma appendEquiv_add_smul
+private lemma appendEquiv_add_smul
     {n : ℕ}
     (x d : MixedRealPoint p (n - p))
     (a : ℝ) :

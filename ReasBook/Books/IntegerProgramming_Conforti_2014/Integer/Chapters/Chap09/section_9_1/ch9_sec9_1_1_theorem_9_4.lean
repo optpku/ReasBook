@@ -30,15 +30,37 @@ def gram_schmidt_coefficient (B : Basis (Fin n) ℝ E) (j k : Fin n) : ℝ :=
 def basis_reduction_condition_i (B : Basis (Fin n) ℝ E) : Prop :=
   ∀ ⦃j k : Fin n⦄, k < j → |gram_schmidt_coefficient B j k| ≤ (1 : ℝ) / 2
 
-/-- Condition `(9.4)(ii)`: every adjacent pair of Gram-Schmidt vectors satisfies the Step 2
-comparison that prevents another swap. -/
+/-- Condition (9.4)(ii), p. 354. Clear the denominator in the inequality
+on squared norms with coefficient 3/4. -/
 def basis_reduction_condition_ii (B : Basis (Fin n) ℝ E) : Prop :=
+  ∀ j : Fin (n - 1),
+    let jCurrent : Fin n := ⟨j.1, Nat.lt_of_lt_pred j.2⟩
+    let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
+    3 * ‖gramSchmidtBasis B jCurrent‖ ^ 2 ≤
+      4 * ‖gramSchmidtBasis B jNext +
+        (gram_schmidt_coefficient B jNext jCurrent) • gramSchmidtBasis B jCurrent‖ ^ 2
+
+/-- The stronger norm comparison from the earlier transcription.
+This is used only for distinguishing the two specifications. -/
+def LegacyReduction.conditionII (B : Basis (Fin n) ℝ E) : Prop :=
   ∀ j : Fin (n - 1),
     let jCurrent : Fin n := ⟨j.1, Nat.lt_of_lt_pred j.2⟩
     let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
     ‖gramSchmidtBasis B jCurrent‖ ≤
       ‖gramSchmidtBasis B jNext +
         (gram_schmidt_coefficient B jNext jCurrent) • gramSchmidtBasis B jCurrent‖
+
+def LegacyReduction.Reduced (B : Basis (Fin n) ℝ E) : Prop :=
+  basis_reduction_condition_i B ∧ LegacyReduction.conditionII B
+
+theorem LegacyReduction.to_condition_ii {B : Basis (Fin n) ℝ E}
+    (h : LegacyReduction.conditionII B) : basis_reduction_condition_ii B := by
+  intro j
+  have ht := h j
+  dsimp only at ht ⊢
+  exact le_trans (mul_le_mul_of_nonneg_right (by norm_num : (3 : ℝ) ≤ 4) (sq_nonneg _))
+    (mul_le_mul_of_nonneg_left ((sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr ht)
+      (by norm_num))
 
 /-- A basis is reduced when it satisfies Conditions `(9.4)(i)` and `(9.4)(ii)`. -/
 def IsReducedBasis (B : Basis (Fin n) ℝ E) : Prop :=

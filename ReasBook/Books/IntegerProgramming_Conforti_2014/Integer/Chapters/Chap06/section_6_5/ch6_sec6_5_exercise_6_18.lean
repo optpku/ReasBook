@@ -2163,6 +2163,14 @@ theorem midpointComponentsEqOnCentralCellOfPi2
     · exact le_rfl
   have hx_mem_A : x ∈ Set.Icc β x := by
     exact ⟨hβ_lt_x.le, le_rfl⟩
+  have hβ_pos : 0 < β :=
+    lt_trans (pi2BreakpointOrder ht hft hf).1 (pi2BreakpointOrder ht hft hf).2.1
+  have hxγ : x ≤ γ := by
+    dsimp [x]
+    linarith only [hcoverage, hβ_pos]
+  have hyγ : y ≤ γ := by
+    dsimp [y, x]
+    linarith only [hcoverage, hβ_pos]
   have hπ_add :
       ∀ ⦃u v : ℝ⦄, u ∈ Set.Icc β x → v ∈ Set.Icc β x →
         π u + π v = π (u + v) := by
@@ -2170,24 +2178,24 @@ theorem midpointComponentsEqOnCentralCellOfPi2
     have hu_central : u ∈ Set.Icc β γ := by
       constructor
       · exact hu.1
-      · linarith [hu.2, hcoverage, hβγ]
+      · exact hu.2.trans hxγ
     have hv_central : v ∈ Set.Icc β γ := by
       constructor
       · exact hv.1
-      · linarith [hv.2, hcoverage, hβγ]
+      · exact hv.2.trans hxγ
     have huv_central : u + v ∈ Set.Icc β γ := by
       constructor
-      · linarith [hu.1, hv.1]
+      · linarith only [hu.1, hv.1, hβ_pos]
       · have huv_le_y : u + v ≤ y := by
           dsimp [y]
           linarith [hu.2, hv.2]
-        linarith [huv_le_y, hcoverage]
+        exact huv_le_y.trans hyγ
     -- On this lower central rectangle, all three source points stay on the same central branch.
+    unfold π
     rw [example_6_23_pi2_eq_on_closedCentralCell ht hft hf (by simpa [β, γ] using hu_central),
       example_6_23_pi2_eq_on_closedCentralCell ht hft hf (by simpa [β, γ] using hv_central),
       example_6_23_pi2_eq_on_closedCentralCell ht hft hf (by simpa [β, γ] using huv_central)]
     field_simp [h2f_ne]
-    ring
   have hπ₁_add :
       ∀ ⦃u v : ℝ⦄, u ∈ Set.Icc β x → v ∈ Set.Icc β x →
         π₁ u + π₁ v = π₁ (u + v) := by
@@ -2248,7 +2256,7 @@ theorem midpointComponentsEqOnCentralCellOfPi2
     have hu_central : u ∈ Set.Icc β γ := by
       constructor
       · exact hu.1
-      · linarith [hu.2, hcoverage, hβγ]
+      · exact hu.2.trans hxγ
     calc
       π u = u / (2 - f) := by
         simpa [π, β, γ] using example_6_23_pi2_eq_on_closedCentralCell ht hft hf hu_central
@@ -2260,8 +2268,8 @@ theorem midpointComponentsEqOnCentralCellOfPi2
     intro u hu
     have hu_central : u ∈ Set.Icc β γ := by
       constructor
-      · linarith [hu.1]
-      · linarith [hu.2, hcoverage]
+      · linarith only [hu.1, hβ_pos]
+      · exact hu.2.trans hyγ
     calc
       π u = u / (2 - f) := by
         simpa [π, β, γ] using example_6_23_pi2_eq_on_closedCentralCell ht hft hf hu_central
@@ -2339,6 +2347,7 @@ theorem midpointComponentsEqOnCentralCellOfPi2
           ring
         _ = π (β + γ - u) := by
           rw [hsum]
+    change π u + π (-f - u) = 1 at hbase
     rw [hshift] at hbase
     exact hbase
   have hπ₁_reflect (u : ℝ) : π₁ u + π₁ (β + γ - u) = 1 := by
@@ -2389,7 +2398,8 @@ theorem midpointComponentsEqOnCentralCellOfPi2
               have hu_lt : u < 2 * β := lt_of_not_ge hu_ab
               linarith [hcoverage, hu_lt]
             · dsimp [v, y, x]
-              linarith [lt_of_not_ge hu_lower]
+              dsimp [x] at hu_lower
+              linarith only [hu_lower]
           have hv_eq : π v = π₁ v := by
             exact hAB₁ hv_mem
           have hsource := hπ_reflect u
@@ -2402,7 +2412,8 @@ theorem midpointComponentsEqOnCentralCellOfPi2
           · dsimp [v]
             linarith [hu.2]
           · dsimp [v, y, x]
-            linarith [lt_of_not_ge hu_upper]
+            dsimp [y, x] at hu_upper
+            linarith only [hu_upper]
         have hv_eq : π v = π₁ v := by
           exact hA₁ hv_mem
         have hsource := hπ_reflect u
@@ -2422,7 +2433,8 @@ theorem midpointComponentsEqOnCentralCellOfPi2
               have hu_lt : u < 2 * β := lt_of_not_ge hu_ab
               linarith [hcoverage, hu_lt]
             · dsimp [v, y, x]
-              linarith [lt_of_not_ge hu_lower]
+              dsimp [x] at hu_lower
+              linarith only [hu_lower]
           have hv_eq : π v = π₂ v := by
             exact hAB₂ hv_mem
           have hsource := hπ_reflect u
@@ -2435,7 +2447,8 @@ theorem midpointComponentsEqOnCentralCellOfPi2
           · dsimp [v]
             linarith [hu.2]
           · dsimp [v, y, x]
-            linarith [lt_of_not_ge hu_upper]
+            dsimp [y, x] at hu_upper
+            linarith only [hu_upper]
         have hv_eq : π v = π₂ v := by
           exact hA₂ hv_mem
         have hsource := hπ_reflect u
@@ -2475,12 +2488,14 @@ theorem midpointComponentsEqOnRightCellOfPi2
     dsimp [q]
     linarith
   have hγ_mem : γ ∈ Set.Icc γ 1 := by
-    exact ⟨le_rfl, le_rfl⟩
+    exact ⟨le_rfl, hγ_lt_one.le⟩
+  have hγ_central : γ ∈ Set.Icc (pi2MiddleLeftBreakpoint t f) γ :=
+    ⟨(pi2BreakpointOrder ht hft hf).2.2.1.le, le_rfl⟩
   have hright := midpointComponentsEqOnCentralCellOfPi2 ht hstrong hf hπ₁ hπ₂ hmid
   have hγ_eq₁ : π γ = π₁ γ := by
-    exact hright.1 hγ_mem
+    exact hright.1 hγ_central
   have hγ_eq₂ : π γ = π₂ γ := by
-    exact hright.2 hγ_mem
+    exact hright.2 hγ_central
   have hone_source : π 1 = 0 := by
     simpa [π] using (example_6_23_pi2_keyValues ht hft hf).2.2
   have hπ_add :
@@ -2490,21 +2505,22 @@ theorem midpointComponentsEqOnRightCellOfPi2
     have hu_right : u ∈ Set.Icc γ 1 := by
       constructor
       · dsimp [q] at hu
-        linarith
+        linarith only [hu.1, hγ_lt_one]
       · exact hu.2
     have hv_right : v ∈ Set.Icc γ 1 := by
       constructor
       · dsimp [q] at hv
-        linarith
+        linarith only [hv.1, hγ_lt_one]
       · exact hv.2
     have huv_right : u + v - 1 ∈ Set.Icc γ 1 := by
       constructor
       · dsimp [q] at hu hv
-        linarith
+        linarith only [hu.1, hv.1]
       · linarith [hu.2, hv.2]
     -- High enough in the right cell, periodicity converts the sum back to the same negative slope.
     calc
       π u + π v = (1 - u) / t + (1 - v) / t := by
+        unfold π
         rw [example_6_23_pi2_eq_on_closedRightCell ht hft hf (by simpa [γ] using hu_right),
           example_6_23_pi2_eq_on_closedRightCell ht hft hf (by simpa [γ] using hv_right)]
       _ = (1 - (u + v - 1)) / t := by ring
@@ -2513,7 +2529,7 @@ theorem midpointComponentsEqOnRightCellOfPi2
         simpa [γ] using example_6_23_pi2_eq_on_closedRightCell ht hft hf huv_right
       _ = π (u + v) := by
         simpa [π, sub_eq_add_neg, add_assoc, add_left_comm, add_comm] using
-          (example_6_23_pi2_periodic t f (u + v - 1))
+          (example_6_23_pi2_periodic t f (u + v - 1)).symm
   have hπ₁_add :
       ∀ ⦃u v : ℝ⦄, u ∈ Set.Icc q 1 → v ∈ Set.Icc q 1 →
         π₁ u + π₁ v = π₁ (u + v) := by
@@ -2541,18 +2557,18 @@ theorem midpointComponentsEqOnRightCellOfPi2
   have hπ₁_affine_shift :
       ∃ g : ℝ →ᵃ[ℝ] ℝ,
         g.linear = (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight c₁ ∧
-          Set.EqOn π₁ g (Set.Icc (γ + 1) 2) := by
+          Set.EqOn π₁ g (Set.Icc (γ + 1) (1 + 1)) := by
     refine ⟨gAB₁, hgAB₁, ?_⟩
     simpa [γ, q, add_assoc, add_left_comm, add_comm] using hgABeq₁
   have hπ₂_affine_shift :
       ∃ g : ℝ →ᵃ[ℝ] ℝ,
         g.linear = (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight c₂ ∧
-          Set.EqOn π₂ g (Set.Icc (γ + 1) 2) := by
+          Set.EqOn π₂ g (Set.Icc (γ + 1) (1 + 1)) := by
     refine ⟨gAB₂, hgAB₂, ?_⟩
     simpa [γ, q, add_assoc, add_left_comm, add_comm] using hgABeq₂
-  rcases (exists_affineMap_eqOn_iff (f := π₁) (s := Set.Icc (γ + 1) 2) (c := c₁)).1
+  rcases (exists_affineMap_eqOn_iff (f := π₁) (s := Set.Icc (γ + 1) (1 + 1)) (c := c₁)).1
       hπ₁_affine_shift with ⟨d₁', hd₁'⟩
-  rcases (exists_affineMap_eqOn_iff (f := π₂) (s := Set.Icc (γ + 1) 2) (c := c₂)).1
+  rcases (exists_affineMap_eqOn_iff (f := π₂) (s := Set.Icc (γ + 1) (1 + 1)) (c := c₂)).1
       hπ₂_affine_shift with ⟨d₂', hd₂'⟩
   have hπ₁_affine_right :
       Set.EqOn π₁ (fun u ↦ c₁ * u + (c₁ + d₁')) (Set.Icc γ 1) :=
@@ -2583,9 +2599,7 @@ theorem midpointComponentsEqOnRightCellOfPi2
         c₁ * 1 + (c₁ + d₁') = π₁ 1 := (hπ₁_affine_right hone_mem).symm
         _ = 0 := hπ₁_one
         _ = π 1 := hone_source.symm
-        _ = sigma * 1 - sigma := by
-          dsimp [sigma]
-          ring
+        _ = sigma * 1 - sigma := hπ_source_right hone_mem
     exact affineSlope_eq_of_eqAt_twoPoints hγ_lt_one hγ_compare h1_compare
   have hc₂ : c₂ = sigma := by
     have hγ_compare : c₂ * γ + (c₂ + d₂') = sigma * γ - sigma := by
@@ -2598,9 +2612,7 @@ theorem midpointComponentsEqOnRightCellOfPi2
         c₂ * 1 + (c₂ + d₂') = π₂ 1 := (hπ₂_affine_right hone_mem).symm
         _ = 0 := hπ₂_one
         _ = π 1 := hone_source.symm
-        _ = sigma * 1 - sigma := by
-          dsimp [sigma]
-          ring
+        _ = sigma * 1 - sigma := hπ_source_right hone_mem
     exact affineSlope_eq_of_eqAt_twoPoints hγ_lt_one hγ_compare h1_compare
   have hπ₁_right_fixed :
       Set.EqOn π₁ (fun u ↦ sigma * u + (c₁ + d₁')) (Set.Icc γ 1) := by
@@ -2662,6 +2674,7 @@ theorem midpointComponentsEqOnRemainingCellsOfPi2
         _ = π (1 + α - u) := by
           dsimp [α, pi2LeftBreakpoint]
           ring
+    change π u + π (-f - u) = 1 at hbase
     rw [hshift] at hbase
     exact hbase
   have hπ₁_reflect (u : ℝ) : π₁ u + π₁ (1 + α - u) = 1 := by
@@ -2708,7 +2721,7 @@ theorem midpointComponentsEqOnRemainingCellsOfPi2
       constructor
       · dsimp [v]
         have hupper : u ≤ β := hu.2
-        rw [← hsum]
+        have hα : α = 1 - f := rfl
         linarith
       · dsimp [v]
         have hlower : α ≤ u := hu.1
@@ -2727,7 +2740,7 @@ theorem midpointComponentsEqOnRemainingCellsOfPi2
       constructor
       · dsimp [v]
         have hupper : u ≤ β := hu.2
-        rw [← hsum]
+        have hα : α = 1 - f := rfl
         linarith
       · dsimp [v]
         have hlower : α ≤ u := hu.1
@@ -2762,20 +2775,20 @@ theorem midpointComponentsEqOnUnitIntervalOfPi2
   constructor
   · intro u hu
     by_cases hu_left : u ≤ α
-    · exact hleft.1 (by simpa [α] using ⟨hu.1, hu_left⟩)
+    · exact hleft.1 ⟨hu.1, hu_left⟩
     · by_cases hu_desc : u ≤ β
-      · exact hremaining.1 (by simpa [α, β] using ⟨le_of_lt (lt_of_not_ge hu_left), hu_desc⟩)
+      · exact hremaining.1 ⟨le_of_lt (lt_of_not_ge hu_left), hu_desc⟩
       · by_cases hu_central : u ≤ γ
-        · exact hcentral.1 (by simpa [β, γ] using ⟨le_of_lt (lt_of_not_ge hu_desc), hu_central⟩)
-        · exact hremaining.2.2.1 (by simpa [γ] using ⟨le_of_not_ge hu_central, hu.2⟩)
+        · exact hcentral.1 ⟨le_of_lt (lt_of_not_ge hu_desc), hu_central⟩
+        · exact hremaining.2.2.1 ⟨le_of_not_ge hu_central, hu.2⟩
   · intro u hu
     by_cases hu_left : u ≤ α
-    · exact hleft.2 (by simpa [α] using ⟨hu.1, hu_left⟩)
+    · exact hleft.2 ⟨hu.1, hu_left⟩
     · by_cases hu_desc : u ≤ β
-      · exact hremaining.2.1 (by simpa [α, β] using ⟨le_of_lt (lt_of_not_ge hu_left), hu_desc⟩)
+      · exact hremaining.2.1 ⟨le_of_lt (lt_of_not_ge hu_left), hu_desc⟩
       · by_cases hu_central : u ≤ γ
-        · exact hcentral.2 (by simpa [β, γ] using ⟨le_of_lt (lt_of_not_ge hu_desc), hu_central⟩)
-        · exact hremaining.2.2.2 (by simpa [γ] using ⟨le_of_not_ge hu_central, hu.2⟩)
+        · exact hcentral.2 ⟨le_of_lt (lt_of_not_ge hu_desc), hu_central⟩
+        · exact hremaining.2.2.2 ⟨le_of_not_ge hu_central, hu.2⟩
 
 /-- Under the repaired parameter range `0 < t`, `2 / 3 + t ≤ f`, and `f < 1`, the function `π₂`
 from Example 6.23 is an extreme valid function for the one-dimensional pure integer infinite
@@ -2847,7 +2860,7 @@ instance exercise_6_18_pi2_extreme
 
 /-- remote integer-programming sorry cleanup Integer/Chapters/Chap06/section_6_5/ch6_sec6_5_exercise_6_18.lean
 
-Exercise 6.18. Assume `t > 0`, `2 / 3 + t ≤ f`, and `f < 1`. Show that the function `π₂` in
+Exercise 6.18 (corrected sufficient range). Assume `t > 0`, `2 / 3 + t ≤ f`, and `f < 1`. Show that the function `π₂` in
 Example 6.23 is extreme. -/
 theorem exercise_6_18_pi2_is_extreme
     {t f : ℝ} (ht : 0 < t) (hstrong : 2 / 3 + t ≤ f) (hf : f < 1) :

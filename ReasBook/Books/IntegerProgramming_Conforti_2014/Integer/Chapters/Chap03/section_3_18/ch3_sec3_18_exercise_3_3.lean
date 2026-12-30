@@ -316,3 +316,85 @@ theorem fractionalKnapsackGreedySolution_optimal
         exact fractionalKnapsackGreedy_dotProduct_eq_threshold_dual_value h ha_pos
 
 end Greedy
+
+/-- If the entire list fits, the multiplier of the capacity row is zero
+and the upper-bound multipliers are exactly the nonnegative profits. -/
+theorem fractionalKnapsack_all_fit {n : ℕ} (a c : Fin n → ℝ) (b : ℝ)
+    (hc : ∀ i, 0 ≤ c i) (h : ∑ i, a i ≤ b) :
+    1 ∈ fractionalKnapsackSet a b ∧
+    ∀ y ∈ fractionalKnapsackSet a b, c ⬝ᵥ y ≤ c ⬝ᵥ 1 := by
+  refine ⟨⟨by simpa [dotProduct] using h, fun _ => by simp⟩,?_⟩
+  intro y hy
+  exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hy.2 i).2 (hc i)
+
+/-- Every feasible capacity has either the all-items solution or a genuine
+breakpoint. The latter is obtained from a maximal fitting prefix. -/
+theorem fractionalKnapsack_complete {n : ℕ} (a c : Fin n → ℝ) (b : ℝ)
+    (ha : ∀ i, 0 < a i) (hc : ∀ i, 0 ≤ c i)
+    (hr : Antitone fun i => c i / a i) :
+    (b < 0 ∧ fractionalKnapsackSet a b = ∅) ∨
+    (∃ x ∈ fractionalKnapsackSet a b,
+      ((∑ i, a i) ≤ b ∧ x = 1 ∨ ∃ j : Fin n,
+        fractionalKnapsackPrefixSum a j.castSucc ≤ b ∧
+        b < fractionalKnapsackPrefixSum a j.succ ∧ x = fractionalKnapsackGreedySolution a b j) ∧
+      ∀ y ∈ fractionalKnapsackSet a b, c ⬝ᵥ y ≤ c ⬝ᵥ x) := by
+  by_cases hb : b < 0
+  · left
+    refine ⟨hb,Set.eq_empty_iff_forall_notMem.mpr fun x hx => ?_⟩
+    exact hb.not_ge ((Finset.sum_nonneg fun i _ => mul_nonneg (ha i).le (hx.2 i).1).trans hx.1)
+  right
+  by_cases h : (∑ i, a i) ≤ b
+  · obtain ⟨hx,hm⟩ := fractionalKnapsack_all_fit a c b hc h
+    exact ⟨1,hx,.inl ⟨h,rfl⟩,hm⟩
+  let s := Finset.univ.filter fun i : Fin (n+1) => fractionalKnapsackPrefixSum a i ≤ b
+  have hs : s.Nonempty := ⟨0,by simp [s,fractionalKnapsackPrefixSum,le_of_not_gt hb]⟩
+  have hlast : fractionalKnapsackPrefixSum a (Fin.last n) = ∑ i, a i := by
+    simpa [fractionalKnapsackPrefixSum] using
+      (Fin.sum_univ_eq_sum_range (fun i => if hi : i < n then a ⟨i,hi⟩ else 0) n).symm
+  have hfit := (Finset.mem_filter.mp (s.max'_mem hs)).2
+  obtain ⟨j,hj⟩ : ∃ j : Fin n, s.max' hs = j.castSucc := by
+    cases hmax : s.max' hs using Fin.lastCases with
+    | last => exact (h (by rwa [hmax,hlast] at hfit)).elim
+    | cast i => exact ⟨i,rfl⟩
+  rw [hj] at hfit
+  have hnext : b < fractionalKnapsackPrefixSum a j.succ := by
+    by_contra! hle
+    have hmax := s.le_max' j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hle⟩)
+    rw [hj] at hmax
+    exact Fin.castSucc_lt_succ.not_ge hmax
+  obtain ⟨hx,hm⟩ := fractionalKnapsackGreedySolution_optimal a c b j ha hc hr hfit hnext
+  exact ⟨_,hx,.inr ⟨j,hfit,hnext,rfl⟩,hm⟩
+
+/-- Explicit complementary slackness for both greedy branches. The capacity
+price vanishes when all items fit. Otherwise it is the breakpoint ratio. -/
+theorem fractionalKnapsack_complementary_slackness {n : ℕ} (a c : Fin n → ℝ) (b : ℝ)
+    (ha : ∀ i, 0 < a i) (hc : ∀ i, 0 ≤ c i)
+    (hr : Antitone fun i => c i / a i) (x : Fin n → ℝ)
+    (hx : x = 1 ∨ ∃ j, x = fractionalKnapsackGreedySolution a b j) :
+    ∃ t : ℝ, ∃ u : Fin n → ℝ, 0 ≤ t ∧ (∀ i, 0 ≤ u i) ∧
+      (∀ i, c i ≤ t * a i + u i) ∧ t * (b - a ⬝ᵥ x) = 0 ∧
+      (∀ i, u i * (1 - x i) = 0) ∧ (∀ i, (t * a i + u i - c i) * x i = 0) := by
+  rcases hx with rfl|⟨j,rfl⟩
+  · exact ⟨0,c,le_rfl,hc,by simp⟩
+  let t := c j / a j
+  let u := fun i => if i < j then c i - t * a i else 0
+  have hu (i) : 0 ≤ u i := by
+    unfold u
+    split_ifs with hi
+    · exact sub_nonneg.mpr (breakpoint_ratio_mul_le j ha hr hi)
+    · exact le_rfl
+  refine ⟨t,u,div_nonneg (hc _) (ha _).le,hu,?_,?_,?_,?_⟩
+  · intro i
+    unfold u
+    split_ifs with hi
+    · linarith
+    · rw [add_zero]; exact le_breakpoint_ratio_mul j ha hr (le_of_not_gt hi)
+  · rw [dotProduct_fractionalKnapsackGreedySolution, mul_div_cancel₀ _ (ha j).ne']
+    ring
+  · intro i
+    by_cases hi : i < j <;> simp [u,hi,fractionalKnapsackGreedySolution]
+  · intro i
+    rcases lt_trichotomy i j with hi|rfl|hi
+    · simp [u,hi]
+    · simp [u,t,div_mul_cancel₀ _ (ha _).ne']
+    · simp [fractionalKnapsackGreedySolution,hi.not_gt,hi.ne']

@@ -330,6 +330,6 @@ theorem exercise_9_23_solution_7_7_3_3_1 :
     exercise_9_23_has_parameters exercise_9_23_solution_matrix_7_7 3 3 1 := by
   -- After unfolding the concrete cyclic matrix, the remaining finite check is computational.
   simp [exercise_9_23_has_parameters, exercise_9_23_solution_matrix_7_7, is_zero_one_family]
-  native_decide
+  decide +kernel
 
 end Exercise923

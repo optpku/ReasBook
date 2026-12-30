@@ -66,7 +66,7 @@ theorem testTarget {n : ℕ} (f : StrongDual ℝ (CMS n)) :
       apply Finset.sum_congr rfl
       intro i _
       rw [Finset.sum_eq_single i]
-      · ring
+      · simp
       · intro j _ hji
-        simp [hji]
+        simp [Ne.symm hji]
       · simp

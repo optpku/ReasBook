@@ -10,7 +10,7 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_1.ch8_
 
 -- This file reuses the Chapter 4.25 graph-coordinate owners
 -- `SimpleGraph.subgraphIncidenceVector` and `SimpleGraph.inducedEdgeFinset`,
--- and restores the cut-edge notation locally for the Proposition 8.9 proof.
+-- together with the cut edges and both graph notations imported by Theorem 4.25.
 
 noncomputable section
 
@@ -19,23 +19,6 @@ open scoped BigOperators Pointwise
 attribute [local instance] Classical.propDecidable
 
 namespace SimpleGraph
-
-/-- Helper for Proposition 8.9: the cut edges `δ(S)` in the ambient edge coordinates of `G`. -/
-def cutEdgeFinset {V : Type*} (G : SimpleGraph V) [Fintype V] (S : Set V) : Finset G.edgeSet :=
-  Finset.univ.filter fun e ↦ ∃ u ∈ S, ∃ v ∉ S, s(u, v) = (e : Sym2 V)
-
-/-- Helper for Proposition 8.9: the cut-edge notation on ambient graph coordinates. -/
-notation "δ[" G "] " S:arg => cutEdgeFinset G S
-
-/-- Helper for Proposition 8.9: the induced-edge notation on ambient graph coordinates. -/
-notation "E[" G "] " U:arg => SimpleGraph.inducedEdgeFinset G U
-
-/-- Helper for Proposition 8.9: an ambient edge-coordinate belongs to `δ[G] S` exactly when one
-endpoint lies in `S` and the other lies outside `S`. -/
-theorem mem_cutEdgeFinset_iff {V : Type*} {G : SimpleGraph V} [Fintype V] {S : Set V}
-    {e : G.edgeSet} :
-    e ∈ δ[G] S ↔ ∃ u ∈ S, ∃ v ∉ S, s(u, v) = (e : Sym2 V) := by
-  simp [cutEdgeFinset]
 
 section Proposition_8_9
 
@@ -254,8 +237,9 @@ theorem sumEdges_eq_rootCut_sum_add_deletedRoot_sum
   have hrootFilter :
       Finset.univ.filter p =
         δ[G] ({root} : Set V) := by
-    -- This is the defining filter for the root cut.
-    rfl
+    -- Compare edge membership independently of the chosen finite enumeration.
+    ext e
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_cutEdgeFinset_iff, p]
   have hdeletedFilter :
       Finset.univ.filter (fun e : G.edgeSet ↦ ¬ p e) =
         E[G] ({root}ᶜ : Set V) := by

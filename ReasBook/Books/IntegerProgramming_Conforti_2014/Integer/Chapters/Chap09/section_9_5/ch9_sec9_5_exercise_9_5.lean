@@ -204,15 +204,11 @@ lemma adjacentGramSchmidt_normSq_le_two_mul
   let i' : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
   have hii' : i < i' := by
     simp [i, i']
-  have hstep :
-      ‖gramSchmidt ℝ b i‖ ≤
-        ‖gramSchmidt ℝ b i' + (gram_schmidt_coefficient b i' i) • gramSchmidt ℝ b i‖ := by
+  have hstep_sq :
+      3 * ‖gramSchmidt ℝ b i‖ ^ 2 ≤
+        4 * ‖gramSchmidt ℝ b i' + (gram_schmidt_coefficient b i' i) • gramSchmidt ℝ b i‖ ^ 2 := by
     simpa [basis_reduction_condition_ii, i, i', coe_gramSchmidtBasis] using
       (h_reduced.condition_ii j)
-  have hstep_sq :
-      ‖gramSchmidt ℝ b i‖ ^ 2 ≤
-        ‖gramSchmidt ℝ b i' + (gram_schmidt_coefficient b i' i) • gramSchmidt ℝ b i‖ ^ 2 := by
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hstep
   have hmu :
       |gram_schmidt_coefficient b i' i| ≤ (1 : ℝ) / 2 :=
     h_reduced.condition_i hii'

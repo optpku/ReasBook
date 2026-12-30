@@ -11,119 +11,9 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_6.ch3_
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_11.ch3_sec3_11_definition_3_11_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_15.ch3_sec3_15_definition_3_15_extra_1
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_15.ch3_sec3_15_definition_3_15_extra_2
+
 open scoped Matrix
-
--- Declarations for this item will be appended below by the statement pipeline.
-
--- Domain sampling for this refine pass:
--- * source-facing owner in this section: `polyhedron_projection_cone`
--- * canonical extreme-ray owner reused here: `IsExtremeRayOfCone`
--- * canonical `x`-projection surface reused here: `Prod.fst '' S`
--- This remark is source-facing existence data, so it is stated directly over those owners rather
--- than through a local packaging structure/class.
-
-/-- Helper for Remark 3.48: the projection cone of `B` consists of the nonnegative row
-multipliers annihilating `B`. -/
-def polyhedron_projection_cone
-    {m p : ℕ}
-    (B : Matrix (Fin m) (Fin p) ℝ) : Set (Fin m → ℝ) :=
-  {u | 0 ≤ u ∧ u ᵥ* B = 0}
-
-/-- Helper for Remark 3.48: membership in `polyhedron_projection_cone B` unfolds to pointwise
-nonnegativity together with the annihilation condition `u ᵥ* B = 0`. -/
-theorem mem_polyhedron_projection_cone_iff
-    {m p : ℕ}
-    {B : Matrix (Fin m) (Fin p) ℝ}
-    {u : Fin m → ℝ} :
-    u ∈ polyhedron_projection_cone B ↔ 0 ≤ u ∧ u ᵥ* B = 0 := by
-  rfl
-
-/-- Helper for Remark 3.48: every generator belongs to the pointed-cone hull of its singleton. -/
-lemma self_mem_singletonPointedConeHull
-    {m : ℕ}
-    (r : Fin m → ℝ) :
-    r ∈ (PointedCone.hull ℝ ({r} : Set (Fin m → ℝ)) : Set (Fin m → ℝ)) := by
-  exact PointedCone.subset_hull (by simp)
-
-/-- Helper for Remark 3.48: the pointed-cone hull of the zero singleton is exactly `{0}`. -/
-lemma singletonPointedConeHullZero
-    {m : ℕ} :
-    (PointedCone.hull ℝ ({(0 : Fin m → ℝ)} : Set (Fin m → ℝ)) : Set (Fin m → ℝ)) =
-      ({0} : Set (Fin m → ℝ)) := by
-  ext x
-  constructor
-  · intro hx
-    rw [SetLike.mem_coe, PointedCone.mem_hull_set] at hx
-    rcases hx with ⟨c, hc_source, _, hsum⟩
-    -- Every supporting vector is `0`, so the conic sum itself is `0`.
-    have hsum_zero : c.sum (fun m r ↦ r • m) = 0 := by
-      calc
-        c.sum (fun m r ↦ r • m) = ∑ y : c.support, c y • (y : Fin m → ℝ) := by
-          rw [Finsupp.sum, ← Finset.sum_coe_sort c.support]
-        _ = 0 := by
-          refine Finset.sum_eq_zero ?_
-          intro y hy
-          have hy_zero : (y : Fin m → ℝ) = 0 := Set.mem_singleton_iff.mp (hc_source y.2)
-          simp [hy_zero]
-    have hx_zero : x = 0 := by
-      rw [← hsum]
-      exact hsum_zero
-    simp [hx_zero]
-  · intro hx
-    rcases Set.mem_singleton_iff.mp hx with rfl
-    rw [SetLike.mem_coe, PointedCone.mem_hull_set]
-    refine ⟨0, ?_, ?_, ?_⟩
-    · simp
-    · intro y
-      simp
-    · simp
-
-/-- Helper for Remark 3.48: an extreme-ray generator lies in the cone whose edge it spans. -/
-lemma extreme_ray_mem_of_isExtremeRayOfCone
-    {m : ℕ}
-    {C : Set (Fin m → ℝ)}
-    {r : Fin m → ℝ}
-    (hr : IsExtremeRayOfCone C r) :
-    r ∈ C := by
-  have hr_edge :
-      IsEdgeOf C (PointedCone.hull ℝ ({r} : Set (Fin m → ℝ)) : Set (Fin m → ℝ)) :=
-    (isExtremeRayOfCone_iff).1 hr
-  exact hr_edge.isExtreme.1 (self_mem_singletonPointedConeHull r)
-
-/-- Helper for Remark 3.48: an extreme-ray generator cannot be the zero vector. -/
-lemma extreme_ray_ne_zero
-    {m : ℕ}
-    {C : Set (Fin m → ℝ)}
-    {r : Fin m → ℝ}
-    (hr : IsExtremeRayOfCone C r) :
-    r ≠ 0 := by
-  have hr_edge :
-      IsEdgeOf C (PointedCone.hull ℝ ({r} : Set (Fin m → ℝ)) : Set (Fin m → ℝ)) :=
-    (isExtremeRayOfCone_iff).1 hr
-  intro hr_zero
-  have hzero_edge : IsEdgeOf C ({0} : Set (Fin m → ℝ)) := by
-    simpa [hr_zero, singletonPointedConeHullZero] using hr_edge
-  have hdim_zero : Module.finrank ℝ (affineSpan ℝ ({0} : Set (Fin m → ℝ))).direction = 0 := by
-    rw [direction_affineSpan, vectorSpan_singleton]
-    simp
-  have hdim_one : Module.finrank ℝ (affineSpan ℝ ({0} : Set (Fin m → ℝ))).direction = 1 :=
-    hzero_edge.finrank_direction_eq_one
-  have : (0 : ℕ) = 1 := by
-    rwa [hdim_zero] at hdim_one
-  exact Nat.zero_ne_one this
-
-/-- Helper for Remark 3.48: if both `v` and `-v` lie in the projection cone, then `v = 0`. -/
-lemma eq_zero_of_mem_projection_cone_of_neg_mem
-    {m p : ℕ}
-    {B : Matrix (Fin m) (Fin p) ℝ}
-    {v : Fin m → ℝ}
-    (hv : v ∈ polyhedron_projection_cone B)
-    (hnegv : -v ∈ polyhedron_projection_cone B) :
-    v = 0 := by
-  obtain ⟨hv_nonneg, _⟩ := mem_polyhedron_projection_cone_iff.mp hv
-  obtain ⟨hnegv_nonneg, _⟩ := mem_polyhedron_projection_cone_iff.mp hnegv
-  ext i
-  exact le_antisymm (neg_nonneg.mp (hnegv_nonneg i)) (hv_nonneg i)
 
 local notation "zeroProjectionConeFin2" =>
   polyhedron_projection_cone (0 : Matrix (Fin 2) (Fin 0) ℝ)
@@ -178,6 +68,11 @@ lemma memZeroProjectionConeFin2_iff
     refine ⟨hu, ?_⟩
     ext j
     exact Fin.elim0 j
+
+private lemma zeroProjectionConeFin2_carrier :
+    ∃ K : PointedCone ℝ (Fin 2 → ℝ), (K : Set (Fin 2 → ℝ)) = zeroProjectionConeFin2 := by
+  obtain ⟨K, _, hK⟩ := polyhedron_projection_cone_is_polyhedral chosenB
+  exact ⟨K, hK⟩
 
 /-- Helper for Remark 3.48: each coordinate ray of the `Fin 2` orthant lies in the chosen
 projection cone. -/
@@ -259,7 +154,8 @@ lemma coordinateRayIsExtremeOfZeroProjectionCone
       coordinateRay_mem_zeroProjectionCone 0
     have hne : firstCoordinateRay ≠ 0 := by
       simp [Pi.single]
-    refine (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays hmem hne).2 ?_
+    refine (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
+      zeroProjectionConeFin2_carrier hmem hne).2 ?_
     intro hproper
     rcases hproper with
       ⟨u, v, hu, hv, hu_ne, hv_ne, huv_not_same, μ₁, μ₂, hμ₁, hμ₂, hdecomp⟩
@@ -282,7 +178,8 @@ lemma coordinateRayIsExtremeOfZeroProjectionCone
       coordinateRay_mem_zeroProjectionCone 1
     have hne : secondCoordinateRay ≠ 0 := by
       simp [Pi.single]
-    refine (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays hmem hne).2 ?_
+    refine (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
+      zeroProjectionConeFin2_carrier hmem hne).2 ?_
     intro hproper
     rcases hproper with
       ⟨u, v, hu, hv, hu_ne, hv_ne, huv_not_same, μ₁, μ₂, hμ₁, hμ₂, hdecomp⟩
@@ -321,7 +218,8 @@ lemma sameRayCoordinateRayOfExtremeZeroProjectionCone
   have hr1_pos : 0 < r 1 := lt_of_le_of_ne (hr_nonneg 1) (Ne.symm hr1)
   have hnotproper :
       ¬ ProperConicCombinationOfDistinctConeRays zeroProjectionConeFin2 r :=
-    (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays hr_mem hr_ne_zero).1 hr
+    (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
+      zeroProjectionConeFin2_carrier hr_mem hr_ne_zero).1 hr
   have hproper :
       ProperConicCombinationOfDistinctConeRays zeroProjectionConeFin2 r := by
     refine ⟨firstCoordinateRay, secondCoordinateRay, ?_, ?_, ?_, ?_,
@@ -337,18 +235,8 @@ lemma sameRayCoordinateRayOfExtremeZeroProjectionCone
 
 /-- Helper for Remark 3.48: the `Fin 2` orthant projection cone is pointed. -/
 lemma zeroProjectionConePointedFin2 :
-    is_pointed zeroProjectionConeFin2 := by
-  rw [is_pointed_iff_eq_zero_of_mem_linealitySpace]
-  intro r hr
-  rw [mem_linealitySpace_iff] at hr
-  have hzero_mem : (0 : Fin 2 → ℝ) ∈ zeroProjectionConeFin2 := by
-    exact memZeroProjectionConeFin2_iff.mpr (by simp)
-  -- Apply the lineality translation rule at the origin with scalars `1` and `-1`.
-  have hr_mem : r ∈ zeroProjectionConeFin2 := by
-    simpa using hr hzero_mem (1 : ℝ)
-  have hneg_mem : -r ∈ zeroProjectionConeFin2 := by
-    simpa using hr hzero_mem (-1 : ℝ)
-  exact eq_zero_of_mem_projection_cone_of_neg_mem hr_mem hneg_mem
+    is_pointed zeroProjectionConeFin2 :=
+  polyhedron_projection_cone_pointed chosenB
 
 /-- Helper for Remark 3.48: for the duplicated-row witness, every listed ray inequality is exactly
 the scalar bound `x 0 ≤ 1`. -/

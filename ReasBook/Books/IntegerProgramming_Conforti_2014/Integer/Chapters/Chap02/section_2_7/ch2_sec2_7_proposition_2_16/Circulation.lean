@@ -154,9 +154,9 @@ section
 variable {V A : Type*}
 
 -- Local instance justification (defeq pin): fixes the `List.toFinset`/`Finset.filter` path.
-noncomputable local instance : DecidableEq A := Classical.decEq A
+noncomputable local instance circulation216ArcEq1 : DecidableEq A := Classical.decEq A
 -- Local instance justification (defeq pin): fixes the head/tail filter predicate path.
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance circulation216VertexEq2 : DecidableEq V := Classical.decEq V
 
 /-- A list of arcs is a directed walk from `u` to `v` when consecutive arc endpoints match,
 starting at `u` and ending at `v`. -/

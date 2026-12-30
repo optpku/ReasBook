@@ -120,58 +120,52 @@ theorem mem_example_6_3_original_feasible_iff (x : Fin 3 → ℤ) :
     -- The reverse implication is a direct check on the four explicit feasible points.
     exact example_6_3_listedPoint_mem_original_feasible hx
 
-/-- The tableau right-hand side for the basis realization `(6.6)` of Example 6.3, using the
-coordinate order `(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)` so that the basic variables occupy the
-first five coordinates and the nonbasic variables are `(x₄, x₆, x₈)`. -/
-def example_6_3_barb : Fin 5 → ℚ :=
-  fun i ↦
-    match i.1 with
-    | 0 => 1 / 2
-    | 1 => 1 / 2
-    | 2 => 1
-    | _ => 0
+/-- (6.6) after eliminating the two continuous basic rows x₄,x₅.
+Coordinate order is x₁,x₂,x₃,x₆,x₇,x₈. Only the first three are integral. -/
+def example_6_3_barb : Fin 3 → ℚ := ![1/2,1/2,1]
 
-/-- The tableau matrix for the basis realization `(6.6)` of Example 6.3, again ordered as
-`(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)`. Only the nonbasic columns `(x₄, x₆, x₈)` are nonzero. -/
-def example_6_3_barA : Matrix (Fin 5) (Fin 8) ℚ :=
-  fun i j ↦
-    match i.1, j.1 with
-    | 0, 5 => 1 / 2
-    | 0, 7 => -(1 / 2 : ℚ)
-    | 1, 5 => 1 / 6
-    | 1, 6 => -(1 / 3 : ℚ)
-    | 1, 7 => 1 / 6
-    | 2, 5 => 1 / 3
-    | 2, 6 => 1 / 3
-    | 2, 7 => 1 / 3
-    | 3, 5 => 2 / 3
-    | 3, 6 => -(1 / 3 : ℚ)
-    | 3, 7 => -(4 / 3 : ℚ)
-    | 4, 5 => -(4 / 3 : ℚ)
-    | 4, 6 => -(1 / 3 : ℚ)
-    | 4, 7 => 2 / 3
-    | _, _ => 0
+def example_6_3_barA : Matrix (Fin 3) (Fin 6) ℚ :=
+  !![0,0,0,-1/4,3/4,-1/4;
+     0,0,0,-3/4,1/4,1/4;
+     0,0,0,1/2,1/2,1/2]
 
-/-- The Chapter 6 corner polyhedron attached to the basis realization `(6.6)` of Example 6.3,
-written in the ordered tableau coordinates `(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)`. -/
-def example_6_3_tableau_corner : Set (Fin 8 → ℝ) :=
-  corner_polyhedron (by decide : 5 ≤ 8) Finset.univ example_6_3_barA example_6_3_barb
+def example_6_3_relaxation : Set (Fin 6 → ℝ) :=
+  gomory_corner_relaxation (by decide : 3 ≤ 6) Finset.univ example_6_3_barA example_6_3_barb
 
-/-- The projection from the ordered tableau coordinates
-`(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)` to the original variables `(x₁, x₂, x₃)`. -/
-def example_6_3_original_projection : (Fin 8 → ℝ) → Fin 3 → ℝ :=
-  fun x ↦ ![x 0, x 1, x 2]
+def example_6_3_tableau_corner : Set (Fin 6 → ℝ) :=
+  corner_polyhedron (by decide : 3 ≤ 6) Finset.univ example_6_3_barA example_6_3_barb
 
-@[simp] theorem example_6_3_original_projection_apply (x : Fin 8 → ℝ) :
-    example_6_3_original_projection x = ![x 0, x 1, x 2] := rfl
+def example_6_3_original_projection : (Fin 6 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) where
+  toFun x := ![x 0,x 1,x 2]
+  map_add' x y := by ext i; fin_cases i <;> simp
+  map_smul' a x := by ext i; fin_cases i <;> simp
 
-/-- The projection from the ordered tableau coordinates
-`(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)` to the nonbasic variables `(x₄, x₆, x₈)`. -/
-def example_6_3_nonbasic_projection : (Fin 8 → ℝ) → Fin 3 → ℝ :=
-  fun x ↦ ![x 5, x 6, x 7]
+@[simp] theorem example_6_3_original_projection_apply (x : Fin 6 → ℝ) :
+    example_6_3_original_projection x = ![x 0,x 1,x 2] := rfl
 
-@[simp] theorem example_6_3_nonbasic_projection_apply (x : Fin 8 → ℝ) :
-    example_6_3_nonbasic_projection x = ![x 5, x 6, x 7] := rfl
+def example_6_3_nonbasic_projection : (Fin 6 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) where
+  toFun x := ![x 3,x 4,x 5]
+  map_add' x y := by ext i; fin_cases i <;> simp
+  map_smul' a x := by ext i; fin_cases i <;> simp
+
+@[simp] theorem example_6_3_nonbasic_projection_apply (x : Fin 6 → ℝ) :
+    example_6_3_nonbasic_projection x = ![x 3,x 4,x 5] := rfl
+
+/-- The three surviving rows are equivalent to the original surplus/slack
+equations, with no integrality imposed on the slacks. -/
+theorem example_6_3_relaxation_iff (x : Fin 6 → ℝ) :
+    x ∈ example_6_3_relaxation ↔
+    (x 3 = x 1 - x 2 / 2 ∧ x 4 = 1 - x 0 - x 2 / 2 ∧ x 5 = 1 + x 0 - x 1 - x 2) ∧
+    (∀ i : Fin 3, ∃ z : ℤ, example_6_3_original_projection x i = z) ∧
+    ∀ i : Fin 3, 0 ≤ example_6_3_nonbasic_projection x i := by
+  have N : corner_nonbasic_indices (by decide : 3 ≤ 6) Finset.univ =
+      ({3,4,5} : Finset (Fin 6)) := by decide
+  unfold example_6_3_relaxation
+  rw [mem_gomory_corner_relaxation_iff,N,mem_mixed_integer_prefix_lattice_iff]
+  apply and_congr
+  · simp [Fin.forall_fin_succ,example_6_3_barA,example_6_3_barb]
+    constructor <;> rintro ⟨a,b,c⟩ <;> refine ⟨?_,?_,?_⟩ <;> linarith
+  simp [Fin.forall_fin_succ]
 
 /-- In the original variables `(x₁,x₂,x₃)`, the corner polyhedron `corner(B)` of Example 6.3 is
 exactly the polyhedron cut out by the four displayed inequalities
@@ -195,3 +189,81 @@ theorem mem_example_6_3_corner_iff (x : Fin 3 → ℝ) :
     simp [example_6_3_corner, and_assoc]
 
 end Example63
+
+namespace Example63Basis
+noncomputable section
+
+/-- Five standard form equations of (6.5) in the textbook column order. -/
+def standard (x : Fin 8 → ℝ) : Prop :=
+  x 0 + x 1 + x 2 + x 3 = 2 ∧ x 0 - x 2/2 = x 4 ∧ x 1 - x 2/2 = x 5 ∧
+  x 0 + x 2/2 + x 6 = 1 ∧ -x 0 + x 1 + x 2 + x 7 = 1
+
+def tableau (u v w : ℝ) : Fin 8 → ℝ :=
+  ![1/2 + u/4 - 3*v/4 + w/4,1/2 + 3*u/4 - v/4 - w/4,1-u/2-v/2-w/2,
+    -u/2+3*v/2+w/2,u/2-v/2+w/2,u,v,w]
+
+theorem solve (x : Fin 8 → ℝ) : standard x ↔ x = tableau (x 5) (x 6) (x 7) := by
+  constructor
+  · rintro ⟨a,b,c,d,e⟩
+    ext i; fin_cases i <;> norm_num [tableau,Matrix.cons_val_two,Matrix.cons_val_three,
+      Matrix.cons_val_four,Matrix.vecHead,Matrix.vecTail] <;> linarith!
+  intro h
+  rw [h]
+  generalize x 5 = u
+  generalize x 6 = v
+  generalize x 7 = w
+  change (1/2 + u/4 - 3*v/4 + w/4)+(1/2 + 3*u/4 - v/4 - w/4)+(1-u/2-v/2-w/2)+
+      (-u/2+3*v/2+w/2) = 2 ∧
+    (1/2 + u/4 - 3*v/4 + w/4)-(1-u/2-v/2-w/2)/2 = u/2-v/2+w/2 ∧
+    (1/2 + 3*u/4 - v/4 - w/4)-(1-u/2-v/2-w/2)/2 = u ∧
+    (1/2 + u/4 - 3*v/4 + w/4)+(1-u/2-v/2-w/2)/2+v = 1 ∧
+    -(1/2 + u/4 - 3*v/4 + w/4)+(1/2 + 3*u/4 - v/4 - w/4)+(1-u/2-v/2-w/2)+w = 1
+  exact ⟨by ring,by ring,by ring,by ring,by ring⟩
+
+theorem optimal :
+    IsGreatest ((fun x : Fin 8 → ℝ => x 1/2+x 2) '' {x | standard x ∧ ∀ i, 0 ≤ x i}) (5/4) := by
+  refine ⟨⟨![(1/2:ℝ),1/2,1,0,0,0,0,0],⟨?_,?_⟩,?_⟩,?_⟩
+  · change 1/2+1/2+(1:ℝ)+0 = 2 ∧ (1:ℝ)/2-1/2 = 0 ∧ (1:ℝ)/2-1/2 = 0 ∧
+      (1:ℝ)/2+1/2+0 = 1 ∧ -((1:ℝ)/2)+1/2+1+0 = 1
+    norm_num
+  · intro i
+    fin_cases i <;> norm_num
+  · change (1:ℝ)/2/2+1 = 5/4
+    norm_num
+  rintro _ ⟨x,⟨⟨_,_,c,d,e⟩,h⟩,rfl⟩
+  linarith [h 5,h 6,h 7]
+
+/-- Project out only the two free continuous basic variables x₄ and x₅. -/
+theorem eliminate (v : Fin 6 → ℝ) :
+    v ∈ example_6_3_relaxation ↔
+    ∃ x : Fin 8 → ℝ, standard x ∧ (∀ i : Fin 3, ∃ z : ℤ, x (i.castAdd 5) = z) ∧
+    0 ≤ x 5 ∧ 0 ≤ x 6 ∧ 0 ≤ x 7 ∧ ![x 0,x 1,x 2,x 5,x 6,x 7] = v := by
+  rw [example_6_3_relaxation_iff]
+  constructor
+  · rintro ⟨⟨a,b,c⟩,hi,hn⟩
+    let x : Fin 8 → ℝ := ![v 0,v 1,v 2,2-v 0-v 1-v 2,v 0-v 2/2,v 3,v 4,v 5]
+    refine ⟨x,?_,?_,hn 0,hn 1,hn 2,?_⟩
+    · change v 0+v 1+v 2+(2-v 0-v 1-v 2) = 2 ∧ v 0-v 2/2 = v 0-v 2/2 ∧
+        v 1-v 2/2 = v 3 ∧ v 0+v 2/2+v 4 = 1 ∧ -v 0+v 1+v 2+v 5 = 1
+      exact ⟨by ring,rfl,a.symm,by linarith,by linarith⟩
+    · intro i; fin_cases i
+      · exact hi 0
+      · exact hi 1
+      exact hi 2
+    ext i; fin_cases i <;> rfl
+  rintro ⟨x,⟨_,_,a,b,c⟩,hi,d,e,f,rfl⟩
+  refine ⟨⟨a.symm,?_,?_⟩,?_,?_⟩
+  · change x 6 = 1-x 0-x 2/2
+    linarith
+  · change x 7 = 1+x 0-x 1-x 2
+    linarith
+  · intro i; fin_cases i
+    · exact hi 0
+    · exact hi 1
+    exact hi 2
+  intro i; fin_cases i
+  · exact d
+  · exact e
+  exact f
+end
+end Example63Basis

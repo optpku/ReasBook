@@ -5,19 +5,18 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import Mathlib.Tactic.Recall
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_2_1.ch6_sec6_2_1_definition_6_2_1_extra_1
 
--- Declarations for this item will be appended below by the statement pipeline.
+/-- Exercise 6.7. The boundary belongs to the closed unit sublevel set. -/
+theorem exercise_6_7 {n : ℕ} {K : Set (Fin n → ℝ)} (hclosed : IsClosed K)
+    (hconv : Convex ℝ K) (hzero : (0 : Fin n → ℝ) ∈ interior K) (r : Fin n → ℝ) :
+    gauge K r ≤ 1 ↔ r ∈ K :=
+  gauge_le_one_iff_mem_of_isClosed_of_convex_of_zero_mem_interior hclosed hconv hzero
 
--- Semantic recall note: `tool_search` exposed no deferred Lean semantic-search tool such as
--- `lean_leansearch`, so this file reuses the Chapter 6 gauge API already established in
--- `ch6_sec6_2_1_definition_6_2_1_extra_1`.
-
-/- Exercise 6.7 is a `bridge/view` recall: the source-facing exercise statement is exactly the
-Chapter 6 gauge theorem
-`gauge_le_one_iff_mem_of_isClosed_of_convex_of_zero_mem_interior`.
-
-Keeping a second theorem with the same interface would only duplicate the public API, so this file
-recalls the existing owner directly. -/
-recall gauge_le_one_iff_mem_of_isClosed_of_convex_of_zero_mem_interior
+/-- The same sublevel set in the infimum notation on page 248. -/
+theorem exercise_6_7_inf {n : ℕ} {K : Set (Fin n → ℝ)} (hclosed : IsClosed K)
+    (hconv : Convex ℝ K) (hzero : (0 : Fin n → ℝ) ∈ interior K) :
+    {r | sInf {t : ℝ | 0 < t ∧ t⁻¹ • r ∈ K} ≤ 1} = K := by
+  ext r
+  simpa only [Set.mem_setOf_eq,gauge_def',Set.mem_Ioi] using
+    exercise_6_7 hclosed hconv hzero r

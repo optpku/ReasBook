@@ -556,7 +556,7 @@ noncomputable abbrev benders_master_value
 
 /-- Helper for Theorem 8.18: the integer-block coordinates of
 `u ᵥ* mixedConstraintMatrix A_I A_C` are exactly `u ᵥ* A_I`. -/
-lemma vecMul_mixedConstraintMatrix_castAdd
+lemma benders_vecMul_mixedConstraintMatrix_castAdd
     (A_I : Matrix (Fin m) (Fin p) ℝ)
     (A_C : Matrix (Fin m) (Fin m) ℝ)
     (u : Fin m → ℝ)
@@ -567,7 +567,7 @@ lemma vecMul_mixedConstraintMatrix_castAdd
 
 /-- Helper for Theorem 8.18: the slack-block coordinates of
 `u ᵥ* mixedConstraintMatrix A_I A_C` are exactly `u ᵥ* A_C`. -/
-lemma vecMul_mixedConstraintMatrix_natAdd
+lemma benders_vecMul_mixedConstraintMatrix_natAdd
     (A_I : Matrix (Fin m) (Fin p) ℝ)
     (A_C : Matrix (Fin m) (Fin m) ℝ)
     (u : Fin m → ℝ)
@@ -691,9 +691,9 @@ lemma bendersProjectionSet_eq_allDualConeCuts
       intro j
       refine Fin.addCases ?_ ?_ j
       · intro j'
-        simpa [vecMul_mixedConstraintMatrix_castAdd] using hvG_nonneg j'
+        simpa [benders_vecMul_mixedConstraintMatrix_castAdd] using hvG_nonneg j'
       · intro i
-        simpa [vecMul_mixedConstraintMatrix_natAdd] using hv_nonneg i
+        simpa [benders_vecMul_mixedConstraintMatrix_natAdd] using hv_nonneg i
     have hmult : v ⬝ᵥ (A *ᵥ x) ≤ v ⬝ᵥ b := hx_image v hv_block
     -- The multiplier inequality is exactly the nonnegativity of `v (b - A x)`.
     have hnonneg : 0 ≤ v ⬝ᵥ b - v ⬝ᵥ (A *ᵥ x) := sub_nonneg.mpr hmult
@@ -718,12 +718,12 @@ lemma bendersProjectionSet_eq_allDualConeCuts
           have hui :
               0 ≤ (u ᵥ* mixedConstraintMatrix G (1 : Matrix (Fin m) (Fin m) ℝ))
                 (Fin.natAdd p i) := hu (Fin.natAdd p i)
-          simpa [vecMul_mixedConstraintMatrix_natAdd] using hui
+          simpa [benders_vecMul_mixedConstraintMatrix_natAdd] using hui
         · intro j
           have huj :
               0 ≤ (u ᵥ* mixedConstraintMatrix G (1 : Matrix (Fin m) (Fin m) ℝ))
                 (Fin.castAdd m j) := hu (Fin.castAdd m j)
-          simpa [vecMul_mixedConstraintMatrix_castAdd] using huj
+          simpa [benders_vecMul_mixedConstraintMatrix_castAdd] using huj
       have hu_residual : 0 ≤ u ⬝ᵥ benders_residual A b x := hx u hu_cone
       -- Rewrite the residual inequality into the multiplier inequality of Corollary 3.47.
       have hresidual :

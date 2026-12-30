@@ -861,3 +861,58 @@ theorem cutVertices_adj_polytope_skeleton
       cutPolytope_segment_between_distinct_cut_vertices_isEdgeOf hx hy hxy⟩
 
 end Example_3_36
+
+/-- Example 3.36. There are no further vertices besides the cut vectors. -/
+theorem extremePoints_cutPolytope_eq (n : ℕ) :
+    (cutPolytope n).extremePoints ℝ = cutVertices n :=
+  Set.Subset.antisymm (fun _ hx => extremePoints_convexHull_subset hx)
+    (cutVertices_subset_extremePoints_cutPolytope n)
+
+/-- With a distinguished root, the cut coordinates on its incident edges
+give independent bits. Every cut has exactly one side avoiding the root. -/
+theorem ncard_cutVertices_succ (n : ℕ) : (cutVertices (n+1)).ncard = 2^n := by
+  let f (S : Finset (Fin n)) := cutIncidenceVector (S.map (Fin.succEmb n))
+  have hf (S : Finset (Fin n)) (i : Fin n) :
+      f S (rootEdge i) = if i ∈ S then 1 else 0 := by
+    unfold f rootEdge
+    rw [cutIncidenceVector_apply_pair]
+    by_cases hi : i ∈ S <;> simp [Finset.mem_map,hi]
+  have hinj : Function.Injective f := by
+    intro S T he
+    ext i
+    have h := congrFun he (rootEdge i)
+    rw [hf,hf] at h
+    by_cases hs : i ∈ S <;> by_cases ht : i ∈ T <;> simp_all only [if_true,if_false,
+      zero_ne_one,one_ne_zero]
+  have hr : cutVertices (n+1) = Set.range f := by
+    refine Set.Subset.antisymm ?_ (by rintro _ ⟨S,rfl⟩; exact ⟨_,rfl⟩)
+    rintro _ ⟨W,rfl⟩
+    let S := Finset.univ.filter fun i : Fin n => ¬ ((0 : Fin (n+1)) ∈ W) = (i.succ ∈ W)
+    refine ⟨S,cutIncidenceVector_eq_of_root_values_eq _ _ ?_⟩
+    intro i
+    change f S (rootEdge i) = _
+    rw [hf,rootEdge,cutIncidenceVector_apply_pair]
+    by_cases h : (0 : Fin (n+1)) ∈ W <;> by_cases hi : i.succ ∈ W <;> simp [S,h,hi]
+  rw [hr,Set.ncard_range_of_injective hinj]
+  simp [Nat.card_eq_fintype_card]
+
+theorem ncard_extremePoints_cutPolytope (n : ℕ) :
+    ((cutPolytope n).extremePoints ℝ).ncard = 2^(n-1) := by
+  rw [extremePoints_cutPolytope_eq]
+  cases n with
+  | zero =>
+    have h : cutVertices 0 = {cutIncidenceVector (∅ : Finset (Fin 0))} := by
+      ext x
+      exact ⟨fun ⟨S,hs⟩ => by rw [Subsingleton.elim S ∅] at hs; exact hs.symm,
+        fun hx => ⟨∅,(Set.mem_singleton_iff.mp hx).symm⟩⟩
+    simp [h]
+  | succ k => exact ncard_cutVertices_succ k
+
+theorem distinct_extremePoints_cutPolytope_adj {n : ℕ}
+    (x y : ↥((cutPolytope n).extremePoints ℝ)) (h : x ≠ y) :
+    (polytope_skeleton (cutPolytope n)).Adj x y := by
+  have hx := x.property
+  have hy := y.property
+  replace hx := Set.ext_iff.mp (extremePoints_cutPolytope_eq n) x.val |>.mp hx
+  replace hy := Set.ext_iff.mp (extremePoints_cutPolytope_eq n) y.val |>.mp hy
+  exact cutVertices_adj_polytope_skeleton hx hy (fun he => h (Subtype.ext he))

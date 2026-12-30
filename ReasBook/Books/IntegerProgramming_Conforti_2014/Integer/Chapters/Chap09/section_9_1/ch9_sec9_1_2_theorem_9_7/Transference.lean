@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_1_theorem_9_6
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_1_theorem_9_6.Printed
 import Mathlib.Analysis.InnerProductSpace.Orientation
 import Mathlib.Algebra.Order.Round
 
@@ -345,13 +346,23 @@ lemma abs_basisFun_det_eq_prod_gramSchmidtBasis_norm
       rw [hprod, abs_of_nonneg]
       exact Finset.prod_nonneg fun i _ ↦ norm_nonneg _
 
+/-- The printed condition on squared lengths in (9.4) is sufficient.
+Keep the existing stronger reduction interface as a corollary. -/
+structure PrintedReduced {n : ℕ} (b : Conforti96.Frame n) : Prop where
+  condition_i : basis_reduction_condition_i b
+  stable : Conforti96.Stable b
+
+theorem of_reduced {n : ℕ} (b : Conforti96.Frame n) (hb : IsReducedBasis b) :
+    PrintedReduced b :=
+  ⟨hb.condition_i, Conforti96.condition_ii_stable hb.condition_ii⟩
+
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: adjacent Gram–Schmidt vectors
 of a reduced basis satisfy the half-growth inequality. -/
-lemma reducedBasis_adjacent_gramSchmidt_sq_ge_half
+lemma printedBasis_adjacent_gramSchmidt_sq_ge_half
     {n : ℕ}
     (b : Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)))
-    (hb : IsReducedBasis b)
+    (hb : PrintedReduced b)
     (j : Fin (n - 1)) :
     let jCurrent : Fin n := ⟨j.1, Nat.lt_of_lt_pred j.2⟩
     let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
@@ -361,16 +372,11 @@ lemma reducedBasis_adjacent_gramSchmidt_sq_ge_half
   let jCurrent : Fin n := ⟨j.1, Nat.lt_of_lt_pred j.2⟩
   let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
   have hjlt : jCurrent < jNext := by simp [jCurrent, jNext]
-  have hstep :
-      ‖gramSchmidtBasis b jCurrent‖ ≤
-        ‖gramSchmidtBasis b jNext +
-          gram_schmidt_coefficient b jNext jCurrent • gramSchmidtBasis b jCurrent‖ := by
-    simpa [jCurrent, jNext] using hb.condition_ii j
   have hsq :
-      ‖gramSchmidtBasis b jCurrent‖ ^ 2 ≤
-        ‖gramSchmidtBasis b jNext +
+      3 * ‖gramSchmidtBasis b jCurrent‖ ^ 2 ≤
+        4 * ‖gramSchmidtBasis b jNext +
           gram_schmidt_coefficient b jNext jCurrent • gramSchmidtBasis b jCurrent‖ ^ 2 :=
-    (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hstep
+    le_of_not_gt (hb.stable jCurrent jNext rfl)
   have hmu : |gram_schmidt_coefficient b jNext jCurrent| ≤ (1 : ℝ) / 2 :=
     hb.condition_i hjlt
   have hmu_sq : gram_schmidt_coefficient b jNext jCurrent ^ 2 ≤ (1 : ℝ) / 4 := by
@@ -403,15 +409,16 @@ lemma reducedBasis_adjacent_gramSchmidt_sq_ge_half
             ‖gramSchmidtBasis b jCurrent‖ ^ 2 := by ring
       _ = gram_schmidt_coefficient b jNext jCurrent ^ 2 *
             ‖gramSchmidtBasis b jCurrent‖ ^ 2 := by rw [sq_abs]
-  nlinarith [hsq, hmu_sq, hnorm_add, hnorm_smul]
+  rw [hnorm_add, hnorm_smul] at hsq
+  linarith [mul_le_mul_of_nonneg_right hmu_sq (sq_nonneg ‖gramSchmidtBasis b jCurrent‖)]
 
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: an earlier Gram–Schmidt
 prefix is bounded by a geometric multiple of the current squared norm. -/
-lemma reducedBasisPrefixGramSchmidtSqSum_le
+lemma printedBasisPrefixGramSchmidtSqSum_le
     {m : ℕ}
     (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
-    (hb : IsReducedBasis b)
+    (hb : PrintedReduced b)
     (j : Fin (m + 1)) :
     ∑ i ∈ Finset.Iio j, ‖gramSchmidtBasis b i‖ ^ 2 ≤
       ((2 : ℝ) ^ (j.1 + 1) - 2) * ‖gramSchmidtBasis b j‖ ^ 2 := by
@@ -427,7 +434,7 @@ lemma reducedBasisPrefixGramSchmidtSqSum_le
       have hstepHalf :
           ((1 : ℝ) / 2) * ‖gramSchmidtBasis b j.castSucc‖ ^ 2 ≤
             ‖gramSchmidtBasis b j.succ‖ ^ 2 := by
-        simpa using reducedBasis_adjacent_gramSchmidt_sq_ge_half b hb j
+        simpa using printedBasis_adjacent_gramSchmidt_sq_ge_half b hb j
       have hstep : ‖gramSchmidtBasis b j.castSucc‖ ^ 2 ≤
           2 * ‖gramSchmidtBasis b j.succ‖ ^ 2 := by
         nlinarith
@@ -458,10 +465,10 @@ lemma reducedBasisPrefixGramSchmidtSqSum_le
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: every reduced-basis vector is
 controlled by its current Gram–Schmidt vector with the standard power-of-two factor. -/
-lemma reducedBasisColumnSq_le_pow_mul_gramSchmidtSq
+lemma printedBasisColumnSq_le_pow_mul_gramSchmidtSq
     {m : ℕ}
     (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
-    (hb : IsReducedBasis b)
+    (hb : PrintedReduced b)
     (j : Fin (m + 1)) :
     ‖b j‖ ^ 2 ≤ (2 : ℝ) ^ j.1 * ‖gramSchmidtBasis b j‖ ^ 2 := by
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) =
@@ -513,7 +520,7 @@ lemma reducedBasisColumnSq_le_pow_mul_gramSchmidtSq
             rw [← Finset.mul_sum]
       _ ≤ ((1 : ℝ) / 4) *
           (((2 : ℝ) ^ (j.1 + 1) - 2) * ‖gramSchmidtBasis b j‖ ^ 2) := by
-            nlinarith [reducedBasisPrefixGramSchmidtSqSum_le b hb j]
+            nlinarith [printedBasisPrefixGramSchmidtSqSum_le b hb j]
   have hpow_ge_one : (1 : ℝ) ≤ (2 : ℝ) ^ j.1 := one_le_pow₀ (by norm_num)
   -- Keep the lower-triangular coordinates and apply the prefix estimate.
   calc
@@ -548,13 +555,13 @@ lemma reducedBasisColumnSq_le_pow_mul_gramSchmidtSq
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: unsquaring the reduced-column
 estimate gives its `Real.rpow` form. -/
-lemma reducedBasisNormLeRpowTwoMulGramSchmidtBasisNorm
+lemma printedBasisNormLeRpowTwoMulGramSchmidtBasisNorm
     {m : ℕ}
     (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
-    (hb : IsReducedBasis b)
+    (hb : PrintedReduced b)
     (j : Fin (m + 1)) :
     ‖b j‖ ≤ Real.rpow (2 : ℝ) ((j : ℝ) / 2) * ‖gramSchmidtBasis b j‖ := by
-  have hsq := reducedBasisColumnSq_le_pow_mul_gramSchmidtSq b hb j
+  have hsq := printedBasisColumnSq_le_pow_mul_gramSchmidtSq b hb j
   have hsqrt :
       Real.sqrt (‖b j‖ ^ 2) ≤
         Real.sqrt ((2 : ℝ) ^ j.1 * ‖gramSchmidtBasis b j‖ ^ 2) :=
@@ -576,10 +583,10 @@ lemma reducedBasisNormLeRpowTwoMulGramSchmidtBasisNorm
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: the product of the norms of a
 reduced Euclidean basis is bounded by its covolume times the standard reduction factor. -/
-theorem reducedBasisNormProduct_le_absDet
+theorem printedBasisNormProduct_le_absDet
     {n : ℕ}
     (b : Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)))
-    (hb : IsReducedBasis b) :
+    (hb : PrintedReduced b) :
     (∏ j : Fin n, ‖b j‖) ≤
       Real.rpow (2 : ℝ) (((n : ℝ) * (n - 1)) / 4) *
         |(EuclideanSpace.basisFun (Fin n) ℝ).toBasis.det b| := by
@@ -588,7 +595,7 @@ theorem reducedBasisNormProduct_le_absDet
   | succ n =>
       have hnorm : ∀ j : Fin (n + 1),
           ‖b j‖ ≤ Real.rpow (2 : ℝ) ((j : ℝ) / 2) * ‖gramSchmidtBasis b j‖ :=
-        reducedBasisNormLeRpowTwoMulGramSchmidtBasisNorm b hb
+        printedBasisNormLeRpowTwoMulGramSchmidtBasisNorm b hb
       have hprodRpow :
           (∏ j : Fin (n + 1), Real.rpow (2 : ℝ) ((j : ℝ) / 2)) =
             Real.rpow (2 : ℝ)
@@ -638,6 +645,51 @@ theorem reducedBasisNormProduct_le_absDet
               ((((n + 1 : ℕ) : ℝ) * ((n + 1 : ℕ) - 1)) / 4) *
               |(EuclideanSpace.basisFun (Fin (n + 1)) ℝ).toBasis.det b| := by
                 rw [hprodRpow]
+
+lemma reducedBasis_adjacent_gramSchmidt_sq_ge_half
+    {n : ℕ}
+    (b : Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)))
+    (hb : IsReducedBasis b)
+    (j : Fin (n - 1)) :
+    let jCurrent : Fin n := ⟨j.1, Nat.lt_of_lt_pred j.2⟩
+    let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
+    ((1 : ℝ) / 2) * ‖gramSchmidtBasis b jCurrent‖ ^ 2 ≤
+      ‖gramSchmidtBasis b jNext‖ ^ 2 :=
+  printedBasis_adjacent_gramSchmidt_sq_ge_half b (of_reduced b hb) j
+
+lemma reducedBasisPrefixGramSchmidtSqSum_le
+    {m : ℕ}
+    (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
+    (hb : IsReducedBasis b)
+    (j : Fin (m + 1)) :
+    ∑ i ∈ Finset.Iio j, ‖gramSchmidtBasis b i‖ ^ 2 ≤
+      ((2 : ℝ) ^ (j.1 + 1) - 2) * ‖gramSchmidtBasis b j‖ ^ 2 :=
+  printedBasisPrefixGramSchmidtSqSum_le b (of_reduced b hb) j
+
+lemma reducedBasisColumnSq_le_pow_mul_gramSchmidtSq
+    {m : ℕ}
+    (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
+    (hb : IsReducedBasis b)
+    (j : Fin (m + 1)) :
+    ‖b j‖ ^ 2 ≤ (2 : ℝ) ^ j.1 * ‖gramSchmidtBasis b j‖ ^ 2 :=
+  printedBasisColumnSq_le_pow_mul_gramSchmidtSq b (of_reduced b hb) j
+
+lemma reducedBasisNormLeRpowTwoMulGramSchmidtBasisNorm
+    {m : ℕ}
+    (b : Basis (Fin (m + 1)) ℝ (EuclideanSpace ℝ (Fin (m + 1))))
+    (hb : IsReducedBasis b)
+    (j : Fin (m + 1)) :
+    ‖b j‖ ≤ Real.rpow (2 : ℝ) ((j : ℝ) / 2) * ‖gramSchmidtBasis b j‖ :=
+  printedBasisNormLeRpowTwoMulGramSchmidtBasisNorm b (of_reduced b hb) j
+
+theorem reducedBasisNormProduct_le_absDet
+    {n : ℕ}
+    (b : Basis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)))
+    (hb : IsReducedBasis b) :
+    (∏ j : Fin n, ‖b j‖) ≤
+      Real.rpow (2 : ℝ) (((n : ℝ) * (n - 1)) / 4) *
+        |(EuclideanSpace.basisFun (Fin n) ℝ).toBasis.det b| :=
+  printedBasisNormProduct_le_absDet b (of_reduced b hb)
 
 /-- Helper for Theorem 9.7
 `Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_theorem_9_7.lean`: the coordinate matrix of a

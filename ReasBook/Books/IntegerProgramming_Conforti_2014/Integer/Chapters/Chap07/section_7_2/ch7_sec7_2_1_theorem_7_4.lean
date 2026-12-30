@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_1.ch7_sec7_1_proposition_7_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_1.ch7_sec7_1_knapsack_cover
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_1.ch7_sec7_1_proposition_7_1_part2
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_2.ch7_sec7_2_proposition_7_2
@@ -3130,3 +3131,84 @@ end Theorem74
 #print axioms theorem_7_4_forces_exact_lifting_coefficient
 #print axioms theorem_7_4_bounds_lifting_coefficient_on_boundary_interval
 #print axioms theorem_7_4_boundary_interval_realizes_upper_lifting_coefficient
+
+namespace RealKnapsack
+variable {n : ℕ}
+
+def mu (a : Fin n → ℝ) (h : ℕ) : ℝ := (theorem_7_4_cover h).sum a
+
+def liftings (a : Fin n → ℝ) (b : ℝ) (t : ℕ) : Set (Fin n → ℝ) :=
+  {α | ((∀ i ∈ theorem_7_4_cover t, α i = 1) ∧
+    is_valid_inequality (zero_one_knapsack_polytope a b) α
+      (cover_inequality_rhs (theorem_7_4_cover (n := n) t))) ∧
+    α ∈ facet_defining_liftings_of_cover_inequality a b (theorem_7_4_cover t)}
+
+theorem Representation.liftings_eq {a : Fin n → ℝ} {b : ℝ} {w : Fin n → ℕ} {B : ℕ}
+    (r : Representation a b w B) (t : ℕ) :
+    theorem_7_4_facet_defining_liftings w B t = liftings a b t := by
+  unfold theorem_7_4_facet_defining_liftings facet_defining_liftings_of_minimal_cover_inequality
+    valid_liftings_of_minimal_cover_inequality liftings facet_defining_liftings_of_cover_inequality
+    lifted_cover_face
+  rw [r.polytope]
+  rfl
+
+/-- Theorem 7.4 with real weights. Membership of the support consisting of j and
+the suffix after h+1 tests the shifted breakpoint, including its closed endpoint. -/
+theorem theorem_7_4_real (a : Fin n → ℝ) (b : ℝ) (t : ℕ) (ht : t ≤ n)
+    (ha : ∀ i, 0 < a i) (hle : ∀ i, a i ≤ b)
+    (hc : b < mu a t ∧ ∀ i ∈ theorem_7_4_cover t, ((theorem_7_4_cover t).erase i).sum a ≤ b)
+    (ho : Antitone fun i : Fin t => a (i.castLE ht))
+    {j : Fin n} (hj : j ∉ theorem_7_4_cover t) {h : ℕ} (hh : h < t) :
+    (mu a h ≤ a j ∧ a j ≤ mu a (h+1) - (mu a t - b) →
+      ∀ α ∈ liftings a b t, α j = h) ∧
+    (mu a (h+1) - (mu a t - b) < a j ∧ a j < mu a (h+1) →
+      (∀ α ∈ liftings a b t, (h : ℝ) ≤ α j ∧ α j ≤ h + 1) ∧
+      ∃ α ∈ liftings a b t, α j = h + 1) := by
+  obtain ⟨w,B,r⟩ := represent a b ha ((ha j).le.trans (hle j))
+  have hm := (r.minimal (theorem_7_4_cover t)).mpr hc
+  have hw : theorem_7_4_cover_weights_descending w ht := by
+    intro i k hik
+    simpa [theorem_7_4_cover_weight] using
+      (r.compare (i.castLE ht) {k.castLE ht}).mpr (by simpa using ho hik)
+  have cmp (u : ℕ) (hu : u ≤ t) : theorem_7_4_mu w t ht u ≤ w j ↔ mu a u ≤ a j := by
+    rw [← theorem_7_4_mu_prefix_eq w (hu.trans ht) ht hu,
+      ← theorem_7_4_cover_sum_eq_mu]
+    exact r.compare _ _
+  have shifted :
+      w j ≤ theorem_7_4_mu w t ht (h+1) - theorem_7_4_cover_excess w B t ht ↔
+      a j ≤ mu a (h+1) - (mu a t - b) := by
+    let S := (theorem_7_4_cover (n := n) t) \ theorem_7_4_cover (h+1)
+    have hj' : j ∉ S := fun h => hj (Finset.mem_sdiff.mp h).1
+    have eq := r.feasible (insert j S)
+    rw [Finset.sum_insert hj',Finset.sum_insert hj'] at eq
+    have hs : S.sum a + mu a (h+1) = mu a t :=
+      Finset.sum_sdiff (theorem_7_4_cover_subset hh)
+    have hs' : S.sum w + theorem_7_4_mu w t ht (h+1) = theorem_7_4_mu w t ht t := by
+      rw [← theorem_7_4_mu_prefix_eq w (hh.trans_le ht) ht hh,
+        ← theorem_7_4_cover_sum_eq_mu,← theorem_7_4_cover_sum_eq_mu]
+      exact Finset.sum_sdiff (theorem_7_4_cover_subset hh)
+    have hg := hm.sum_gt_capacity
+    rw [theorem_7_4_cover_sum_eq_mu w t ht] at hg
+    rw [show a j ≤ mu a (h+1) - (mu a t - b) ↔ a j + S.sum a ≤ b by constructor <;> intro <;> linarith,
+      ← eq]
+    have he := theorem_7_4_coverExcess_le_coverWeight w B t ht hm ⟨h,hh⟩
+    rw [Nat.le_sub_iff_add_le (he.trans (by rw [theorem_7_4_mu_succ_of_lt w t ht h hh]; omega))]
+    unfold theorem_7_4_cover_excess
+    rw [← Nat.add_sub_assoc hg.le, Nat.sub_le_iff_le_add]
+    rw [← hs']
+    constructor <;> intro <;> linarith
+  rw [← r.liftings_eq t]
+  constructor
+  · rintro ⟨hl,hu⟩ α hα
+    exact theorem_7_4_forces_exact_lifting_coefficient w B t ht r.pos (r.bound hle) hm hw hα
+      hj hh ⟨(cmp h hh.le).mpr hl, shifted.mpr hu⟩
+  · rintro ⟨hl,hu⟩
+    have hI : theorem_7_4_boundary_interval_condition w B t ht j h :=
+      ⟨lt_of_not_ge fun H => hl.not_ge (shifted.mp H),
+       lt_of_not_ge fun H => hu.not_ge ((cmp _ hh).mp H)⟩
+    exact ⟨fun _ hα => theorem_7_4_bounds_lifting_coefficient_on_boundary_interval
+      w B t ht r.pos (r.bound hle) hm hw hα hj hh hI,
+      theorem_7_4_boundary_interval_realizes_upper_lifting_coefficient
+      w B t ht r.pos (r.bound hle) hm hw hj hh hI⟩
+
+end RealKnapsack

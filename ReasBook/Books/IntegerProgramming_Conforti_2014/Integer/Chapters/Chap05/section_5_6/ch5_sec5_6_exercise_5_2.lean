@@ -96,7 +96,7 @@ def exercise_5_2_is_split_family
     Pi1 m = split_branch_lower (P m) s s.π0 ∧
       Pi2 m = split_branch_upper (P m) s s.π0
 
-/-- Helper for Exercise 5.2: the split-disjunctive hull family eventually beats every linear
+/-- Helper for Exercise 5.2: some family member beats each proposed linear
 facet bound. -/
 def exercise_5_2_has_superlinear_split_disjunctive_facet_growth
     (d : ℕ → ℕ)
@@ -1450,7 +1450,7 @@ private lemma splitPair_boundaryFaceCounts_le
 
 /-- Helper for Exercise 5.2: restricting an exposed equality face along a subset is the equality
 face of the restricted ambient set. -/
-lemma inter_faceSet_eq_faceSet_of_subset
+private lemma inter_faceSet_eq_faceSet_of_subset
     {Pi Q : Set (Fin (n + p) → ℝ)}
     {c : Fin (n + p) → ℝ}
     {δ : ℝ}
@@ -1466,7 +1466,7 @@ lemma inter_faceSet_eq_faceSet_of_subset
 
 /-- Helper for Exercise 5.2: a valid inequality on `Pi` remains exposed after restriction to a
 subset `Q ⊆ Pi`. -/
-lemma isExposed_inter_faceSet_of_subset
+private lemma isExposed_inter_faceSet_of_subset
     {Pi Q : Set (Fin (n + p) → ℝ)}
     {c : Fin (n + p) → ℝ}
     {δ : ℝ}
@@ -2609,3 +2609,185 @@ theorem exists_polyhedron_family_with_superlinear_split_disjunctive_facet_growth
       simpa [m] using cayleyFamily_facetCount_lowerBound hr)
 
 end Exercise52
+
+section Exercise52AllSizes
+
+private def fittedRows52 (m : ℕ) := min m (2 * ((m - 2) / 2) + 2)
+
+private lemma padRows52 {d k m : ℕ} (hk : k ≤ m)
+    (A : Matrix (Fin k) (Fin d) ℝ) (b : Fin k → ℝ) :
+    ∃ M : Matrix (Fin m) (Fin d) ℝ, ∃ r : Fin m → ℝ,
+      polyhedron_le_set A b = polyhedron_le_set M r := by
+  refine ⟨fun i => if h : i.val < k then A ⟨i.val,h⟩ else 0,
+    fun i => if h : i.val < k then b ⟨i.val,h⟩ else 0,?_⟩
+  ext x
+  rw [mem_polyhedron_le_set_iff,mem_polyhedron_le_set_iff]
+  constructor
+  · intro h i
+    by_cases hi : i.val < k
+    · simpa [Matrix.mulVec,hi] using h ⟨i.val,hi⟩
+    simp [Matrix.mulVec,hi]
+  intro h i
+  simpa [Matrix.mulVec,i.isLt] using h (i.castLE hk)
+
+/-- A single family, with exactly m rows for every m, eventually exceeds
+every linear bound. For odd m append one tautological row. -/
+theorem exercise_5_2_eventual_growth :
+    ∃ d : ℕ → ℕ, ∃ P : ∀ m, Set (Fin (d m) → ℝ),
+    ∃ I : ∀ m, Finset (Fin (d m)), ∃ L U : ∀ m, Set (Fin (d m) → ℝ),
+      exercise_5_2_has_m_constraint_presentations d P ∧
+      exercise_5_2_is_split_family d I P L U ∧
+      ∀ C : ℕ, ∀ m ≥ 8 * (C+1) + 2,
+        (↑(C * m) : ℕ∞) <
+          {F | IsFacetOf (convexHull ℝ (L m ∪ U m)) F}.encard := by
+  refine ⟨fun m => cayleyFamilyDim (fittedRows52 m),fun m => cayleyFamilyPolyhedron (fittedRows52 m),
+    fun _ => Finset.univ,fun m => cayleyFamilyLower (fittedRows52 m),
+    fun m => cayleyFamilyUpper (fittedRows52 m),?_,?_,?_⟩
+  · intro m
+    exact padRows52 (show fittedRows52 m ≤ m from min_le_left _ _)
+      (cayleyFamilyMatrix _) (cayleyFamilyRhs _)
+  · intro m
+    exact ⟨cayleyFamilySplit _,rfl,rfl⟩
+  intro C m hm
+  let r := (m - 2) / 2
+  have h : fittedRows52 m = 2*r+2 := by unfold fittedRows52; omega
+  have hr : 4*(C+1) ≤ r := by omega
+  have hm' : m ≤ 2*r+3 := by omega
+  have lt : C*m < 2^r := by
+    refine lt_of_lt_of_le ?_ (square_le_two_pow (by omega))
+    calc
+      C*m ≤ C*(2*r+3) := Nat.mul_le_mul_left _ hm'
+      _ < r*r := by nlinarith
+  let f (t : ℕ) := {F | IsFacetOf
+    (convexHull ℝ (cayleyFamilyLower t ∪ cayleyFamilyUpper t)) F}.encard
+  change (↑(C*m) : ℕ∞) < f (fittedRows52 m)
+  rw [h]
+  exact lt_of_lt_of_le (show (↑(C*m) : ℕ∞) < ↑(2^r : ℕ) by exact_mod_cast lt)
+    (cayleyFamily_facetCount_lowerBound (by omega))
+
+/-- The dimension zero and one cases need no face counts. -/
+theorem exercise_5_2_dim_le_one {n p : ℕ} {P L U : Set (Fin (n+p) → ℝ)}
+    (low : n+p ≤ 1) (hp : is_polyhedron P)
+    (hs : exercise_5_2_is_split_pair (n:=n) (p:=p) P L U) :
+    {F | IsFacetOf (convexHull ℝ (L ∪ U)) F}.encard ≤ 2 := by
+  let Q := convexHull ℝ (L ∪ U)
+  have hq := splitPair_convexHull_isPolyhedron hp hs
+  by_cases h : Q.Nonempty
+  · apply facets_encard_le_two_of_polyhedronDim_le_lineality_add_one hq h
+    have hdim : polyhedronDim Q ≤ n+p := by
+      simpa [polyhedronDim] using (affineSpan ℝ Q).direction.finrank_le
+    change polyhedronDim Q ≤ _
+    omega
+  have empty : {F | IsFacetOf Q F} = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    intro F hf
+    exact h (hf.1.mono hf.2.1.subset)
+  change {F | IsFacetOf Q F}.encard ≤ _
+  simp [empty]
+
+/-- A data-dependent finite upper bound also in the plane, using all
+exposed faces on each branch. -/
+theorem exercise_5_2_all_face_bound {n p : ℕ} {P L U : Set (Fin (n+p) → ℝ)}
+    (hp : is_polyhedron P) (hs : exercise_5_2_is_split_pair (n:=n) (p:=p) P L U) :
+    {F | IsFacetOf (convexHull ℝ (L ∪ U)) F}.encard ≤
+      ↑({F | IsExposed ℝ L F}.ncard * {F | IsExposed ℝ U F}.ncard) := by
+  rw [← (facetTracePair_injective (n:=n) (p:=p) (Pi1:=L) (Pi2:=U)).encard_image]
+  apply encard_le_productBudget_of_subset
+    (S:={F | IsExposed ℝ L F}) (T:={F | IsExposed ℝ U F})
+  · exact facetTracePairImage_subset_exposedPairs
+  · obtain ⟨s,rfl,rfl⟩ := hs
+    exact (polyhedron_finite_faces (splitBranchLower_isPolyhedron hp s s.π0)).cast_ncard_eq.ge
+  obtain ⟨s,rfl,rfl⟩ := hs
+  exact (polyhedron_finite_faces (splitBranchUpper_isPolyhedron hp s s.π0)).cast_ncard_eq.ge
+
+end Exercise52AllSizes
+
+/-- In dimension two the specified list of face numbers is empty.
+Both split branches here are nonempty, yet their hull can have any
+positive number of facets. -/
+theorem exercise_5_2_plane_unbounded (k : ℕ) :
+    ∃ P L U : Set (Fin (2+0) → ℝ), is_polyhedron P ∧
+      exercise_5_2_is_split_pair (n:=2) (p:=0) P L U ∧ L.Nonempty ∧ U.Nonempty ∧
+      exercise_5_2_has_face_counts (n:=2) (p:=0) L 0 ∧
+      exercise_5_2_has_face_counts (n:=2) (p:=0) U 0 ∧
+      {F | IsFacetOf (convexHull ℝ (L ∪ U)) F}.ncard = k+1 := by
+  classical
+  let A : Matrix (Fin (k+1)) (Fin 2) ℝ := fun i => ![2*(i.val : ℝ),-1]
+  let b : Fin (k+1) → ℝ := fun i => (i.val : ℝ)^2
+  let P := polyhedron_le_set A b
+  have row (x y : ℝ) (i) : (A *ᵥ ![x,y]) i = 2*(i.val : ℝ)*x-y := by
+    simp [A,Matrix.mulVec,dotProduct,Fin.sum_univ_two,sub_eq_add_neg]
+  have neg (a y : ℝ) (ha : a ≤ 0) (hy : 0 ≤ y) : ![a,y] ∈ P := by
+    intro i
+    rw [row]
+    exact (sub_nonpos.mpr ((mul_nonpos_of_nonneg_of_nonpos (by positivity) ha).trans hy)).trans
+      (sq_nonneg _)
+  let s : Split (exercise_5_2_integer_indices 2 0) :=
+    ⟨![1,0],-2,by intro h; norm_num at h,
+      by intro j hj; fin_cases j <;> simp [exercise_5_2_integer_indices] at *⟩
+  let L := split_branch_lower P s s.π0
+  let U := split_branch_upper P s s.π0
+  have sd (x : Fin 2 → ℝ) : split_dot s x = x 0 := by
+    simp [split_dot,dotProduct,Fin.sum_univ_two,s]
+  have low (y : ℝ) (hy : 0 ≤ y) : ![-2,y] ∈ L := by
+    refine ⟨neg _ _ (by norm_num) hy,?_⟩
+    rw [Set.mem_setOf_eq,sd]; norm_num [s]
+  have up (y : ℝ) (hy : 0 ≤ y) : ![-1,y] ∈ U := by
+    refine ⟨neg _ _ (by norm_num) hy,?_⟩
+    rw [Set.mem_setOf_eq,sd]; norm_num [s]
+  refine ⟨P,L,U,⟨_,A,b,rfl⟩,⟨s,rfl,rfl⟩,⟨_,low 0 le_rfl⟩,⟨_,up 0 le_rfl⟩,
+    fun j hj hj' => by omega,fun j hj hj' => by omega,?_⟩
+  have hull : convexHull ℝ (L ∪ U) = P := by
+    refine Set.Subset.antisymm
+      (convexHull_min (Set.union_subset (fun _ h => h.1) (fun _ h => h.1))
+        (polyhedron_le_set_convex A b)) ?_
+    intro x hx
+    by_cases l : split_dot s x ≤ (s.π0 : ℝ)
+    · exact subset_convexHull ℝ _ (Or.inl ⟨hx,l⟩)
+    by_cases u : (s.π0 : ℝ)+1 ≤ split_dot s x
+    · exact subset_convexHull ℝ _ (Or.inr ⟨hx,u⟩)
+    rw [sd] at l u
+    norm_num [s] at l u
+    have hy : 0 ≤ x 1 := by
+      have h := hx 0
+      simpa [A,b,Matrix.mulVec,dotProduct,Fin.sum_univ_two] using h
+    have e : x = (-1-x 0) • ![-2,x 1] + (x 0+2) • ![-1,x 1] := by
+      ext i; fin_cases i <;> simp <;> ring
+    rw [e]
+    have hl : ![-2,x 1] ∈ convexHull ℝ (L ∪ U) := subset_convexHull ℝ _ (Or.inl (low _ hy))
+    have hu : ![-1,x 1] ∈ convexHull ℝ (L ∪ U) := subset_convexHull ℝ _ (Or.inr (up _ hy))
+    exact convex_convexHull ℝ _ hl hu (by linarith) (by linarith) (by ring)
+  rw [hull]
+  have ne : P.Nonempty := ⟨_,neg 0 1 le_rfl (by norm_num)⟩
+  have all : remaining_inequality_indices A b = Set.univ := by
+    apply Set.eq_univ_of_forall
+    intro i hi
+    have h := (show is_implicit_equality A b i from hi) (x:=![0,1]) (neg 0 1 le_rfl (by norm_num))
+    rw [row] at h
+    dsimp [b] at h
+    nlinarith [sq_nonneg (i.val : ℝ)]
+  have irre (i : Fin (k+1)) (_ : ¬ is_implicit_equality A b i) : is_irredundant_row A b i := by
+    refine ⟨![(i.val : ℝ),(i.val : ℝ)^2-1],?_,?_⟩
+    · intro j hj
+      rw [row]
+      dsimp [b]
+      rcases lt_or_gt_of_ne hj with h|h
+      · have g : (j.val : ℝ)+1 ≤ i.val := by exact_mod_cast (show j.val + 1 ≤ i.val from h)
+        nlinarith
+      · have g : (i.val : ℝ)+1 ≤ j.val := by exact_mod_cast (show i.val + 1 ≤ j.val from h)
+        nlinarith
+    rw [row]
+    dsimp [b]
+    nlinarith
+  have faces : {F | IsFacetOf P F} = {F | is_facet P F} := by
+    ext F
+    constructor
+    · intro h
+      exact (is_facet_iff_nonempty_finrank_direction_affineSpan_add_one_eq
+        A b ne F h.2.1).mpr ⟨h.1,h.2.2⟩
+    intro h
+    have ex := (is_proper_face_iff.mp (is_facet_to_is_proper_face h)).1
+    have dim := (is_facet_iff_nonempty_finrank_direction_affineSpan_add_one_eq A b ne F ex).mp h
+    exact ⟨dim.1,ex,dim.2⟩
+  rw [faces,ncard_facets_eq_card_nonimplicit_rows_of_minimal_representation A b ne irre,all]
+  simp

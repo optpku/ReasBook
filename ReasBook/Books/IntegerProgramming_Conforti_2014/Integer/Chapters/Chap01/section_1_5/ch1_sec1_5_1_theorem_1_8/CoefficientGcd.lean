@@ -7,7 +7,8 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Fintype.Basic
@@ -75,7 +76,7 @@ lemma exists_sum_mul_eq_coefficientGcd_cons
                       ∑ i : Fin n, Int.gcdB x (coefficientGcd xs) * (xs i * u i) := by
                         apply Finset.sum_congr rfl
                         intro i hi
-                        simpa [mul_assoc, mul_left_comm, mul_comm]
+                        exact mul_left_comm _ _ _
                 _ = Int.gcdB x (coefficientGcd xs) * ∑ i : Fin n, xs i * u i := by
                       rw [Finset.mul_sum]
     _ =
@@ -83,7 +84,7 @@ lemma exists_sum_mul_eq_coefficientGcd_cons
             Int.gcdB x (coefficientGcd xs) * coefficientGcd xs := by
               rw [hu]
     _ = coefficientGcd (Fin.cons x xs) := by
-          rw [coefficientGcd_cons, Int.gcd_eq_gcd_ab]
+          rw [coefficientGcd_cons, Int.gcd_eq_gcd_ab, mul_comm (Int.gcdB _ _)]
 
 /-- The coefficient gcd is an integer linear combination of the coefficients. -/
 theorem exists_sum_mul_eq_coefficientGcd (a : Fin n → ℤ) :

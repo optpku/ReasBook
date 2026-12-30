@@ -5,7 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.subgradient
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_1.ch8_sec8_1_2_theorem_8_11
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_3.ch3_sec3_3_theorem_3_7
 import Mathlib.Analysis.Normed.Lp.PiLp
 import Mathlib.Analysis.InnerProductSpace.Basic
@@ -14,15 +14,6 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 open scoped BigOperators Matrix
 open WithLp
 
--- Semantic recall note:
--- * this file keeps its own Exercise 8.13 LP surface for the basic feasible-set and objective
---   owners so the argument does not depend on rebuilding Proposition 8.8
--- * the Chapter 8 projected-subgradient interface is reproduced locally over the canonical
---   `IsSubgradientAtOn` owner from `Integer.Chapters.Chap08.subgradient`
---   `IsSubgradientAtOn`, `ProjectionOnto`, and `IsProjectedSubgradientMethodSequence`
--- * semantic search confirmed that the canonical infeasibility-aware value layer is `WithBot`;
---   this source-facing part (4) therefore keeps the local `ℝ` owner and states explicit
---   nonemptiness hypotheses instead of changing owners mid-exercise
 -- This file keeps the source-facing Exercise 8.13 value-function and dual-multiplier layer, then
 -- bridges that source surface to the generic Chapter 8 projected-subgradient API.
 
@@ -551,7 +542,6 @@ lemma openingValue_le_dualObjective_of_feasibleDual
             _ = uncapacitated_facility_location_opening_dual_objective f x u v := by
                   rfl
 
-#exit
 
 /-- Helper for Exercise 8.13: the row LP for a fixed customer uses two split row-sum
 constraints, the linking inequalities `y_j ≤ x_j`, and the nonnegativity rows `-y_j ≤ 0`. -/
@@ -1464,33 +1454,6 @@ lemma openingValue_eq_dualObjective_of_optimalDualSolution
     (openingValue_le_dualObjective_of_feasibleDual c f hx huv.feasible)
     hLower
 
-/-- Helper for Exercise 8.13: the generic LP dual objective of the lifted row witness is exactly
-the source row dual objective. -/
-lemma openingRowLinearDualOfSource_objective
-    {x : Fin n → ℝ}
-    (r : Fin n → ℝ)
-    (u : Fin n → ℝ)
-    (v : ℝ) :
-    (openingRowLinearDualOfSourceFin (n := n) r u v) ⬝ᵥ openingRowPrimalRhsFin x =
-      openingRowDualObjective x u v := by
-  rw [dotProduct]
-  calc
-    ∑ row : Fin ((1 + 1) + (n + n)),
-        openingRowLinearDualOfSourceFin (n := n) r u v row * openingRowPrimalRhsFin x row
-        =
-          ∑ row : openingRowConstraint n,
-            openingRowLinearDualOfSource (n := n) r u v row * openingRowPrimalRhs x row := by
-              symm
-              exact Fintype.sum_equiv openingRowConstraintEquiv _ _ fun row ↦ by
-                simp [openingRowLinearDualOfSourceFin, openingRowPrimalRhsFin]
-    _ = openingRowDualObjective x u v := by
-      -- Reindex to the four native row blocks and simplify the split objective once.
-      rw [Fintype.sum_sum_type, Fintype.sum_sum_type]
-      simp [openingRowLinearDualOfSource, openingRowPrimalRhs, openingRowDualObjective]
-      have hsplitV : max v 0 + -max (-v) 0 = v := by
-        simpa [sub_eq_add_neg] using max_sub_max_neg_eq_self v
-      rw [hsplitV]
-
 /-- Helper for Exercise 8.13: changing the opening vector from `x` to `x'` shifts the opening-dual
 objective by the affine offset induced by `facility_location_opening_dual_subgradient f u`. -/
 lemma openingDualObjective_eq_base_add_subgradientOffset
@@ -1598,38 +1561,6 @@ theorem facility_location_opening_dual_subgradient_is_subgradient
   -- The standalone pointwise inequality is exactly the source-facing subgradient condition.
   exact openingValue_le_value_add_subgradient_of_optimalDual c f hx huv hx'
 
-/-- Helper for Exercise 8.13: the Euclidean distance on `Fin n → ℝ`, realized through the
-canonical `toLp 2` embedding into `EuclideanSpace ℝ (Fin n)`. -/
-noncomputable abbrev euclideanDist
-    (x y : Fin n → ℝ) : ℝ :=
-  dist (toLp 2 x) (toLp 2 y)
-
-/-- Helper for Exercise 8.13: a projection operator onto `P` together with the Euclidean distance
-nonexpansiveness property used by projected subgradient steps. -/
-structure ProjectionOnto (P : Set (Fin n → ℝ)) where
-  toFun : (Fin n → ℝ) → (Fin n → ℝ)
-  mapsTo : Set.MapsTo toFun Set.univ P
-  dist_le : ∀ x y, y ∈ P → euclideanDist (toFun x) y ≤ euclideanDist x y
-
-namespace ProjectionOnto
-
-/-- Helper for Exercise 8.13: a projection operator onto `P` is used as a function on ambient
-vectors. -/
-instance (P : Set (Fin n → ℝ)) :
-    CoeFun (ProjectionOnto P) (fun _ ↦ (Fin n → ℝ) → (Fin n → ℝ)) where
-  coe proj := proj.toFun
-
-end ProjectionOnto
-
-/-- Helper for Exercise 8.13: one projected subgradient step from `x` with chosen subgradient
-`s` and stepsize `α`. -/
-def projected_subgradient_step
-    {P : Set (Fin n → ℝ)}
-    (proj : ProjectionOnto P)
-    (x s : Fin n → ℝ)
-    (α : ℝ) : Fin n → ℝ :=
-  proj (fun i ↦ x i - α * s i)
-
 /-- `x_next` is a Euclidean projection of `w` onto the opening domain `S` when it belongs to `S`
 and minimizes the Chapter 8 Euclidean distance `euclideanDist` to `w` among all points of `S`. -/
 def IsEuclideanProjectionOnFacilityLocationOpeningDomain
@@ -1669,19 +1600,6 @@ theorem facility_location_opening_projected_subgradient_target_apply
     facility_location_opening_projected_subgradient_target f x u α j =
       x j + α * facility_location_opening_dual_subgradient f u j :=
   rfl
-
-/-- Helper for Exercise 8.13: the generic projected subgradient method owner records an initial
-point in `P` and the stagewise subgradient and projection update rules. -/
-def IsProjectedSubgradientMethodSequence
-    (g : (Fin n → ℝ) → ℝ)
-    (P : Set (Fin n → ℝ))
-    (proj : ProjectionOnto P)
-    (α : ℕ → ℝ)
-    (x s : ℕ → Fin n → ℝ) : Prop :=
-  x 0 ∈ P ∧
-    ∀ t : ℕ,
-      IsSubgradientAtOn g P (x t) (s t) ∧
-        x (t + 1) = projected_subgradient_step proj (x t) (s t) (α t)
 
 /-- Part (3) of Exercise 8.13. A projected subgradient-ascent sequence for `max_{x ∈ S} z(x)` is
 given
@@ -2048,3 +1966,81 @@ theorem uncapacitated_facility_location_opening_master_value_eq_lp_value
     exact hValueLe.trans hMasterLe
 
 end Exercise813
+
+section Exercise813Existence
+variable {m n : ℕ}
+
+/-- Every point of the opening domain admits both an optimal assignment
+and an optimal dual certificate. Construct a primal-dual pair one row at a time. -/
+theorem opening_primal_dual_attained (c : Fin m → Fin n → ℝ) (f : Fin n → ℝ)
+    {x : Fin n → ℝ} (hx : x ∈ uncapacitated_facility_location_opening_domain) :
+    ∃ u v, IsOptimalFacilityLocationOpeningDualSolution c f x u v ∧
+      ∃ y ∈ uncapacitated_facility_location_assignment_feasible_set x,
+        uncapacitated_facility_location_opening_objective c f x y =
+          uncapacitated_facility_location_opening_value c f x := by
+  obtain ⟨y₀,hy₀⟩ := openingAssignmentFeasible_nonempty (m := 1) hx
+  have hp : (primal_feasible_region (openingRowPrimalMatrixFin (n := n))
+      (openingRowPrimalRhsFin x)).Nonempty :=
+    ⟨y₀ 0, (mem_openingRowPrimalFeasible_iff).mpr ⟨hy₀.1 0,hy₀.2.1 0,hy₀.2.2 0⟩⟩
+  have rows (i : Fin m) : ∃ y : Fin n → ℝ, ∃ u v, ((∑ j, y j) = 1 ∧ (∀ j, 0 ≤ y j) ∧
+      (∀ j, y j ≤ x j)) ∧ IsFeasibleOpeningRowDualSolution (c i) u v ∧
+      (∑ j, c i j * y j) = openingRowDualObjective x u v := by
+    have h0 : IsFeasibleOpeningRowDualSolution (c i) (fun j => max (c i j) 0) 0 :=
+      ⟨fun j => le_max_right _ _, fun j => by simp⟩
+    obtain ⟨y,hy,w,hw,hval,_,_⟩ := exists_optimal_primal_dual_pair _ _ (c i) hp
+      ⟨_,rowOpeningDualFeasible_toLinearDualFeasible _ h0⟩
+    refine ⟨y,_,_,mem_openingRowPrimalFeasible_iff.mp hy,
+      linearDualFeasible_toRowOpeningDualFeasible hw, ?_⟩
+    rw [openingRowSourceDualOfLinear_objective]
+    exact hval
+  choose y u v hpr hdu he using rows
+  have hy : y ∈ uncapacitated_facility_location_assignment_feasible_set x :=
+    ⟨fun i => (hpr i).1,fun i => (hpr i).2.1,fun i => (hpr i).2.2⟩
+  have hu : IsFeasibleFacilityLocationOpeningDualSolution c u v :=
+    ⟨fun i => (hdu i).1, fun i => (hdu i).2⟩
+  have heq := openingObjective_eq_dualObjective_of_rowEqualities c f (x := x)
+    (y := y) (u := u) (v := v) he
+  have hl : uncapacitated_facility_location_opening_objective c f x y ≤
+      uncapacitated_facility_location_opening_value c f x := by
+    rw [uncapacitated_facility_location_opening_value_eq_sSup]
+    refine le_csSup ?_ ⟨y,hy,rfl⟩
+    refine ⟨(∑ i, ∑ j, |c i j|) + ∑ j, |f j|, ?_⟩
+    rintro _ ⟨z,hz,rfl⟩
+    exact openingObjective_le_absBound c f hx hz
+  refine ⟨u,v,⟨hu,fun u' v' h => ?_⟩,y,hy,le_antisymm hl ?_⟩
+  · rw [← heq]
+    exact hl.trans (openingValue_le_dualObjective_of_feasibleDual c f hx h)
+  · rw [heq]
+    exact openingValue_le_dualObjective_of_feasibleDual c f hx hu
+
+/-- Exercise 8.13 (1). A dual optimum at a convex combination
+provides one affine majorant tight at the combined opening. -/
+theorem facility_location_opening_value_concave (c : Fin m → Fin n → ℝ) (f : Fin n → ℝ) :
+    ConcaveOn ℝ uncapacitated_facility_location_opening_domain
+      (uncapacitated_facility_location_opening_value c f) := by
+  refine ⟨openingDomain_convex, ?_⟩
+  intro x hx y hy a b ha hb hab
+  have hz := openingDomain_convex hx hy ha hb hab
+  obtain ⟨u,v,hopt,_⟩ := opening_primal_dual_attained c f hz
+  rw [openingValue_eq_dualObjective_of_optimalDualSolution c f hz hopt]
+  refine (add_le_add
+    (smul_le_smul_of_nonneg_left (openingValue_le_dualObjective_of_feasibleDual c f hx hopt.1) ha)
+    (smul_le_smul_of_nonneg_left (openingValue_le_dualObjective_of_feasibleDual c f hy hopt.1) hb)).trans ?_
+  apply le_of_eq
+  simp only [uncapacitated_facility_location_opening_dual_objective, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+  simp_rw [← mul_assoc, mul_comm _ a, mul_comm _ b, mul_assoc]
+  simp only [← Finset.mul_sum]
+  nlinarith [congrArg (fun z => z * ∑ i, v i) hab]
+
+/-- Exercise 8.13 (2), including existence at every point of S. -/
+theorem facility_location_opening_subgradient_exists (c : Fin m → Fin n → ℝ) (f : Fin n → ℝ)
+    {x : Fin n → ℝ} (hx : x ∈ uncapacitated_facility_location_opening_domain) :
+    ∃ u v, IsOptimalFacilityLocationOpeningDualSolution c f x u v ∧
+      IsConcaveSubgradientAt (uncapacitated_facility_location_opening_value c f)
+        uncapacitated_facility_location_opening_domain x
+        (facility_location_opening_dual_subgradient f u) := by
+  obtain ⟨u,v,h,_⟩ := opening_primal_dual_attained c f hx
+  exact ⟨u,v,h,facility_location_opening_dual_subgradient_is_subgradient c f hx h⟩
+
+end Exercise813Existence

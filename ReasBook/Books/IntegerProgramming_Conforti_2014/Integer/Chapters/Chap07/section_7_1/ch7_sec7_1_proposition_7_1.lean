@@ -748,3 +748,95 @@ theorem cover_inequality_facet_defining_iff_minimal_cover
     simpa [F] using hG_eq.trans hface_eq
 
 end Proposition71
+
+namespace RealKnapsack
+open Filter
+variable {n : ℕ} (a : Fin n → ℝ) (b : ℝ)
+
+noncomputable def scaled (N : ℕ) (r : ℝ) : ℕ := ⌊(N : ℝ) * r⌋₊
+
+/-- Rounding down preserves weak feasibility. For a strict violation the total
+rounding error is bounded by the cardinality of the support. -/
+theorem eventually_sum_le (ha : ∀ i, 0 ≤ a i) (hb : 0 ≤ b) (S : Finset (Fin n)) :
+    ∀ᶠ N : ℕ in atTop, (S.sum (fun i => scaled N (a i)) ≤ scaled N b ↔ S.sum a ≤ b) := by
+  by_cases h : S.sum a ≤ b
+  · refine Eventually.of_forall fun N => iff_of_true ?_ h
+    apply Nat.le_floor
+    rw [Nat.cast_sum]
+    exact (Finset.sum_le_sum fun i _ => Nat.floor_le (mul_nonneg (Nat.cast_nonneg N) (ha i))).trans
+      (by rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left h (Nat.cast_nonneg N))
+  · obtain ⟨k,hk⟩ := exists_nat_gt ((S.card : ℝ) / (S.sum a - b))
+    filter_upwards [eventually_ge_atTop k] with N hN
+    refine iff_of_false (fun hn => ?_) h
+    have hg := (div_lt_iff₀ (sub_pos.mpr (lt_of_not_ge h))).mp
+      (hk.trans_le (Nat.cast_le.mpr hN))
+    have he : (N : ℝ) * S.sum a ≤ (∑ i ∈ S, (scaled N (a i) : ℝ)) + S.card := by
+      rw [Finset.mul_sum]
+      simpa [scaled, Finset.sum_add_distrib] using (Finset.sum_le_sum (s := S) fun i _ =>
+        (Nat.lt_floor_add_one ((N : ℝ) * a i)).le)
+    have hu : (∑ i ∈ S, (scaled N (a i) : ℝ)) ≤ (N : ℝ) * b := by
+      rw [← Nat.cast_sum]
+      exact (Nat.cast_le.mpr hn).trans (Nat.floor_le (mul_nonneg (Nat.cast_nonneg _) hb))
+    linarith
+
+structure Representation (w : Fin n → ℕ) (B : ℕ) : Prop where
+  pos : ∀ i, 0 < w i
+  feasible : ∀ S : Finset (Fin n), S.sum w ≤ B ↔ S.sum a ≤ b
+  compare : ∀ i, ∀ S : Finset (Fin n), S.sum w ≤ w i ↔ S.sum a ≤ a i
+
+theorem represent (ha : ∀ i, 0 < a i) (hb : 0 ≤ b) :
+    ∃ w B, Representation a b w B := by
+  have hn : ∀ i, 0 ≤ a i := fun i => (ha i).le
+  have hp : ∀ᶠ N : ℕ in atTop, ∀ i, 0 < scaled N (a i) := by
+    rw [eventually_all]
+    intro i
+    obtain ⟨k,hk⟩ := exists_nat_gt (1 / a i)
+    filter_upwards [eventually_ge_atTop k] with N hN
+    apply Nat.le_floor
+    simpa using ((div_lt_iff₀ (ha i)).mp (hk.trans_le (Nat.cast_le.mpr hN))).le
+  have hf := eventually_all.mpr (eventually_sum_le a b hn hb)
+  have hc := eventually_all.mpr fun i => eventually_all.mpr (eventually_sum_le a (a i) hn (hn i))
+  obtain ⟨N, h₁, h₂, h₃⟩ := (hp.and (hf.and hc)).exists
+  exact ⟨fun i => scaled N (a i), scaled N b, h₁,h₂,h₃⟩
+
+variable {a b} {w : Fin n → ℕ} {B : ℕ}
+
+theorem Representation.polytope (r : Representation a b w B) :
+    zero_one_knapsack_polytope (fun i => (w i : ℝ)) (B : ℝ) =
+    zero_one_knapsack_polytope a b := by
+  rw [zero_one_knapsack_polytope_eq_convexHull,zero_one_knapsack_polytope_eq_convexHull]
+  congr 1
+  ext x
+  rw [mem_zero_one_knapsack_set_iff,mem_zero_one_knapsack_set_iff]
+  refine and_congr_right fun hx => ?_
+  let S := Finset.univ.filter fun i => x i = 1
+  have he (v : Fin n → ℝ) : ∑ i, v i * x i = S.sum v := by
+    unfold S
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rcases hx i with h|h <;> simp [h]
+  rw [he,he,← Nat.cast_sum,Nat.cast_le]
+  exact r.feasible S
+
+theorem Representation.bound (r : Representation a b w B) (ha : ∀ i, a i ≤ b) :
+    ∀ i, w i ≤ B := by
+  intro i
+  simpa using (r.feasible {i}).mpr (by simpa using ha i)
+
+theorem Representation.minimal (r : Representation a b w B) (C : Finset (Fin n)) :
+    IsMinimalKnapsackCover w B C ↔ b < C.sum a ∧ ∀ i ∈ C, (C.erase i).sum a ≤ b := by
+  simp only [isMinimalKnapsackCover_iff,isKnapsackCover_iff,← not_le,r.feasible]
+
+end RealKnapsack
+
+/-- Proposition 7.1 for arbitrary positive real data. -/
+theorem cover_inequality_facet_defining_iff_minimal_cover_real {n : ℕ}
+    (a : Fin n → ℝ) (b : ℝ) (hb : 0 < b) (ha : ∀ i, 0 < a i) (hle : ∀ i, a i ≤ b)
+    (C : Finset (Fin n)) (hc : b < C.sum a) :
+    facet_defining_inequality (zero_one_knapsack_polytope a b ∩ zero_outside C)
+      (cover_indicator C) (cover_inequality_rhs C) ↔
+      (b < C.sum a ∧ ∀ i ∈ C, (C.erase i).sum a ≤ b) := by
+  obtain ⟨w,B,r⟩ := RealKnapsack.represent a b ha hb.le
+  have hw : IsKnapsackCover w B C := ⟨lt_of_not_ge fun h => hc.not_ge ((r.feasible C).mp h)⟩
+  rw [← r.polytope,← r.minimal C]
+  exact cover_inequality_facet_defining_iff_minimal_cover w B (r.bound hle) C hw

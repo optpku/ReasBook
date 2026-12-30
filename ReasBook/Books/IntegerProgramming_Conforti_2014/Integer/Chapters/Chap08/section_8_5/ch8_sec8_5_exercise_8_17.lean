@@ -194,3 +194,136 @@ theorem nonlinear_benders_original_value_eq_master_value
     hproj hsubproblem
 
 end Exercise817
+
+namespace Benders
+open scoped Matrix
+variable {m p : ℕ}
+
+/-- Apply the projection theorem to the subproblem with the additional
+threshold row -hy ≤ -η. Its dual cone is pointed even for empty subproblems. -/
+theorem finite_threshold_cuts (G : Matrix (Fin m) (Fin p) ℝ) (h : Fin p → ℝ) :
+    ∃ U R : Finset (Fin m → ℝ), (∀ u ∈ U, u ∈ benders_dual_polyhedron G h) ∧
+      (∀ r ∈ R, r ∈ benders_dual_cone G) ∧
+      ∀ (d : Fin m → ℝ) (η : ℝ),
+        (∃ y : Fin p → ℝ, (G *ᵥ y ≤ d ∧ 0 ≤ y) ∧ η ≤ h ⬝ᵥ y) ↔
+        (∀ u ∈ U, η ≤ u ⬝ᵥ d) ∧ ∀ r ∈ R, 0 ≤ r ⬝ᵥ d := by
+  classical
+  let H : Matrix (Fin (m+1)) (Fin p) ℝ := Matrix.of (Fin.cons (-h) (fun i => G i))
+  obtain ⟨q,g,hgen,he⟩ := existsExtremeRayGeneratingFamilyOfPointedPolyhedralCone
+    _ (bendersDualCone_isPolyhedralCone H) (bendersDualCone_isPointed H)
+  let t := fun i => g i 0
+  let v := fun i (j : Fin m) => g i j.succ
+  let a := fun i => (t i)⁻¹ • v i
+  let U := (Finset.univ.filter fun i => 0 < t i).image a
+  let R := (Finset.univ.filter fun i => t i = 0).image v
+  have hg (i) := extremeRay_mem_of_isExtremeRayOfCone (he i)
+  have hn (i) : 0 ≤ t i := (hg i).1 0
+  have hv (i) : 0 ≤ v i := fun j => (hg i).1 j.succ
+  have hw (i) (j : Fin p) : t i * h j ≤ (v i ᵥ* G) j := by
+    have hh : 0 ≤ (g i ᵥ* H) j := (hg i).2 j
+    rw [Matrix.vecMul, dotProduct, Fin.sum_univ_succ] at hh
+    simp only [H, Matrix.of_apply,Fin.cons_zero,Fin.cons_succ,Pi.neg_apply,mul_neg] at hh
+    rw [add_comm, ← sub_eq_add_neg] at hh
+    exact sub_nonneg.mp hh
+  refine ⟨U,R,?_,?_,?_⟩
+  · intro u hu
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hu
+    have ht := (Finset.mem_filter.mp hi).2
+    refine ⟨smul_nonneg (inv_nonneg.mpr ht.le) (hv i),?_⟩
+    intro j
+    rw [show a i = _ from rfl, Matrix.smul_vecMul,Pi.smul_apply,smul_eq_mul,inv_mul_eq_div]
+    exact (le_div_iff₀ ht).mpr (by rw [mul_comm]; exact hw i j)
+  · intro r hr
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hr
+    refine ⟨hv i,fun j => ?_⟩
+    simpa [(Finset.mem_filter.mp hi).2] using hw i j
+  intro d η
+  let e : Fin (m+1) → ℝ := Fin.cons (-η) d
+  let Z : Matrix (Fin (m+1)) (Fin 0) ℝ := 0
+  have hz : benders_residual Z e 0 = e := by
+    funext i; simp [benders_residual,Z]
+  have hproj : (∃ y : Fin p → ℝ, (G *ᵥ y ≤ d ∧ 0 ≤ y) ∧ η ≤ h ⬝ᵥ y) ↔
+      (0 : Fin 0 → ℝ) ∈ benders_projection_set Z H e := by
+    rw [mem_benders_projection_set_iff,hz]
+    constructor
+    · rintro ⟨y,⟨hy,hnn⟩,hle⟩
+      refine ⟨y,?_,hnn⟩
+      intro j
+      refine Fin.cases ?_ ?_ j
+      · simpa only [H,e,Matrix.mulVec,Matrix.of_apply,Fin.cons_zero,neg_dotProduct,neg_le_neg_iff]
+          using hle
+      · intro i
+        simpa only [H,e,Matrix.mulVec,Matrix.of_apply,Fin.cons_succ] using hy i
+    · rintro ⟨y,hy,hnn⟩
+      refine ⟨y,⟨?_,hnn⟩,?_⟩
+      · intro i
+        simpa only [H,e,Matrix.mulVec,Matrix.of_apply,Fin.cons_succ] using hy i.succ
+      · simpa only [H,e,Matrix.mulVec,Matrix.of_apply,Fin.cons_zero,neg_dotProduct,neg_le_neg_iff]
+          using hy 0
+  have hs (i) : 0 ≤ g i ⬝ᵥ e ↔ t i * η ≤ v i ⬝ᵥ d := by
+    rw [dotProduct,Fin.sum_univ_succ]
+    simp only [e,Fin.cons_zero,Fin.cons_succ,mul_neg]
+    rw [add_comm, ← sub_eq_add_neg,sub_nonneg]
+    rfl
+  have ha (i) (ht : 0 < t i) : η ≤ a i ⬝ᵥ d ↔ t i * η ≤ v i ⬝ᵥ d := by
+    dsimp only [a]
+    rw [smul_dotProduct,smul_eq_mul,inv_mul_eq_div,le_div_iff₀ ht,mul_comm]
+  rw [hproj,bendersProjectionSet_eq_allDualConeCuts,Set.mem_setOf_eq,hz]
+  constructor
+  · intro hcuts
+    constructor
+    · intro u hu
+      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hu
+      exact (ha i (Finset.mem_filter.mp hi).2).mpr ((hs i).mp (hcuts _ (hg i)))
+    · intro r hr
+      obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hr
+      simpa [(Finset.mem_filter.mp hi).2] using (hs i).mp (hcuts _ (hg i))
+  · rintro ⟨hu,hr⟩ z hz'
+    have hall (i) : 0 ≤ g i ⬝ᵥ e := by
+      rw [hs]
+      rcases (hn i).eq_or_lt with h0|ht
+      · rw [← h0, zero_mul]
+        exact hr _ (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ i,h0.symm⟩))
+      · exact (ha i ht).mp (hu _
+          (Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)))
+    rw [hgen] at hz'
+    have hb := finitelyGeneratedCone_evaluation_le_ofRaywiseLe Z e g (x := 0)
+      (fun i => by simpa using hall i) hz'
+    simpa using hb
+
+variable {α : Type*}
+
+/-- Transfer the exact threshold description to a master with finitely many cuts. -/
+theorem finite_master_value (res : α → Fin m → ℝ) (X : Set α) (f : α → ℝ)
+    (h : Fin p → ℝ) (P : α → Set (Fin p → ℝ)) (U R : Finset (Fin m → ℝ))
+    (he : ∀ x η, (∃ y ∈ P x, η ≤ h ⬝ᵥ y) ↔
+      (∀ u ∈ U, η ≤ u ⬝ᵥ res x) ∧ ∀ r ∈ R, 0 ≤ r ⬝ᵥ res x) :
+    sSup ((fun xy : α × (Fin p → ℝ) => ((f xy.1 + h ⬝ᵥ xy.2 : ℝ) : EReal)) ''
+      {xy | xy.1 ∈ X ∧ xy.2 ∈ P xy.1}) =
+      masterValue res X (fun u : U => u.val) (fun r : R => r.val) f := by
+  unfold masterValue
+  apply le_antisymm <;> apply sSup_le
+  · rintro _ ⟨⟨x,y⟩,⟨hx,hy⟩,rfl⟩
+    obtain ⟨hu,hr⟩ := (he x (h ⬝ᵥ y)).mp ⟨y,hy,le_rfl⟩
+    exact le_sSup ⟨(x,h ⬝ᵥ y),⟨hx,fun u => hu _ u.property,fun r => hr _ r.property⟩,rfl⟩
+  · rintro _ ⟨⟨x,η⟩,⟨hx,hu,hr⟩,rfl⟩
+    obtain ⟨y,hy,hv⟩ := (he x η).mpr
+      ⟨fun u h => hu ⟨u,h⟩, fun r h => hr ⟨r,h⟩⟩
+    exact (EReal.coe_le_coe (add_le_add (le_refl (f x)) hv)).trans
+      (le_sSup ⟨(x,y),⟨hx,hy⟩,rfl⟩)
+
+end Benders
+
+/-- Exercise 8.17. The finite cut families are constructed from G and h alone. -/
+theorem nonlinear_benders_finite_reformulation {α : Type*} {m p : ℕ}
+    (G : Matrix (Fin m) (Fin p) ℝ) (h : Fin p → ℝ) :
+    ∃ U R : Finset (Fin m → ℝ), (∀ u ∈ U, u ∈ benders_dual_polyhedron G h) ∧
+      (∀ r ∈ R, r ∈ benders_dual_cone G) ∧
+      ∀ (F : α → Fin m → ℝ) (b : Fin m → ℝ) (X : Set α) (f : α → ℝ),
+        nonlinear_benders_original_value F G b X f h =
+          nonlinear_benders_master_value F b X (fun u : U => u.val) (fun r : R => r.val) f := by
+  obtain ⟨U,R,hu,hr,he⟩ := Benders.finite_threshold_cuts G h
+  exact ⟨U,R,hu,hr,fun F b X f =>
+    Benders.finite_master_value (nonlinear_benders_residual F b) X f h
+      (fun x => benders_subproblem_feasible_set G (nonlinear_benders_residual F b x))
+      U R (fun x => he _)⟩

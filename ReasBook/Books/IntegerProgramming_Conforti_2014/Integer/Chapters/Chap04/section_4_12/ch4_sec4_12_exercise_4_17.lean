@@ -856,48 +856,37 @@ lemma card_edgeSet_eq_sum_card_componentEdgeSet (H : SimpleGraph V) [Finite V]
   classical
   let edgeComponent : H.edgeSet → H.ConnectedComponent := fun e ↦
     H.connectedComponentMk e.1.out.1
-  let edgeFiberEquiv :
-      ∀ c : H.ConnectedComponent, {e : H.edgeSet // edgeComponent e = c} ≃ c.toSimpleGraph.edgeSet := by
-    intro c
-    refine
-      { toFun := ?_
-        invFun := ?_
-        left_inv := ?_
-        right_inv := ?_ }
-    · intro e
-      let e₀ : H.edgeSet := e.1
-      let v : V := e₀.1.out.1
-      let w : V := e₀.1.out.2
-      have hvw : H.Adj v w := by
-        exact H.mem_edgeSet.mp (by simpa [v, w, e₀.1.out_eq] using e₀.2)
-      have hv : v ∈ c.supp := by
-        exact (ConnectedComponent.mem_supp_iff c v).2 (by simpa [edgeComponent, e₀, v] using e.2)
-      have hw : w ∈ c.supp := c.mem_supp_of_adj_mem_supp hv hvw
-      exact ⟨s(⟨v, hv⟩, ⟨w, hw⟩), (c.toSimpleGraph_adj hv hw).2 hvw⟩
-    · intro e
-      let v : c.supp := e.1.out.1
-      let w : c.supp := e.1.out.2
-      have hvw : c.toSimpleGraph.Adj v w := by
-        exact c.toSimpleGraph.mem_edgeSet.mp (by simpa [v, w, e.1.out_eq] using e.2)
-      let q : Sym2 V := s(v.1, w.1)
-      refine ⟨⟨q, (c.toSimpleGraph_adj v.2 w.2).1 hvw⟩, ?_⟩
-      have hout_mem : q.out.1 ∈ q := by
-        simpa using Sym2.out_fst_mem q
-      have h_endpoint : q.out.1 = v.1 ∨ q.out.1 = w.1 := by
-        simpa [q] using (Sym2.mem_iff.mp hout_mem)
-      have hq : q.out.1 ∈ c.supp := by
-        rcases h_endpoint with hqv | hqw
-        · simpa [hqv] using v.2
-        · simpa [hqw] using w.2
-      exact (ConnectedComponent.mem_supp_iff c q.out.1).1 hq
-    · intro e
+  -- Map a component edge by the subtype inclusion. Injectivity and surjectivity
+  -- in this direction avoid choosing representatives twice in dependent fibers.
+  have edgeFiberEquiv (c : H.ConnectedComponent) :
+      Nonempty ({e : H.edgeSet // edgeComponent e = c} ≃ c.toSimpleGraph.edgeSet) := by
+    let g (e : c.toSimpleGraph.edgeSet) : {e : H.edgeSet // edgeComponent e = c} :=
+      ⟨⟨Sym2.map Subtype.val e.1, by
+        have he : c.toSimpleGraph.Adj e.1.out.1 e.1.out.2 :=
+          c.toSimpleGraph.mem_edgeSet.mp (by rw [show s(e.1.out.1,e.1.out.2) = e.1 from e.1.out_eq]; exact e.2)
+        have he' : H.Adj e.1.out.1.1 e.1.out.2.1 := he
+        have hval := H.mem_edgeSet.mpr he'
+        rwa [show s(e.1.out.1.1, e.1.out.2.1) =
+          Sym2.map Subtype.val e.1 from congrArg (Sym2.map Subtype.val) e.1.out_eq] at hval⟩, by
+        change H.connectedComponentMk (Sym2.map Subtype.val e.1).out.1 = c
+        apply (ConnectedComponent.mem_supp_iff _ _).mp
+        obtain ⟨a, _, ha⟩ := Sym2.mem_map.mp
+          (Sym2.out_fst_mem (Sym2.map Subtype.val e.1))
+        rw [← ha]
+        exact a.2⟩
+    refine ⟨(Equiv.ofBijective g ⟨?_,?_⟩).symm⟩
+    · intro e f hef
       apply Subtype.ext
-      apply Subtype.ext
-      simpa using e.1.1.out_eq
+      exact Sym2.map.injective Subtype.val_injective
+        (congrArg (fun y ↦ y.1.1) hef)
     · intro e
-      ext x
-      rw [← e.1.out_eq]
-      simp only [Sym2.mem_iff, or_comm]
+      have h : H.Adj e.1.1.out.1 e.1.1.out.2 :=
+        H.mem_edgeSet.mp (by rw [show s(e.1.1.out.1,e.1.1.out.2) = e.1.1 from e.1.1.out_eq]; exact e.1.2)
+      have hv : e.1.1.out.1 ∈ c.supp := (ConnectedComponent.mem_supp_iff _ _).mpr e.2
+      have hw := c.mem_supp_of_adj_mem_supp hv h
+      refine ⟨⟨s(⟨e.1.1.out.1,hv⟩,⟨e.1.1.out.2,hw⟩),
+        c.toSimpleGraph.mem_edgeSet.mpr ((c.toSimpleGraph_adj hv hw).mpr h)⟩, ?_⟩
+      exact Subtype.ext (Subtype.ext e.1.1.out_eq)
   -- Route correction: only the cardinal decomposition is used later, so replace the old
   -- dependent sigma equivalence by fiberwise counting over the component map.
   calc
@@ -910,7 +899,7 @@ lemma card_edgeSet_eq_sum_card_componentEdgeSet (H : SimpleGraph V) [Finite V]
     _ = ∑ c : H.ConnectedComponent, Nat.card c.toSimpleGraph.edgeSet := by
           refine Finset.sum_congr rfl ?_
           intro c hc
-          exact Nat.card_congr (edgeFiberEquiv c)
+          exact Nat.card_congr (edgeFiberEquiv c).some
 
 /-- Helper for Exercise 4.17: a connected graph contributes at least `|V|-1` edges if it is
 bipartite, and at least `|V|` edges otherwise. -/
@@ -1352,6 +1341,12 @@ lemma eq_two_or_neg_two_of_abs_eq_two {z : ℤ} (hz : |z| = 2) :
     simpa using hz
   exact eq_or_eq_neg_of_abs_eq hz'
 
+private lemma cycleIndex_sub_val {n : ℕ} (a b : Fin n) :
+    (a - b).val = if b.val ≤ a.val then a.val - b.val else n - b.val + a.val := by
+  split
+  · exact Fin.sub_val_of_le (by omega)
+  · rw [Fin.val_sub, Nat.mod_eq_of_lt (by omega)]
+
 /-- Helper for Exercise 4.17: at the initial vertex of a Hamiltonian cycle, adjacency in the walk
 subgraph agrees with adjacency in the corresponding cycle graph. -/
 private lemma cycleWalkSubgraph_adj_iff_cycleGraph_zeroIndex {W : Type*} (H : SimpleGraph W)
@@ -1369,7 +1364,10 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_zeroIndex {W : Type*} (H : Si
     simpa [zeroIndex] using hzero
   subst zero
   let oneIndex : Fin p.length := ⟨1, by omega⟩
+  have hone : oneIndex.val = 1 := rfl
+  have hz : zeroIndex.val = 0 := rfl
   let lastIndex : Fin p.length := ⟨p.length - 1, by omega⟩
+  have hlast : lastIndex.val = p.length - 1 := rfl
   have hzero_vert : p.getVert zeroIndex = v := by
     simp [zeroIndex]
   constructor
@@ -1387,14 +1385,14 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_zeroIndex {W : Type*} (H : Si
       subst j
       have hsub : oneIndex - zeroIndex = oneIndex := by
         apply Fin.ext
-        fin_omega
+        rw [cycleIndex_sub_val]; split <;> omega
       simpa [oneIndex, zeroIndex, Nat.mod_eq_of_lt (by omega : 1 < p.length)] using
         congrArg Fin.val hsub
     · left
       subst j
       have hsub : zeroIndex - lastIndex = oneIndex := by
         apply Fin.ext
-        fin_omega
+        rw [cycleIndex_sub_val]; split <;> omega
       simpa [oneIndex, zeroIndex, Nat.mod_eq_of_lt (by omega : 1 < p.length)] using
         congrArg Fin.val hsub
   · intro hij
@@ -1408,12 +1406,12 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_zeroIndex {W : Type*} (H : Si
     · right
       have hjlast : j = lastIndex := by
         apply Fin.ext
-        fin_omega
+        rw [cycleIndex_sub_val] at hij; split at hij <;> omega
       simpa [lastIndex, Walk.penultimate] using (hgetVert_eq_iff).2 hjlast
     · left
       have hjone : j = oneIndex := by
         apply Fin.ext
-        fin_omega
+        rw [cycleIndex_sub_val] at hij; split at hij <;> omega
       simpa [oneIndex, Walk.snd] using (hgetVert_eq_iff).2 hjone
 
 /-- Helper for Exercise 4.17: at a non-initial vertex of a Hamiltonian cycle, adjacency in the
@@ -1426,6 +1424,11 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_nonzeroIndex {W : Type*} (H :
     p.toSubgraph.Adj (p.getVert i) (p.getVert j) ↔ (cycleGraph p.length).Adj i j := by
   have hlen : 3 ≤ p.length := hpHam.isCycle.three_le_length
   let oneIndex : Fin p.length := ⟨1, by omega⟩
+  have hone : oneIndex.val = 1 := rfl
+  have hz : zero.val = 0 := by
+    have he : (⟨0,by omega⟩ : Fin p.length) = zero :=
+      hgetVert_eq_start_iff.mp (by simp)
+    rw [← he]
   constructor
   · intro hij
     rw [← Subgraph.mem_neighborSet,
@@ -1439,7 +1442,8 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_nonzeroIndex {W : Type*} (H :
       left
       have hsub : i - iprev = oneIndex := by
         apply Fin.ext
-        fin_omega
+        have hprev : iprev.val = i.val - 1 := rfl
+        rw [cycleIndex_sub_val]; split <;> omega
       simpa [oneIndex, Nat.mod_eq_of_lt (by omega : 1 < p.length)] using congrArg Fin.val hsub
     · by_cases hinext : (i : ℕ) + 1 < p.length
       · let inext : Fin p.length := ⟨(i : ℕ) + 1, hinext⟩
@@ -1448,7 +1452,8 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_nonzeroIndex {W : Type*} (H :
         right
         have hsub : inext - i = oneIndex := by
           apply Fin.ext
-          fin_omega
+          have hnext : inext.val = i.val + 1 := rfl
+          rw [cycleIndex_sub_val]; split <;> omega
         simpa [oneIndex, Nat.mod_eq_of_lt (by omega : 1 < p.length)] using congrArg Fin.val hsub
       · have hi_last : (i : ℕ) + 1 = p.length := by omega
         have hjzero : j = zero := (hgetVert_eq_start_iff).1 (by simpa [hi_last] using hij)
@@ -1456,7 +1461,7 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_nonzeroIndex {W : Type*} (H :
         right
         have hsub : zero - i = oneIndex := by
           apply Fin.ext
-          fin_omega
+          rw [cycleIndex_sub_val]; split <;> omega
         simpa [oneIndex, Nat.mod_eq_of_lt (by omega : 1 < p.length)] using congrArg Fin.val hsub
   · intro hij
     rw [SimpleGraph.cycleGraph_adj'] at hij
@@ -1468,20 +1473,22 @@ private lemma cycleWalkSubgraph_adj_iff_cycleGraph_nonzeroIndex {W : Type*} (H :
       let iprev : Fin p.length := ⟨(i : ℕ) - 1, by omega⟩
       have hjprev : j = iprev := by
         apply Fin.ext
-        fin_omega
+        have hprev : iprev.val = i.val - 1 := rfl
+        rw [cycleIndex_sub_val] at hij; split at hij <;> omega
       simpa [iprev] using (hgetVert_eq_iff).2 hjprev
     · by_cases hinext : (i : ℕ) + 1 < p.length
       · right
         let inext : Fin p.length := ⟨(i : ℕ) + 1, hinext⟩
         have hjnext : j = inext := by
           apply Fin.ext
-          fin_omega
+          have hnext : inext.val = i.val + 1 := rfl
+          rw [cycleIndex_sub_val] at hij; split at hij <;> omega
         simpa [inext] using (hgetVert_eq_iff).2 hjnext
       · right
         have hi_last : (i : ℕ) + 1 = p.length := by omega
         have hjzero : j = zero := by
           apply Fin.ext
-          fin_omega
+          rw [cycleIndex_sub_val] at hij; split at hij <;> omega
         rw [hjzero]
         simpa [hi_last] using (hgetVert_eq_start_iff).2 rfl
 
@@ -2164,6 +2171,8 @@ theorem edge_family_connected_non_tree_det_eq_two_or_neg_two (G : SimpleGraph V)
           (H := K)).2 hfamilyK
     have hbipCountZero :
         Nat.card {c : K.ConnectedComponent // c.toSimpleGraph.IsBipartite} = 0 := by
+      have hne : Nonempty V := hconnK.nonempty
+      have hpos : 0 < Nat.card V := Nat.card_pos
       omega
     have hnonK : ¬ K.IsBipartite := by
       intro hbiK
@@ -2182,3 +2191,122 @@ theorem edge_family_connected_non_tree_det_eq_two_or_neg_two (G : SimpleGraph V)
       simpa using hdet_transport.trans hdetK
     · right
       simpa using hdet_transport.trans hdetK
+
+namespace TwoTriangles417
+open SimpleGraph Matrix
+noncomputable section
+
+abbrev Nodes := Fin 3 ⊕ Fin 3
+def rotate : Nodes → Nodes := Sum.map (· + 1) (· + 1)
+abbrev ambient : SimpleGraph Nodes := ⊤
+
+def edge (i : Nodes) : ambient.edgeSet :=
+  ⟨s(i,rotate i), ambient.mem_edgeSet.mpr
+    (show i ≠ rotate i from (by decide : ∀ i : Nodes, i ≠ rotate i) i)⟩
+
+lemma injective : Function.Injective edge := by
+  intro i j h
+  have he : s(i,rotate i) = s(j,rotate j) := congrArg Subtype.val h
+  rcases Sym2.eq_iff.mp he with h|h
+  · exact h.1
+  · exact ((by decide : ∀ i : Nodes, i ≠ rotate (rotate i)) i (h.1.trans (congrArg rotate h.2.symm))).elim
+
+def edges := Set.range edge
+def cols : Nodes ≃ ↥edges := Equiv.ofInjective edge injective
+
+lemma covered (i : Nodes) : i ∈ (edgeFamilySubgraph ambient edges).support := by
+  refine (Subgraph.mem_support _).mpr ⟨rotate i, Subgraph.mem_edgeSet.mp ?_⟩
+  rw [edgeFamilySubgraph_edgeSet]
+  exact ⟨edge i, ⟨i,rfl⟩, rfl⟩
+
+def rows : Nodes ≃ ↥(edgeFamilySubgraph ambient edges).support :=
+  ⟨fun i => ⟨i, covered i⟩, Subtype.val, fun _ => rfl, fun _ => rfl⟩
+
+def block (R : Type) [CommRing R] : Matrix (Fin 3) (Fin 3) R :=
+  Matrix.of fun i j => if i = j ∨ i = j + 1 then 1 else 0
+
+lemma det_four (R : Type) [CommRing R] :
+    ((edgeFamilyIncidenceSubmatrix ambient R edges).submatrix rows cols).det = 4 := by
+  have h : (edgeFamilyIncidenceSubmatrix ambient R edges).submatrix rows cols =
+      fromBlocks (block R) 0 0 (block R) := by
+    ext i j
+    change (ambient.incMatrix R i (edge j).val) = _
+    simp only [SimpleGraph.incMatrix_apply', SimpleGraph.edge_mem_incidenceSet_iff]
+    cases i <;> cases j <;> simp [edge, rotate, Sym2.mem_iff,block]
+  have hb : (block R).det = 2 := by
+    rw [det_fin_three]
+    simp only [block, Matrix.of_apply]
+    norm_num [show (1:Fin 3)+1 = 2 by decide, show (2:Fin 3)+1 = 0 by decide,
+      show (2:Fin 3) ≠ 0 by decide, show (2:Fin 3) ≠ 1 by decide,
+      show (0:Fin 3) ≠ 2 by decide, show (1:Fin 3) ≠ 2 by decide]
+  rw [h,det_fromBlocks_zero₂₁,hb]
+  norm_num
+
+/-- Without connectedness, independent columns and a non-tree do not imply
+determinant ±2. Both the support and the actual selected edges are reindexed. -/
+theorem disconnected_counterexample :
+    incidence_independent_edge_family ambient edges ∧
+    ¬ (edgeFamilySubgraph ambient edges).coe.IsTree ∧
+    ((edgeFamilyIncidenceSubmatrix ambient ℤ edges).submatrix rows cols).det = 4 := by
+  refine ⟨(incMatrix_columns_linearIndependent_iff_edge_family ambient edges).mp ?_, ?_, det_four ℤ⟩
+  · apply (linearIndependent_equiv cols).mp
+    apply LinearIndependent.of_comp (LinearMap.funLeft ℚ ℚ rows)
+    exact Matrix.linearIndependent_cols_of_det_ne_zero ((det_four ℚ).trans_ne (by norm_num))
+  · let H := edgeFamilySubgraph ambient edges
+    have hs : H.IsSpanning := by intro i; simp [H,edgeFamilySubgraph]
+    intro ht
+    have hk := ((H.spanningCoeEquivCoeOfSpanning hs).isTree_iff).mpr ht
+    have he := (SimpleGraph.isTree_iff_connected_and_card.mp hk).2
+    have hcard : Nat.card H.spanningCoe.edgeSet = Nat.card Nodes :=
+      (edgeFamilySubgraph_card_edgeSet_eq_card_family ambient edges).trans (Nat.card_congr cols.symm)
+    rw [hcard] at he
+    omega
+
+end
+end TwoTriangles417
+
+/-- Exercise 4.17 with the original vertex set as the row index, including all
+zero rows at isolated vertices. -/
+theorem incMatrix_all_rows_columns_linearIndependent_iff_edge_family (G : SimpleGraph V)
+    [Finite V] [DecidableEq V] [DecidableRel G.Adj] (F : Set G.edgeSet) :
+    LinearIndependent ℚ (((G.edgeIncMatrix ℚ).submatrix id (Subtype.val : ↥F → G.edgeSet)).col) ↔
+      incidence_independent_edge_family G F := by
+  classical
+  let H := (edgeFamilySubgraph G F).spanningCoe
+  letI := Fintype.ofFinite V
+  letI := Fintype.ofFinite ↥F
+  let A := (G.edgeIncMatrix ℚ).submatrix id (Subtype.val : ↥F → G.edgeSet)
+  have he : A = (H.edgeIncMatrix ℚ).submatrix (Equiv.refl V) (edgeFamilySubgraph_edgeEquiv G F) := by
+    ext i j
+    have hi : ((j : G.edgeSet) : Sym2 V) ∈ G.incidenceSet i ↔
+        (((edgeFamilySubgraph_edgeEquiv G F) j : H.edgeSet) : Sym2 V) ∈ H.incidenceSet i := by
+      rw [G.edge_mem_incidenceSet_iff,H.edge_mem_incidenceSet_iff]
+      simp [H,edgeFamilySubgraph_edgeEquiv_apply_coe]
+    simp [A, H, SimpleGraph.edgeIncMatrix, SimpleGraph.incMatrix_apply', hi]
+  have hr : A.rank = (edgeFamilyIncidenceSubmatrix G ℚ F).rank := by
+    rw [he, Matrix.rank_submatrix, edgeFamilyIncidenceSubmatrix_rank_eq_spanningCoe_rank]
+  rw [← incMatrix_columns_linearIndependent_iff_edge_family G F]
+  change LinearIndependent ℚ A.col ↔ _
+  simp only [linearIndependent_cols_iff_card_eq_rank, hr]
+
+/-- With all vertex rows retained, even squareness fails in the disconnected
+case. The empty edge family on two vertices has independent columns. -/
+theorem disconnected_nonsquare_counterexample :
+    ∃ (G : SimpleGraph (Fin 2)) (F : Set G.edgeSet),
+      incidence_independent_edge_family G F ∧
+      ¬ (edgeFamilySubgraph G F).coe.IsTree ∧ Nat.card (Fin 2) ≠ Nat.card ↥F := by
+  classical
+  let G : SimpleGraph (Fin 2) := ⊥
+  let F : Set G.edgeSet := ∅
+  haveI : IsEmpty ↥F := ⟨fun a => a.property⟩
+  refine ⟨G,F,(incMatrix_all_rows_columns_linearIndependent_iff_edge_family G F).mp
+    (linearIndependent_empty_type), ?_, by simp⟩
+  let H := edgeFamilySubgraph G F
+  have hs : H.IsSpanning := by intro i; simp [H,edgeFamilySubgraph]
+  intro ht
+  have hk := ((H.spanningCoeEquivCoeOfSpanning hs).isTree_iff).mpr ht
+  have he := (SimpleGraph.isTree_iff_connected_and_card.mp hk).2
+  have hcard : Nat.card H.spanningCoe.edgeSet = Nat.card ↥F :=
+    edgeFamilySubgraph_card_edgeSet_eq_card_family G F
+  rw [hcard] at he
+  simp at he

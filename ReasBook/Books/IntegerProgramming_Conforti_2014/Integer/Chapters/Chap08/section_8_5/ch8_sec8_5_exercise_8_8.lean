@@ -7,7 +7,6 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_1.ch1_sec1_1_definition_1_4.Polyhedron
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_4.ch1_sec1_4_theorem_1_5
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_1.ch8_sec8_1_theorem_8_2
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_1.ch8_sec8_1_1_proposition_8_8
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_5.ch8_sec8_5_exercise_8_8.SplitFormulation
 
@@ -91,8 +90,7 @@ lemma splitFlatObjective_dot_append
     (c x y : Fin n → ℝ) :
     splitFlatObjective c ⬝ᵥ Fin.append x y = c ⬝ᵥ x := by
   -- Expand the appended dot product once so the zero second block disappears coordinatewise.
-  simp [splitFlatObjective, dotProduct, Fin.append, Fin.sum_univ_add,
-    Fin.natAdd_eq_addNat]
+  simp [splitFlatObjective, dotProduct, Fin.sum_univ_add, -Fin.natAdd_eq_addNat]
 
 /-- Helper for Exercise 8.8: the upper split rows applied to `Fin.append x y` compute `x - y`. -/
 lemma splitUpperRowMatrix_mulVec_append
@@ -172,8 +170,8 @@ lemma splitRowMatrix_mulVec_append_nonpos_iff
     have hxy : (x - y) i ≤ 0 := by
       simpa [Fin.append] using h (Fin.castAdd n i)
     have hyx : (y - x) i ≤ 0 := by
-      simpa [Fin.append, Fin.natAdd_eq_addNat] using h (Fin.natAdd n i)
-    linarith
+      simpa only [Fin.append_right, Pi.zero_apply] using h (Fin.natAdd n i)
+    exact le_antisymm (sub_nonpos.mp hxy) (sub_nonpos.mp hyx)
   · intro h
     subst h
     intro i
@@ -181,11 +179,11 @@ lemma splitRowMatrix_mulVec_append_nonpos_iff
     | inl j =>
         have hij : Fin.castAdd n j = i := by
           simpa [hi] using finSumFinEquiv.apply_symm_apply i
-        simpa [Fin.append, Fin.natAdd_eq_addNat, ← hij]
+        simp [← hij, -Fin.natAdd_eq_addNat]
     | inr j =>
         have hij : Fin.natAdd n j = i := by
           simpa [hi] using finSumFinEquiv.apply_symm_apply i
-        simpa [Fin.append, ← hij]
+        simp [← hij, -Fin.natAdd_eq_addNat]
 
 /-- Helper for Exercise 8.8: the penalized split objective at `Fin.append x y` depends only on
 the difference between the upper and lower multiplier blocks. -/
@@ -207,8 +205,7 @@ lemma splitPenalizedObjective_dot_append
     · intro j
       simp [splitRowRhs, splitRowMatrix_mulVec_append, sub_eq_add_neg]
     · intro j
-      simp [splitRowRhs, splitRowMatrix_mulVec_append, sub_eq_add_neg, Fin.append,
-        Fin.natAdd_eq_addNat]
+      simp [splitRowRhs, splitRowMatrix_mulVec_append, sub_eq_add_neg, -Fin.natAdd_eq_addNat]
   -- Split the multiplier dot product into its upper and lower blocks.
   calc
     splitFlatObjective c ⬝ᵥ Fin.append x y +
@@ -218,14 +215,14 @@ lemma splitPenalizedObjective_dot_append
     _ = c ⬝ᵥ x +
           ((fun i ↦ u (Fin.castAdd n i)) ⬝ᵥ (y - x) +
             (fun i ↦ u (Fin.natAdd n i)) ⬝ᵥ (x - y)) := by
-          simp [dotProduct, Fin.append, Fin.sum_univ_add, Fin.natAdd_eq_addNat]
+          simp [dotProduct, Fin.sum_univ_add, -Fin.natAdd_eq_addNat]
     _ = c ⬝ᵥ x +
           ((fun i ↦ u (Fin.castAdd n i)) ⬝ᵥ (y - x) -
             (fun i ↦ u (Fin.natAdd n i)) ⬝ᵥ (y - x)) := by
           have hneg : x - y = -(y - x) := by
             ext i
             simp [sub_eq_add_neg]
-          rw [hneg, dotProduct_neg, sub_eq_add_neg]
+          rw [hneg, dotProduct_neg, ← sub_eq_add_neg]
     _ = c ⬝ᵥ x +
           (fun i ↦ u (Fin.castAdd n i) - u (Fin.natAdd n i)) ⬝ᵥ (y - x) := by
           rw [← sub_dotProduct]
@@ -305,14 +302,10 @@ private lemma splitColumns_mulVec_append
     · intro k
       simp only [Matrix.submatrix_apply, Function.id_def, Matrix.map_apply,
         Rat.coe_castHom, e, mixedConstraintMatrix, splitIntegerColumns, Fin.addCases_left]
-      apply congrArg (A i)
-      apply Fin.ext
       rfl
     · intro k
       simp only [Matrix.submatrix_apply, Function.id_def, Matrix.map_apply,
         Rat.coe_castHom, e, mixedConstraintMatrix, splitContinuousColumns, Fin.addCases_right]
-      apply congrArg (A i)
-      apply Fin.ext
       rfl
   calc
     (A.map (Rat.castHom ℝ)) *ᵥ splitFlatCastEquiv hp (Fin.append x y) =
@@ -645,19 +638,18 @@ lemma convexifiedProduct_eq_polyhedron
       simpa [hQ₁] using hxy.1
     have hyPoly : y ∈ polyhedron_le_set C₂ d₂ := by
       simpa [hQ₂] using hxy.2
+    simp only [Fin.appendEquiv, Equiv.coe_fn_mk, mixedConstraintMatrix_mulVec_append]
     intro i
     refine Fin.addCases ?_ ?_ i
     · intro j
       have hj := (mem_polyhedron_le_set_iff.mp hxPoly) j
       simpa [splitHullProductIntegerMatrix, splitHullProductContinuousMatrix,
-        splitHullProductRhs, mixedConstraintMatrix_mulVec_append, Fin.appendEquiv,
-        Fin.append, Fin.natAdd_eq_addNat]
+        splitHullProductRhs, Matrix.mulVec]
         using hj
     · intro j
       have hj := (mem_polyhedron_le_set_iff.mp hyPoly) j
       simpa [splitHullProductIntegerMatrix, splitHullProductContinuousMatrix,
-        splitHullProductRhs, mixedConstraintMatrix_mulVec_append, Fin.appendEquiv,
-        Fin.append, Fin.natAdd_eq_addNat]
+        splitHullProductRhs, Matrix.mulVec]
         using hj
   · intro hz
     let x : Fin n → ℝ := fun i ↦ z (Fin.castAdd n i)
@@ -668,19 +660,17 @@ lemma convexifiedProduct_eq_polyhedron
       rw [mem_polyhedron_le_set_iff]
       intro i
       have hi := (mem_polyhedron_le_set_iff.mp hz) (Fin.castAdd r₂ i)
-      rw [← hxy] at hi
+      rw [← hxy, mixedConstraintMatrix_mulVec_append] at hi
       simpa [x, y, splitHullProductIntegerMatrix, splitHullProductContinuousMatrix,
-        splitHullProductRhs, mixedConstraintMatrix_mulVec_append, Fin.appendEquiv,
-        Fin.append, Fin.natAdd_eq_addNat]
+        splitHullProductRhs, Matrix.mulVec]
         using hi
     have hyPoly : y ∈ polyhedron_le_set C₂ d₂ := by
       rw [mem_polyhedron_le_set_iff]
       intro i
       have hi := (mem_polyhedron_le_set_iff.mp hz) (Fin.natAdd r₁ i)
-      rw [← hxy] at hi
+      rw [← hxy, mixedConstraintMatrix_mulVec_append] at hi
       simpa [x, y, splitHullProductIntegerMatrix, splitHullProductContinuousMatrix,
-        splitHullProductRhs, mixedConstraintMatrix_mulVec_append, Fin.appendEquiv,
-        Fin.append, Fin.natAdd_eq_addNat]
+        splitHullProductRhs, Matrix.mulVec]
         using hi
     refine ⟨(x, y), ?_, ?_⟩
     · simpa [hQ₁, hQ₂] using And.intro hxPoly hyPoly
@@ -765,11 +755,11 @@ lemma exists_nonnegative_splitMultipliers_sub_eq
     | inl j =>
         have hij : Fin.castAdd n j = i := by
           simpa [hi] using finSumFinEquiv.apply_symm_apply i
-        simpa [← hij] using le_max_right (lam j) 0
+        simp [← hij]
     | inr j =>
         have hij : Fin.natAdd n j = i := by
           simpa [hi] using finSumFinEquiv.apply_symm_apply i
-        simpa [Fin.natAdd_eq_addNat, ← hij] using le_max_right (-lam j) 0
+        simp [← hij, -Fin.natAdd_eq_addNat]
   · ext i
     rw [Fin.append_left, Fin.append_right]
     by_cases hi : 0 ≤ lam i

@@ -228,3 +228,97 @@ theorem flow_cover_recursive_lifting_eq_lifting_function
       b coverCapacity liftCapacity α β hsuper hvalid hi hz
 
 end Lemma715
+
+namespace Prefix715
+noncomputable section
+variable {t m : ℕ} (b : ℝ) (a : Fin t → ℝ) (c α β : Fin m → ℝ)
+
+def baseValues (z : ℝ) :=
+  flow_cover_lifting_objective_values b (flow_cover_excess a b Finset.univ) a z
+
+/-- All objective values in (7.19) with m earlier lifted pairs. The cover sees
+the residual capacity b-z-∑y. In particular, the bound at z=0 is exactly (7.17). -/
+def values (z : ℝ) : Set ℝ :=
+  {w | ∃ x y : Fin m → ℝ, (∀ i, x i = 0 ∨ x i = 1) ∧
+    (∀ i, 0 ≤ y i) ∧ (∀ i, y i ≤ c i * x i) ∧
+    ∃ v ∈ baseValues b a (z + ∑ i, y i), w = v + ∑ i, (α i * y i + β i * x i)}
+
+theorem extend_zero (z : ℝ) : baseValues b a z ⊆ values b a c α β z := by
+  intro v hv
+  exact ⟨0,0,fun _ => Or.inl rfl,fun _ => le_rfl,by simp,v,by simpa using hv,by simp⟩
+
+theorem base_ne {z : ℝ} (hz : z ≤ b) : (baseValues b a z).Nonempty := by
+  refine ⟨_,fun _ => false,0,fun _ => le_rfl,?_,?_,rfl⟩
+  · simpa using sub_nonneg.mpr hz
+  · simp
+
+/-- Validity of the entire preceding inequality bounds a single pair by f.
+No one-step validity hypotheses enter this argument. -/
+theorem single (hv : ∀ w ∈ values b a c α β 0, w ≤ b)
+    (i : Fin m) {x y : ℝ} (hx : x = 0 ∨ x = 1) (hy : 0 ≤ y)
+    (hu : y ≤ c i * x) (hb : y ≤ b) :
+    α i * y + β i * x ≤ b - sSup (baseValues b a y) := by
+  rw [le_sub_comm]
+  refine csSup_le (base_ne b a hb) ?_
+  intro v h
+  apply le_sub_iff_add_le.mpr
+  apply hv
+  refine ⟨Pi.single i x,Pi.single i y,?_,?_,?_,v,?_,?_⟩
+  · intro j; by_cases he : j = i <;> simp [Pi.single_apply,he,hx]
+  · intro j; by_cases he : j = i <;> simp [Pi.single_apply,he,hy]
+  · intro j; by_cases he : j = i <;> simp [Pi.single_apply,he,hu]
+  · simpa [Pi.single_apply] using h
+  · rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hji; simp [Pi.single_apply,hji]
+    · simp
+
+/-- Lemma 7.15 directly for (7.19). m is arbitrary (m=i−1 in the book).
+Only validity of (7.17), part of the sequential lifting setup, is used. -/
+theorem direct (ha : ∀ i, 0 ≤ a i) (hc : IsFlowCover a b Finset.univ)
+    (hv : ∀ w ∈ values b a c α β 0, w ≤ b) {z : ℝ} (hz : z ∈ Set.Icc 0 b) :
+    b - sSup (values b a c α β z) =
+      flow_cover_lifting_function b (flow_cover_excess a b Finset.univ) a z := by
+  let f := flow_cover_lifting_function b (flow_cover_excess a b Finset.univ) a
+  have hs := flow_cover_lifting_function_is_superadditive_on_Icc b a ha hc
+  have bound : ∀ w ∈ values b a c α β z, w ≤ sSup (baseValues b a z) := by
+    rintro _ ⟨x,y,hx,hy,hu,v,hv',rfl⟩
+    have ht : z + ∑ i, y i ≤ b := by
+      obtain ⟨_,q,hq,hq',_⟩ := hv'
+      linarith [Finset.sum_nonneg (s := Finset.univ) fun i _ => hq i]
+    have hb (S : Finset (Fin m)) : z + ∑ i ∈ S, y i ∈ Set.Icc 0 b := by
+      refine ⟨add_nonneg hz.1 (Finset.sum_nonneg fun i _ => hy i),?_⟩
+      exact (add_le_add_right (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S)
+        (fun i _ _ => hy i)) _).trans ht
+    have hsum (S : Finset (Fin m)) :
+        f z + ∑ i ∈ S, (α i * y i + β i * x i) ≤ f (z + ∑ i ∈ S, y i) := by
+      induction S using Finset.induction_on with
+      | empty => simp
+      | @insert i S hi ih =>
+        have hbi : y i ≤ b := by
+          have h := (hb {i}).2
+          rw [Finset.sum_singleton] at h
+          linarith [hz.1]
+        have he : α i * y i + β i * x i ≤ f (y i) :=
+          single b a c α β hv i (hx i) (hy i) (hu i) hbi
+        have hi' := hb (insert i S)
+        rw [Finset.sum_insert hi,add_comm (y i),← add_assoc] at hi'
+        have hh : f (z + ∑ i ∈ S, y i) + f (y i) ≤ f (z + ∑ i ∈ S, y i + y i) :=
+          hs (hb S) ⟨hy i,hbi⟩ hi'
+        rw [Finset.sum_insert hi,Finset.sum_insert hi,add_comm (y i),← add_assoc z]
+        linarith only [he,ih,hh]
+    have H := hsum Finset.univ
+    have Hv : v ≤ sSup (baseValues b a (z + ∑ i, y i)) :=
+      le_csSup (flow_cover_lifting_objective_values_bddAbove _ _ _ _) hv'
+    unfold f flow_cover_lifting_function at H
+    unfold baseValues at Hv ⊢
+    linarith only [H,Hv]
+  have hn := base_ne b a hz.2
+  have he := extend_zero b a c α β z
+  have hsup := le_antisymm (csSup_le (hn.mono he) bound)
+    (csSup_le_csSup (show BddAbove (values b a c α β z) from ⟨_,bound⟩) hn he)
+  rw [hsup]
+  rfl
+
+end
+end Prefix715

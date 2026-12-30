@@ -993,8 +993,8 @@ section
 
 variable {V A : Type*} [Fintype A]
 
-noncomputable local instance : DecidableEq A := Classical.decEq A
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance theorem411ArcDecEq : DecidableEq A := Classical.decEq A
+noncomputable local instance theorem411VertexDecEq : DecidableEq V := Classical.decEq V
 
 /-- Helper for Theorem 4.11: a list of arcs is a directed walk from `u` to `v` when consecutive
 arc endpoints match, starting at `u` and ending at `v`. -/

@@ -1422,10 +1422,8 @@ private lemma doubleCoverLift_eq_of_out_eq_inl
     doubleCoverLift (G := G) x e =
       x ⟨s(u, v), (SimpleGraph.mem_edgeSet (G := G) (v := u) (w := v)).2 <|
           sourceAdj_of_doubleCover_out_eq_inl (G := G) e hout⟩ := by
-  -- Collapse the dependent `match` in `doubleCoverLift` by fixing the `Sym2.out` pair.
-  cases hout
-  -- The lower-copy branch is now definitionally the claimed source coordinate.
-  simp [doubleCoverLift]
+  unfold doubleCoverLift
+  split <;> rename_i h <;> rw [hout] at h <;> cases h <;> rfl
 
 /-- Helper for Theorem 4.24: `doubleCoverLift` reads an upper-copy edge by the corresponding
 source coordinate when the `Sym2.out` pair is fixed. -/
@@ -1435,10 +1433,8 @@ private lemma doubleCoverLift_eq_of_out_eq_inr
     doubleCoverLift (G := G) x e =
       x ⟨s(u, v), (SimpleGraph.mem_edgeSet (G := G) (v := u) (w := v)).2 <|
           sourceAdj_of_doubleCover_out_eq_inr (G := G) e hout⟩ := by
-  -- Collapse the dependent `match` in `doubleCoverLift` by fixing the `Sym2.out` pair.
-  cases hout
-  -- The upper-copy branch is now definitionally the claimed source coordinate.
-  simp [doubleCoverLift]
+  unfold doubleCoverLift
+  split <;> rename_i h <;> rw [hout] at h <;> cases h <;> rfl
 
 /-- Helper for Theorem 4.24: on a mixed edge whose `Sym2.out` pair starts in the lower copy,
 `doubleCoverLift` stores the residual slack at that lower vertex. -/
@@ -1446,10 +1442,8 @@ private lemma doubleCoverLift_eq_of_out_eq_mixed_left
     (x : G.edgeSet → ℝ) (e : (doubleCoverGraph G).edgeSet) {u v : V}
     (hout : e.1.out = (Sum.inl u, Sum.inr v)) :
     doubleCoverLift (G := G) x e = 1 - sourceIncidenceSum (G := G) x u := by
-  -- Collapse the dependent `match` to the mixed-left branch selected by `hout`.
-  cases hout
-  -- The mixed-left branch is definitionally the residual slack at `u`.
-  simp [doubleCoverLift]
+  unfold doubleCoverLift
+  split <;> rename_i h <;> rw [hout] at h <;> cases h <;> rfl
 
 /-- Helper for Theorem 4.24: on a mixed edge whose `Sym2.out` pair starts in the upper copy,
 `doubleCoverLift` stores the residual slack at that lower endpoint. -/
@@ -1457,10 +1451,8 @@ private lemma doubleCoverLift_eq_of_out_eq_mixed_right
     (x : G.edgeSet → ℝ) (e : (doubleCoverGraph G).edgeSet) {u v : V}
     (hout : e.1.out = (Sum.inr u, Sum.inl v)) :
     doubleCoverLift (G := G) x e = 1 - sourceIncidenceSum (G := G) x v := by
-  -- Collapse the dependent `match` to the mixed-right branch selected by `hout`.
-  cases hout
-  -- The mixed-right branch is definitionally the residual slack at the lower endpoint.
-  simp [doubleCoverLift]
+  unfold doubleCoverLift
+  split <;> rename_i h <;> rw [hout] at h <;> cases h <;> rfl
 
 /-- Helper for Theorem 4.24: if a `Sym2` value is written as `s(a, b)`, then its canonical
 `out` pair is either `(a, b)` or `(b, a)`. -/

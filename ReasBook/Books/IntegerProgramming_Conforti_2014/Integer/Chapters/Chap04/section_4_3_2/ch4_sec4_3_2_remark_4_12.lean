@@ -425,8 +425,8 @@ end ShortestPathLinearProgram
 
 variable [Fintype A]
 
-noncomputable local instance : DecidableEq A := Classical.decEq A
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance remark412ArcDecEq : DecidableEq A := Classical.decEq A
+noncomputable local instance remark412VertexDecEq : DecidableEq V := Classical.decEq V
 
 /-- Helper for Remark 4.12: the arc-multiplicity vector attached to a walk list records how many
 times each arc occurs in that list. -/
@@ -1991,11 +1991,11 @@ private theorem nonnegativeCirculation_objective_nonneg
 
 /-- Helper for Remark 4.12: every feasible unit flow in a digraph without negative-length
 circuits dominates the length of some `s,t`-path. -/
-private theorem existsStPath_le_objective_of_feasible
+theorem ShortestPathLinearProgram.supported_path_le
     (P : ShortestPathLinearProgram V A) {y : A → ℝ}
     (hy : P.IsFeasible y)
     (hneg : P.HasNoNegativeLengthCircuit) :
-    ∃ p : List A, P.IsStPath p ∧ P.pathLength p ≤ P.objective y := by
+    ∃ p : List A, P.IsStPath p ∧ (∀ a ∈ p, 0 < y a) ∧ P.pathLength p ≤ P.objective y := by
   classical
   have hst : P.s ≠ P.t :=
     ShortestPathLinearProgram.IsFeasible.source_ne_sink (P := P) (x := y) hy
@@ -2003,7 +2003,7 @@ private theorem existsStPath_le_objective_of_feasible
       ∀ n, ∀ (w : A → ℝ),
         (positiveSupport w).card = n →
         P.IsFeasible w →
-        ∃ p : List A, P.IsStPath p ∧ P.pathLength p ≤ P.objective w := by
+        ∃ p : List A, P.IsStPath p ∧ (∀ a ∈ p, 0 < w a) ∧ P.pathLength p ≤ P.objective w := by
     intro n
     refine Nat.strong_induction_on n ?_
     intro n ih w hwcard hw
@@ -2039,7 +2039,11 @@ private theorem existsStPath_le_objective_of_feasible
             positiveSupport_card_lt_of_sub_smul_walkArcVector
               (z := w) (p := c) hcNodup hμpos hbound ⟨a₀, ha₀, by simp [μ]⟩
         simpa [hwcard] using hshrink
-      rcases ih (positiveSupport w').card hcardlt w' rfl hw' with ⟨p, hp, hple⟩
+      rcases ih (positiveSupport w').card hcardlt w' rfl hw' with ⟨p, hp, hsp, hple⟩
+      have hs (a : A) (ha : a ∈ p) : 0 < w a := by
+        have h := hsp a ha
+        change 0 < w a - μ * walkArcVector c a at h
+        exact lt_of_lt_of_le h (sub_le_self _ (mul_nonneg hμpos.le (walkArcVector_nonneg c a)))
       have hobj :
           P.objective w = P.objective w' + μ * P.pathLength c := by
         have hwEq : w' + μ • walkArcVector c = w := by
@@ -2052,9 +2056,10 @@ private theorem existsStPath_le_objective_of_feasible
                 simpa [w'] using objective_add_smul_walkArcVector P w' μ c
       have hcobj : 0 ≤ μ * P.pathLength c := by
         exact mul_nonneg (le_of_lt hμpos) (hneg c ⟨hcne, v, hwalk, htailNodup⟩)
-      refine ⟨p, hp, ?_⟩
+      refine ⟨p, hp, hs, ?_⟩
       linarith
     · rcases hpath with ⟨p, hp, hposp⟩
+      have hs (a : A) (ha : a ∈ p) : 0 < w a := hposp a (List.mem_toFinset.mpr ha)
       have hpNodup : p.Nodup :=
         directedWalk_nodup_of_verticesNodup P hp.1 hp.2
       have hpne : p ≠ [] := by
@@ -2121,7 +2126,7 @@ private theorem existsStPath_le_objective_of_feasible
                   simpa [hwalk] using
                     objective_add_smul_walkArcVector
                       P (w - circuit_characteristic_vector p.toFinset) 1 p
-        refine ⟨p, hp, ?_⟩
+        refine ⟨p, hp, hs, ?_⟩
         linarith
       · have hμlt : μ < 1 := by
           exact lt_of_le_of_ne hμle hμone
@@ -2166,7 +2171,13 @@ private theorem existsStPath_le_objective_of_feasible
               (w - μ • circuit_characteristic_vector p.toFinset))).card
             hcardlt
             (((1 / (1 - μ)) • (w - μ • circuit_characteristic_vector p.toFinset)))
-            rfl hwNorm with ⟨q, hq, hqle⟩
+            rfl hwNorm with ⟨q, hq, hsq, hqle⟩
+        have hs' (a : A) (ha : a ∈ q) : 0 < w a := by
+          have k := hsq a ha
+          rw [← hwalk] at k
+          change 0 < 1 / (1 - μ) * (w a - μ * walkArcVector p a) at k
+          exact lt_of_lt_of_le (pos_of_mul_pos_right k hscalePos.le)
+            (sub_le_self _ (mul_nonneg hμpos.le (walkArcVector_nonneg p a)))
         let w' : A → ℝ := ((1 / (1 - μ)) • (w - μ • circuit_characteristic_vector p.toFinset))
         have hwObj :
             P.objective w = μ * P.pathLength p + (1 - μ) * P.objective w' := by
@@ -2208,7 +2219,7 @@ private theorem existsStPath_le_objective_of_feasible
                         P (w - μ • circuit_characteristic_vector p.toFinset) μ p
           linarith
         by_cases hpBetter : P.pathLength p ≤ P.objective w'
-        · refine ⟨p, hp, ?_⟩
+        · refine ⟨p, hp, hs, ?_⟩
           have hcoeff : 0 ≤ 1 - μ := by linarith
           have hmul :
               (1 - μ) * P.pathLength p ≤ (1 - μ) * P.objective w' :=
@@ -2220,7 +2231,7 @@ private theorem existsStPath_le_objective_of_feasible
                   add_le_add_left hmul (μ * P.pathLength p)
             _ = P.objective w := by rw [hwObj]
         · have hw'Better : P.objective w' ≤ P.pathLength p := le_of_lt (lt_of_not_ge hpBetter)
-          refine ⟨q, hq, ?_⟩
+          refine ⟨q, hq, hs', ?_⟩
           have hcoeff : 0 ≤ μ := le_of_lt hμpos
           have hmul :
               μ * P.objective w' ≤ μ * P.pathLength p :=
@@ -2233,6 +2244,22 @@ private theorem existsStPath_le_objective_of_feasible
                   add_le_add_right hmul ((1 - μ) * P.objective w')
             _ = P.objective w := by rw [hwObj]
   exact hmain (positiveSupport y).card y rfl hy
+
+private theorem existsStPath_le_objective_of_feasible
+    (P : ShortestPathLinearProgram V A) {y : A → ℝ}
+    (hy : P.IsFeasible y)
+    (hneg : P.HasNoNegativeLengthCircuit) :
+    ∃ p : List A, P.IsStPath p ∧ P.pathLength p ≤ P.objective y := by
+  obtain ⟨p,hp,_,hl⟩ := P.supported_path_le hy hneg
+  exact ⟨p,hp,hl⟩
+
+/-- A path is a feasible point of (4.7) at its own length. -/
+theorem ShortestPathLinearProgram.path_point
+    (P : ShortestPathLinearProgram V A) {p : List A}
+    (hst : P.s ≠ P.t) (hp : P.IsStPath p) :
+    P.IsFeasible (circuit_characteristic_vector p.toFinset) ∧
+      P.objective (circuit_characteristic_vector p.toFinset) = P.pathLength p :=
+  stPathCharacteristic_spec P hst hp
 
 /-- Remark 4.12 (1): if `(4.7)` is feasible and `D` contains a negative-length circuit, then the
 shortest-path linear program `(4.7)` is unbounded. -/

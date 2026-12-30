@@ -265,3 +265,226 @@ theorem example_6_8_intersection_parameters_eq_norm_ratios
       rw [← example_6_8_boundaryPoint_norm_eq_mul_norm b rays α j (hα j)]
 
 end Example68
+
+namespace Example68
+noncomputable section
+abbrev V := Fin 2 → ℝ
+def sq (v : V) := v 0 ^ 2 + v 1 ^ 2
+def disk (c : V) (R : ℝ) := {x : V | sq (x-c) ≤ R^2}
+
+lemma sq_pos {r : V} (hr : r ≠ 0) : 0 < sq r := by
+  unfold sq
+  by_contra! h
+  apply hr
+  ext i
+  fin_cases i
+  · change r 0 = 0
+    nlinarith [sq_nonneg (r 1)]
+  change r 1 = 0
+  nlinarith [sq_nonneg (r 0)]
+
+def crossTerm (b c r : V) := (b 0-c 0)*r 0+(b 1-c 1)*r 1
+def diskTime (c : V) (R : ℝ) (b r : V) :=
+  (Real.sqrt ((crossTerm b c r)^2+sq r*(R^2-sq (b-c))) - crossTerm b c r)/sq r
+
+lemma quadratic {A B D : ℝ} (ha : 0 < A) (hd : 0 < D) :
+    let u := (Real.sqrt (B^2 + A*D)-B)/A
+    0 < u ∧ A*u^2+2*B*u = D ∧
+      ∀ t : ℝ, 0 ≤ t → (A*t^2+2*B*t ≤ D ↔ t ≤ u) := by
+  intro u
+  have h : 0 < B^2 + A*D := by positivity
+  have sqr := Real.sq_sqrt h.le
+  have nn := Real.sqrt_nonneg (B^2 + A*D)
+  have up : 0 < u := div_pos (by nlinarith [mul_pos ha hd]) ha
+  have eq : A*u^2+2*B*u = D := by
+    unfold u
+    field_simp
+    nlinarith
+  have bp : 0 < A*u+2*B := by
+    apply pos_of_mul_pos_left _ up.le
+    nlinarith
+  refine ⟨up,eq,fun t ht => ?_⟩
+  have v : 0 < A*(t+u)+2*B := by nlinarith
+  have e : A*t^2+2*B*t-D = (t-u)*(A*(t+u)+2*B) := by rw [← eq]; ring
+  rw [← sub_nonpos,e,← zero_mul (A*(t+u)+2*B),mul_le_mul_iff_left₀ v,sub_nonpos]
+
+theorem disk_hit {c b : V} {R : ℝ} (inside : sq (b-c) < R^2)
+    (rays : Fin 2 → V) (j : Fin 2) (hr : rays j ≠ 0) :
+    let u := diskTime c R b (rays j)
+    0 < u ∧ sq (b + u • rays j - c) = R^2 ∧
+      IsGreatest (ray_admissible_parameters (disk c R) b rays j) u := by
+  intro u
+  have eq (t : ℝ) : sq (b+t • rays j-c) = sq (b-c)+sq (rays j)*t^2+2*crossTerm b c (rays j)*t := by
+    simp [sq,crossTerm]; ring
+  obtain ⟨p,h,k⟩ := quadratic (B:=crossTerm b c (rays j)) (sq_pos hr) (sub_pos.mpr inside)
+  have ev : sq (b + u • rays j - c) = R^2 := by
+    rw [eq]; unfold u diskTime; linarith
+  refine ⟨p,ev,⟨p.le,ev.le⟩,?_⟩
+  rintro t ⟨ht,hm⟩
+  apply (k t ht).mp
+  change sq (b+t • rays j-c) ≤ R^2 at hm
+  rw [eq] at hm
+  linarith
+
+/-- For a square U is its coordinate frame (rotation allowed). In fact
+the calculation works for any invertible frame and hence parallelograms. -/
+abbrev Frame := V ≃ₗ[ℝ] V
+abbrev Wall := Fin 2 × Bool
+def normal (U : Frame) (w : Wall) : V →ₗ[ℝ] ℝ :=
+  (if w.2 then (1:ℝ) else -1) • ((LinearMap.proj w.1).comp U.toLinearMap)
+def square (U : Frame) (c : V) (R : ℝ) :=
+  {x : V | ∀ w, normal U w (x-c) ≤ R}
+
+def rate (U : Frame) (c : V) (R : ℝ) (b r : V) (w : Wall) :=
+  normal U w r / (R-normal U w (b-c))
+def fastest (U : Frame) (c : V) (R : ℝ) (b r : V) :=
+  Finset.univ.sup' Finset.univ_nonempty (rate U c R b r)
+def squareTime (U : Frame) (c : V) (R : ℝ) (b r : V) :=
+  (fastest U c R b r)⁻¹
+
+lemma fastest_pos {U : Frame} {b c r : V} {R : ℝ}
+    (inside : ∀ w, normal U w (b-c) < R) (hr : r ≠ 0) :
+    0 < fastest U c R b r := by
+  have nr : U r ≠ 0 := fun e => hr (U.injective (by simpa using e))
+  obtain ⟨i,hi⟩ := Function.ne_iff.mp nr
+  have ex : ∃ w, 0 < normal U w r := by
+    change U r i ≠ 0 at hi
+    rcases lt_or_gt_of_ne hi with h|h
+    · exact ⟨(i,false),by simpa [normal] using h⟩
+    exact ⟨(i,true),by simpa [normal] using h⟩
+  obtain ⟨w,hw⟩ := ex
+  exact (div_pos hw (sub_pos.mpr (inside w))).trans_le
+    (Finset.le_sup' (rate U c R b r) (Finset.mem_univ w))
+
+lemma wall_iff {U : Frame} {b c : V} {R : ℝ}
+    (inside : ∀ w, normal U w (b-c) < R) (r : V) (w : Wall) (t : ℝ) :
+    normal U w (b+t • r-c) ≤ R ↔ t * rate U c R b r w ≤ 1 := by
+  rw [rate,← mul_div_assoc,div_le_iff₀ (sub_pos.mpr (inside w)),
+    show b+t • r-c = b-c+t • r by abel,map_add,map_smul,smul_eq_mul]
+  constructor <;> intro h <;> linarith
+
+theorem square_hit {U : Frame} {b c : V} {R : ℝ}
+    (inside : ∀ w, normal U w (b-c) < R) (rays : Fin 2 → V) (j : Fin 2) (hr : rays j ≠ 0) :
+    let u := squareTime U c R b (rays j)
+    0 < u ∧ (∃ w, normal U w (b + u • rays j - c) = R) ∧
+      IsGreatest (ray_admissible_parameters (square U c R) b rays j) u := by
+  intro u
+  have pos := fastest_pos inside hr
+  have p : 0 < u := inv_pos.mpr pos
+  have e : u * fastest U c R b (rays j) = 1 := inv_mul_cancel₀ pos.ne'
+  obtain ⟨w,_,hw⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
+    (rate U c R b (rays j))
+  change fastest U c R b (rays j) = _ at hw
+  have eq : normal U w (b + u • rays j - c) = R := by
+    rw [hw,rate,← mul_div_assoc,div_eq_iff (sub_pos.mpr (inside w)).ne'] at e
+    rw [show b+u • rays j-c = b-c+u • rays j by abel,map_add,map_smul,smul_eq_mul]
+    linarith
+  refine ⟨p,⟨w,eq⟩,⟨p.le,?_⟩,?_⟩
+  · intro i
+    apply (wall_iff inside _ _ _).mpr
+    exact (mul_le_mul_of_nonneg_left (Finset.le_sup' (rate U c R b (rays j))
+      (Finset.mem_univ i)) p.le).trans e.le
+  rintro t ⟨_,hy⟩
+  have k := (wall_iff inside _ _ _).mp (hy w)
+  rw [← hw,← e] at k
+  exact (mul_le_mul_iff_left₀ pos).mp k
+
+theorem coeff_of_greatest {K : Set V} {b : V} {rays : Fin 2 → V} {j : Fin 2} {u : ℝ}
+    (h : IsGreatest (ray_admissible_parameters K b rays j) u) :
+    ray_intersection_parameter K b rays j = ENNReal.ofReal u ∧
+      intersection_cut_coeff K b rays j = u⁻¹ := by
+  have eq : ray_intersection_parameter K b rays j = ENNReal.ofReal u := by
+    unfold ray_intersection_parameter
+    refine IsGreatest.csSup_eq ⟨⟨u,h.1,rfl⟩,?_⟩
+    rintro _ ⟨t,ht,rfl⟩
+    exact ENNReal.ofReal_le_ofReal (h.2 ht)
+  exact ⟨eq,by rw [intersection_cut_coeff,eq,ENNReal.toReal_ofReal h.1.1]⟩
+
+theorem line_iff {b α y : V} {rays : Fin 2 → V}
+    (li : LinearIndependent ℝ rays) (ha : ∀ j, 0 < α j) :
+    corner_point b rays y ∈ example_6_8_cut_line b rays α ↔
+      ∑ j, y j / α j = 1 := by
+  rw [Fin.sum_univ_two]
+  refine ⟨?_,example_6_8_cut_boundary_maps_to_line b rays α y ha⟩
+  intro hm
+  obtain ⟨t,ht⟩ := (mem_example_6_8_cut_line_iff _ _ _ _).mp hm
+  rw [example_6_8_affineBoundaryCombination,add_assoc,corner_point] at ht
+  let z : V := ![(1-t)*α 0,t*α 1]
+  have eq : ∑ i, y i • rays i = ∑ i, z i • rays i := by
+    rw [add_left_cancel ht,Fin.sum_univ_two]; rfl
+  have yz : y = z := by
+    funext i
+    apply sub_eq_zero.mp
+    exact Fintype.linearIndependent_iff.mp li (fun k => y k-z k)
+      (by simp only [sub_smul,Finset.sum_sub_distrib,eq,sub_self]) i
+  rw [yz]
+  change (1-t)*α 0/α 0 + t*α 1/α 1 = 1
+  rw [mul_div_cancel_right₀ _ (ha 0).ne',mul_div_cancel_right₀ _ (ha 1).ne']
+  ring
+
+theorem square_dominates {U : Frame} {b c d : V} {R S : ℝ} {rays : Fin 2 → V}
+    (hd : sq (b-d) < S^2) (hs : ∀ w, normal U w (b-c) < R)
+    (contains : disk d S ⊆ square U c R) (hr : ∀ j, rays j ≠ 0) :
+    example_6_8_intersection_cut (fun j => squareTime U c R b (rays j)) ⊆
+      example_6_8_intersection_cut (fun j => diskTime d S b (rays j)) := by
+  intro y hy
+  refine ⟨hy.1,hy.2.trans (Finset.sum_le_sum fun j _ => ?_)⟩
+  have dm := disk_hit hd rays j (hr j)
+  have sm := square_hit hs rays j (hr j)
+  exact div_le_div_of_nonneg_left (hy.1 j) dm.1
+    (sm.2.2.2 ⟨dm.1.le,contains dm.2.2.1.2⟩)
+
+theorem square_valid {U : Frame} {b c : V} {R : ℝ} {rays : Fin 2 → V}
+    (hs : ∀ w, normal U w (b-c) < R) (hr : ∀ j, rays j ≠ 0)
+    (free : Disjoint (interior (square U c R)) (mixed_integer_prefix_lattice (le_rfl : 2 ≤ 2))) :
+    corner_polyhedron (le_rfl : 2 ≤ 2) b rays ⊆
+      example_6_8_intersection_cut (fun j => squareTime U c R b (rays j)) := by
+  have ct (w : Wall) : Continuous (fun x => normal U w (x-c)) :=
+    (normal U w).continuous_of_finiteDimensional.comp (continuous_id.sub continuous_const)
+  have cl : IsClosed (square U c R) := by
+    simp only [square,Set.setOf_forall]
+    exact isClosed_iInter fun w => isClosed_le (ct w) continuous_const
+  have op : IsOpen {x : V | ∀ w, normal U w (x-c) < R} := by
+    simp only [Set.setOf_forall]
+    exact isOpen_iInter_of_finite fun w => isOpen_lt (ct w) continuous_const
+  have bi : b ∈ interior (square U c R) :=
+    interior_maximal (fun x hx w => (hx w).le) op hs
+  have cv : Convex ℝ (square U c R) := by
+    intro x hx y hy a e ha he hae w
+    have shift : a • x + e • y - c = a • (x-c) + e • (y-c) := by
+      rw [smul_sub,smul_sub,sub_add_sub_comm,← add_smul,hae,one_smul]
+    rw [shift,map_add,map_smul,map_smul,smul_eq_mul,smul_eq_mul]
+    exact (add_le_add (mul_le_mul_of_nonneg_left (hx w) ha)
+      (mul_le_mul_of_nonneg_left (hy w) he)).trans_eq (by rw [← add_mul,hae,one_mul])
+  intro y hy
+  refine ⟨hy.1,?_⟩
+  have h := intersection_cut_valid_for_corner_polyhedron le_rfl _ b rays cl cv bi free hy
+  have hcoeff (j : Fin 2) := (coeff_of_greatest (square_hit hs rays j (hr j)).2.2).2
+  simpa only [dotProduct,hcoeff,div_eq_mul_inv,mul_comm] using h
+
+/-- Euclidean distances in the coordinates of Figure 6.3. -/
+theorem euclidean_ratio {K : Set V} {b : V} {rays : Fin 2 → V} {j : Fin 2} {u : ℝ}
+    (h : IsGreatest (ray_admissible_parameters K b rays j) u) (hr : rays j ≠ 0) :
+    u = Real.sqrt (sq (b + u • rays j - b)) / Real.sqrt (sq (rays j)) := by
+  rw [add_sub_cancel_left,show sq (u • rays j) = u^2*sq (rays j) by simp [sq]; ring,
+    Real.sqrt_mul (sq_nonneg u),Real.sqrt_sq h.1.1,
+    mul_div_cancel_right₀ _ (Real.sqrt_pos.mpr (sq_pos hr)).ne']
+
+theorem both_valid {U : Frame} {b c d : V} {R S : ℝ} {rays : Fin 2 → V}
+    (hd : sq (b-d) < S^2) (hs : ∀ w, normal U w (b-c) < R)
+    (contains : disk d S ⊆ square U c R) (li : LinearIndependent ℝ rays)
+    (free : Disjoint (interior (square U c R)) (mixed_integer_prefix_lattice (le_rfl : 2 ≤ 2))) :
+    convexHull ℝ (corner_polyhedron (le_rfl : 2 ≤ 2) b rays) ⊆
+      example_6_8_intersection_cut (fun j => squareTime U c R b (rays j)) ∧
+    example_6_8_intersection_cut (fun j => squareTime U c R b (rays j)) ⊆
+      example_6_8_intersection_cut (fun j => diskTime d S b (rays j)) := by
+  refine ⟨convexHull_min (square_valid hs li.ne_zero free) ?_,
+    square_dominates hd hs contains li.ne_zero⟩
+  intro x hx y hy a e ha he hae
+  refine ⟨fun j => add_nonneg (mul_nonneg ha (hx.1 j)) (mul_nonneg he (hy.1 j)),?_⟩
+  simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul,add_div,mul_div_assoc,
+    Finset.sum_add_distrib,← Finset.mul_sum]
+  exact le_trans (by simpa only [mul_one] using hae.ge :
+    1 ≤ a*1+e*1) (add_le_add (mul_le_mul_of_nonneg_left hx.2 ha) (mul_le_mul_of_nonneg_left hy.2 he))
+end
+end Example68

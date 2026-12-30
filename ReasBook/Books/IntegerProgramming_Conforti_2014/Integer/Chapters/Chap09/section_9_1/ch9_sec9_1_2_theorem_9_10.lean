@@ -5,118 +5,152 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_theorem_9_7
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_theorem_9_7.Algorithm
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_remark_9_9.Algorithm
 
-open scoped Matrix
+namespace FlatnessBits
 
-section Theorem910
+open FlatnessGeometry
 
-variable {m n : ℕ}
+/-- The first stage must actually emit the rational INNER matrix and center.
+The outer matrix witnesses the inclusions and is never fed to the next stage. -/
+def RoundingCorrect (s : Solver) (n : ℕ) : Prop :=
+  ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
+    (interior (rational_matrix_polyhedron A b)).Nonempty →
+    IsCompact (rational_matrix_polyhedron A b) →
+    ∃ (C : Matrix (Fin n) (Fin n) ℚ) (a : Fin n → ℚ), IsUnit C.det ∧
+      E (innerMatrix C) a ⊆ rational_matrix_polyhedron A b ∧
+      rational_matrix_polyhedron A b ⊆ E C a ∧
+      s.Produces (system A b) (system (innerMatrix C) a)
 
-/-- A fixed-dimension rational-polytope flatness algorithm packages the Chapter 9.7 solver
-uniformly over all row counts `m`. The output owner remains the canonical Chapter 9 flatness
-output
-`Sum (IntegralPointCertificate (rational_matrix_polyhedron A b))
-  (FlatDirectionCertificate (rational_matrix_polyhedron A b))`. -/
-structure FixedDimensionRationalPolytopeFlatnessAlgorithm (n : ℕ) where
-  algorithm (m : ℕ) : RationalPolytopeFlatnessAlgorithm m n
+/-- Conditional reduction for §9.1.2, Theorem 9.10. The second stage's bit
+string is already a certificate for the original input, with no postprocessing. -/
+theorem polytope_of_rounding_and_ellipsoid {p q : Solver} {n : ℕ}
+    (hr : RoundingCorrect p n) (he : EllipsoidCorrect q n) :
+    PolytopeCorrect ⟨p, q⟩ n := by
+  intro m A b hfull hcompact
+  obtain ⟨C, a, hC, hin, hout, hp⟩ := hr A b hfull hcompact
+  obtain ⟨c, hq⟩ := he (innerMatrix C) a (innerMatrix_nonsingular hC)
+  refine ⟨liftCertificate hC hin hout c, ?_⟩
+  unfold encodeCertificate
+  rw [liftCertificate_preserves_data]
+  exact Pipeline.compose (s := ⟨p,q⟩) hp hq
 
-namespace FixedDimensionRationalPolytopeFlatnessAlgorithm
+theorem uniform_of_rounding_and_ellipsoid
+    (hr : ∃ p : Solver, ∀ n, RoundingCorrect p n)
+    (he : UniformEllipsoidFlatness) : UniformPolytopeFlatness := by
+  obtain ⟨p, hp⟩ := hr
+  obtain ⟨q, hq⟩ := he
+  exact ⟨⟨p,q⟩, fun n ↦ polytope_of_rounding_and_ellipsoid (hp n) (hq n)⟩
 
-/-- Evaluate a fixed-dimension flatness algorithm on the system `A x ≤ b`. -/
-instance fixedDimensionRationalPolytopeFlatnessAlgorithmCoeFun (n : ℕ) :
-    CoeFun (FixedDimensionRationalPolytopeFlatnessAlgorithm n) (fun _ ↦
-      ∀ {m : ℕ},
-        (A : Matrix (Fin m) (Fin n) ℚ) →
-        (b : Fin m → ℚ) →
-          Option
-            (Sum (IntegralPointCertificate (rational_matrix_polyhedron A b))
-              (FlatDirectionCertificate (rational_matrix_polyhedron A b)))) where
-  coe algorithm := fun {_} A b ↦ algorithm.algorithm _ A b
+/-- Fixed dimension version. No uniformity in n is assumed. -/
+def FixedDimensionFlatness (n : ℕ) : Prop := ∃ s : Pipeline, PolytopeCorrect s n
 
-/-- `Certified algorithm` means that every row-count component of `algorithm` is a certified
-Chapter 9.7 flatness solver and that the running-time bound is uniform in the number of
-inequalities. -/
-structure Certified
-    {n : ℕ} (algorithm : FixedDimensionRationalPolytopeFlatnessAlgorithm n) : Prop where
-  componentCertified (m : ℕ) :
-    RationalPolytopeFlatnessAlgorithm.Certified (algorithm.algorithm m)
-  polynomial_time :
-    ∃ p : Polynomial ℕ,
-      ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        (algorithm.algorithm m).runTime A b ≤ p.eval
-          (rational_linear_system_encoding_size A b)
+theorem fixed_of_uniform (h : UniformPolytopeFlatness) (n : ℕ) : FixedDimensionFlatness n := by
+  obtain ⟨s, hs⟩ := h
+  exact ⟨s, hs n⟩
 
-/-- A fixed-dimension flatness algorithm satisfies its explicit polynomial running-time bound,
-uniformly in the number of inequalities. -/
-theorem runTime_le
-    (algorithm : FixedDimensionRationalPolytopeFlatnessAlgorithm n)
-    (hcert : Certified algorithm) :
-    ∃ p : Polynomial ℕ,
-      ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        (algorithm.algorithm m).runTime A b ≤ p.eval
-          (rational_linear_system_encoding_size A b) :=
-  hcert.polynomial_time
+end FlatnessBits
 
-/-- On a full-dimensional compact rational polyhedron `rational_matrix_polyhedron A b`, a
-fixed-dimension flatness algorithm returns an explicit Chapter 9 flatness output. -/
-theorem output_spec
-    (algorithm : FixedDimensionRationalPolytopeFlatnessAlgorithm n)
-    (hcert : Certified algorithm)
-    (A : Matrix (Fin m) (Fin n) ℚ)
-    (b : Fin m → ℚ)
-    (hfull : (interior (rational_matrix_polyhedron A b)).Nonempty)
-    (hcompact : IsCompact (rational_matrix_polyhedron A b)) :
-    ∃ out,
-      algorithm A b = some out := by
-  have hcomponent :
-      RationalPolytopeFlatnessAlgorithm.Certified (algorithm.algorithm m) :=
-    hcert.componentCertified m
-  simpa using
-    RationalPolytopeFlatnessAlgorithm.output_spec (algorithm.algorithm m) hcomponent A b
-      hfull hcompact
+namespace FlatnessBits
 
-end FixedDimensionRationalPolytopeFlatnessAlgorithm
+open FlatnessGeometry
 
-/-- Theorem 9.10. For each fixed dimension `n`, there exists a polynomial-time algorithm that,
-given `A ∈ ℚ^(m × n)` and `b ∈ ℚ^m` such that
-`P = {x ∈ ℝ^n | A x ≤ b}` is a full-dimensional compact polyhedron, outputs either an integral
-point of `P` or a nonzero vector `d ∈ ℤ^n` such that
-`w_{d}(P) ≤ n (n + 1) 2^{n (n - 1) / 4}`. -/
-theorem full_dimensional_rational_polytope_has_polynomial_time_integer_point_or_flat_direction
-    (n : ℕ) :
-    ∃ algorithm : FixedDimensionRationalPolytopeFlatnessAlgorithm n,
-      FixedDimensionRationalPolytopeFlatnessAlgorithm.Certified algorithm := by
-  classical
-  let algorithm : FixedDimensionRationalPolytopeFlatnessAlgorithm n :=
-    { algorithm := fun m ↦
-        { run := fun A b ↦
-            if h : (interior (rational_matrix_polyhedron A b)).Nonempty ∧
-                IsCompact (rational_matrix_polyhedron A b) then
-              some
-                (Classical.choice
-                  (existsCertifiedOutput_of_fullDimensionalCompactRationalPolyhedron A b h.1 h.2))
-            else
-              none
-          runTime := fun _ _ ↦ 0 } }
-  refine ⟨algorithm, ?_⟩
-  refine ⟨?_, ?_⟩
-  · intro m
-    refine ⟨?_, ?_⟩
-    · -- Each component solver inherits the constant-time bound from its definition.
-      refine ⟨0, ?_⟩
-      intro A b
-      simp [algorithm]
-    · intro A b hfull hcompact
-      -- On valid inputs the chosen branch exposes the certified Chapter 9.7 output.
-      refine
-        ⟨Classical.choice
-          (existsCertifiedOutput_of_fullDimensionalCompactRationalPolyhedron A b hfull hcompact),
-          ?_⟩
-      simp [algorithm, hfull, hcompact]
-  · -- The same zero polynomial works uniformly for every row count `m`.
-    refine ⟨0, ?_⟩
-    intro m A b
-    simp [algorithm]
+/-- The code for the zero-dimensional system writes the two dimension
+headers and halts. Both the matrix and the center have empty payloads. -/
+noncomputable def emptyRounder : Solver :=
+  ⟨[.emit false 1, .emit false 2, .halt], Polynomial.C 3⟩
 
-end Theorem910
+theorem rounding_zero : RoundingCorrect emptyRounder 0 := by
+  intro m A b hf _
+  let C : Matrix (Fin 0) (Fin 0) ℚ := 1
+  let a : Fin 0 → ℚ := 0
+  refine ⟨C, a, by simp [C], ?_, ?_, ?_⟩
+  · obtain ⟨x, hx⟩ := hf
+    intro y _
+    rw [Subsingleton.elim y x]
+    exact interior_subset hx
+  · intro y _
+    rw [Subsingleton.elim y (fun i ↦ (a i : ℝ))]
+    exact FlatnessSupport.center_mem_euclideanEllipsoid _ _
+  · have he : system (innerMatrix C) a = [false,false] := by
+      simp [system, natural, rationals]
+    rw [he]
+    unfold Solver.Produces Produces emptyRounder
+    simp only [Polynomial.eval_C]
+    exact ⟨3,rfl⟩
+
+theorem flatness_zero : FixedDimensionFlatness 0 :=
+  ⟨⟨emptyRounder,originSolver⟩, polytope_of_rounding_and_ellipsoid rounding_zero ellipsoid_zero⟩
+
+theorem zero_case_trace (x : Bits) :
+    (Pipeline.mk emptyRounder originSolver).runPair x 5 = some ([false],5) ∧
+    (Pipeline.mk emptyRounder originSolver).runPair x 4 = none := ⟨rfl,rfl⟩
+
+end FlatnessBits
+
+namespace FlatnessBits
+
+/-- The dimension header is also bounded uniformly. When there are no rows,
+compactness precludes any coordinate projecting onto all of ℝ. -/
+theorem compact_size_bound {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
+    (hc : IsCompact (rational_matrix_polyhedron A b)) :
+    (system A b).length ≤ 7 * rational_linear_system_encoding_size A b + 2 := by
+  have h : n ≤ rational_linear_system_encoding_size A b := by
+    cases m with
+    | zero =>
+      by_contra! hn
+      let i : Fin n := ⟨0, by omega⟩
+      have hi := (hc.image (continuous_apply i)).bddAbove
+      apply (not_bddAbove_univ : ¬ BddAbove (Set.univ : Set ℝ))
+      apply hi.mono
+      intro t _
+      refine ⟨fun _ ↦ t, ?_, rfl⟩
+      exact fun j ↦ Fin.elim0 j
+    | succ m =>
+      unfold rational_linear_system_encoding_size rational_matrix_encoding_size
+      rw [Fin.sum_univ_succ]
+      have := vector_size_ge (A 0)
+      omega
+  have hs : n.size ≤ n := Nat.size_le.mpr Nat.lt_two_pow_self
+  have := (size_bounds A b).2
+  omega
+
+/-- One polynomial in the original book encoding, including when both m and n vary.
+This theorem applies to successful runs. Totality is a separate obligation. -/
+theorem Pipeline.uniform_textbook_cost (s : Pipeline) :
+    ∃ p : Polynomial ℕ, ∀ {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
+      IsCompact (rational_matrix_polyhedron A b) →
+      ∀ z, s.Produces (system A b) z →
+        ∃ cost, s.runPair (system A b) (s.bound.eval (system A b).length) = some (z,cost) ∧
+          z.length < cost ∧ cost ≤ p.eval (rational_linear_system_encoding_size A b) := by
+  refine ⟨s.bound.comp (Polynomial.C 7 * Polynomial.X + Polynomial.C 2), ?_⟩
+  intro m n A b hcompact z h
+  obtain ⟨cost, hc⟩ := h
+  obtain ⟨_, _, _, _, _, heq, _, hz, hle⟩ := trace hc
+  refine ⟨cost, hc, by omega, hle.trans ?_⟩
+  rw [Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
+    Polynomial.eval_X, Polynomial.eval_C]
+  exact evalMono _ (compact_size_bound A b hcompact)
+
+/-- The precise conditional result for the book. Correct procedures for
+rounding and for the inner ellipsoid suffice. Execution returns exactly
+the certified output and a positive, polynomially bounded total cost. -/
+theorem certified_execution {p q : Solver} (hr : ∀ n, RoundingCorrect p n)
+    (he : ∀ n, EllipsoidCorrect q n) :
+    ∃ bound : Polynomial ℕ, ∀ {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
+      (interior (rational_matrix_polyhedron A b)).Nonempty →
+      IsCompact (rational_matrix_polyhedron A b) →
+      ∃ (c : Sum (IntegralPointCertificate (rational_matrix_polyhedron A b))
+          (FlatDirectionCertificate (rational_matrix_polyhedron A b))) (cost : ℕ),
+        (Pipeline.mk p q).runPair (system A b)
+            ((Pipeline.mk p q).bound.eval (system A b).length) = some (encodeCertificate c,cost) ∧
+          (encodeCertificate c).length < cost ∧
+          cost ≤ bound.eval (rational_linear_system_encoding_size A b) := by
+  obtain ⟨bound, hbound⟩ := (Pipeline.mk p q).uniform_textbook_cost
+  refine ⟨bound, ?_⟩
+  intro m n A b hfull hc
+  obtain ⟨c, h⟩ := polytope_of_rounding_and_ellipsoid (hr n) (he n) A b hfull hc
+  exact ⟨c, hbound A b hc _ h⟩
+
+end FlatnessBits

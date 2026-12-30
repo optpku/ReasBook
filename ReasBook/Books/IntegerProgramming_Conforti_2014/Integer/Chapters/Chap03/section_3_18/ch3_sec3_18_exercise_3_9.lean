@@ -7,13 +7,21 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import Mathlib
 
--- Declarations for this item will be appended below by the statement pipeline.
+namespace Exercise39
 
--- Semantic search tool `lean_leansearch` was unavailable in this environment; verified Mathlib's
--- canonical convexity API in `Mathlib.Analysis.Convex.Basic`, where `convex_iInter` is the exact
--- owner theorem for indexed intersections and `convex_sInter` is its set-indexed companion.
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/- Exercise 3.9. The intersection of any family of convex sets is a convex set. This is exactly
-mathlib's canonical theorem `convex_iInter`. -/
+/-- Exercise 3.9. Test the two endpoints in each member of the family.
+The index sort may be infinite or empty. -/
+theorem intersection {ι : Sort*} (C : ι → Set V) (hc : ∀ i, Convex ℝ (C i)) :
+    Convex ℝ (⋂ i, C i) := by
+  intro x hx y hy a b ha hb hab
+  exact Set.mem_iInter.mpr fun i =>
+    hc i (Set.mem_iInter.mp hx i) (Set.mem_iInter.mp hy i) ha hb hab
 
-#check convex_iInter
+/-- A family given as a set of sets need not be enumerated. -/
+theorem family (C : Set (Set V)) (hc : ∀ S ∈ C, Convex ℝ S) : Convex ℝ (⋂₀ C) := by
+  rw [Set.sInter_eq_iInter]
+  exact intersection _ (fun S => hc S S.property)
+
+end Exercise39

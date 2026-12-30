@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_proposition_3_25
 
 -- Declarations for this item will be appended below by the statement pipeline.
 
@@ -228,3 +229,79 @@ theorem finrank_direction_affineSpan_linear_solution_set_eq_finrank_ker
   rw [hAff, AffineSubspace.direction_mk']
 
 end MatrixSolutionSetDimension
+
+namespace Exercise38
+
+variable {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
+
+abbrev solutions := {x : Fin n → ℝ | A *ᵥ x = b}
+
+/-- On the empty set the universal translation condition is vacuous.
+For any nonempty solution set it determines the kernel uniquely. -/
+theorem translate_iff (L : Submodule ℝ (Fin n → ℝ)) :
+    (∀ x ∈ solutions A b, solutions A b = (AffineSubspace.mk' x L : Set (Fin n → ℝ))) ↔
+      solutions A b = ∅ ∨ L = A.mulVecLin.ker := by
+  constructor
+  · intro h
+    rcases (solutions A b).eq_empty_or_nonempty with he|⟨x,hx⟩
+    · exact .inl he
+    right
+    have he : AffineSubspace.mk' x L = AffineSubspace.mk' x A.mulVecLin.ker := by
+      ext y
+      exact Set.ext_iff.mp ((h x hx).symm.trans
+        (linear_solution_set_eq_point_translate_ker A b hx)) y
+    simpa only [AffineSubspace.direction_mk'] using congrArg AffineSubspace.direction he
+  · rintro (he|rfl) x hx
+    · rw [he] at hx
+      exact hx.elim
+    · exact linear_solution_set_eq_point_translate_ker A b hx
+
+/-- The dimension convention on page 105 detects inconsistency exactly. -/
+theorem dimension_iff :
+    faceDimension325 (solutions A b) = (Module.finrank ℝ A.mulVecLin.ker : ℤ) ↔
+      (solutions A b).Nonempty := by
+  by_cases h : (solutions A b).Nonempty
+  · obtain ⟨x,hx⟩ := h
+    refine iff_of_true ?_ ⟨x,hx⟩
+    rw [faceDimension325,if_pos (show (solutions A b).Nonempty from ⟨x,hx⟩)]
+    exact congrArg Nat.cast (finrank_direction_affineSpan_linear_solution_set_eq_finrank_ker A b hx)
+  · rw [Set.not_nonempty_iff_eq_empty.mp h,faceDimension325_empty]
+    simp
+
+/-- Both conclusions of Exercise 3.8(ii), without supplying a particular solution. -/
+theorem kernel_and_dimension (h : (solutions A b).Nonempty)
+    (L : Submodule ℝ (Fin n → ℝ))
+    (hl : ∀ x ∈ solutions A b, solutions A b = (AffineSubspace.mk' x L : Set (Fin n → ℝ))) :
+    L = A.mulVecLin.ker ∧ faceDimension325 (solutions A b) = (Module.finrank ℝ L : ℤ) ∧
+      faceDimension325 (solutions A b) = (n : ℤ) - A.rank := by
+  have he := ((translate_iff A b L).mp hl).resolve_left h.ne_empty
+  subst L
+  have hd := (dimension_iff A b).mpr h
+  have hr := A.mulVecLin.finrank_range_add_finrank_ker
+  rw [hd]
+  simp only [Matrix.rank]
+  simp at hr
+  exact ⟨trivial,trivial,by omega⟩
+
+/-- For 0x = 1 the empty affine set has dimension -1. Every subspace
+satisfies (i), even the zero subspace although the kernel has dimension 1. -/
+theorem inconsistent :
+    ∃ (A : Matrix (Fin 1) (Fin 1) ℝ) (b : Fin 1 → ℝ),
+      solutions A b = ∅ ∧ (affineSpan ℝ (solutions A b) : Set _) = solutions A b ∧
+      (∀ L : Submodule ℝ (Fin 1 → ℝ), ∀ x ∈ solutions A b,
+        solutions A b = (AffineSubspace.mk' x L : Set _)) ∧
+      (⊥ : Submodule ℝ (Fin 1 → ℝ)) ≠ A.mulVecLin.ker ∧
+      faceDimension325 (solutions A b) = -1 ∧ Module.finrank ℝ A.mulVecLin.ker = 1 := by
+  let A : Matrix (Fin 1) (Fin 1) ℝ := 0
+  have he : solutions A 1 = ∅ := by
+    refine Set.eq_empty_iff_forall_notMem.mpr fun x hx => ?_
+    have h := congrFun (show A *ᵥ x = 1 from hx) 0
+    simp [A] at h
+  have hk : A.mulVecLin.ker = ⊤ := by ext x; simp [A]
+  refine ⟨A,1,he,?_,fun L => (translate_iff A 1 L).mpr (.inl he),?_,?_,?_⟩
+  · simp [he]
+  · rw [hk]; exact bot_ne_top
+  · rw [he,faceDimension325_empty]
+  · rw [hk,finrank_top]; simp
+
+end Exercise38

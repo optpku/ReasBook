@@ -6,7 +6,6 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_remark_9_9.Ellipsoid
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_remark_9_9.Algorithm
 
 open scoped Matrix
 open scoped DirectionalWidthNotation
@@ -229,58 +228,4 @@ theorem existsCertifiedOutput_of_nonsingularRationalEllipsoid
       ⟨direction⟩
     exact ⟨Sum.inr direction⟩
 
-/-- remote integer-programming sorry cleanup
-Integer/Chapters/Chap09/section_9_1/ch9_sec9_1_2_remark_9_9.lean
-
-Remark 9.9. There is a polynomial-time algorithm that, given `a ∈ ℚ^n` and a nonsingular matrix
-`C ∈ ℚ^{n × n}`, either finds an integral point in the ellipsoid `E(C, a)` or finds a nonzero
-vector `d ∈ ℤ^n` such that `w_d(E(C, a)) ≤ n 2^{n(n-1)/4}`. -/
-theorem rational_ellipsoid_has_polynomial_time_integer_point_or_flat_direction
-    (n : ℕ) :
-    Nonempty (RationalEllipsoidFlatnessAlgorithm n) := by
-  classical
-  let run :
-      (a : Fin n → ℚ) →
-      (C : Matrix (Fin n) (Fin n) ℚ) →
-        Option
-          (Sum (IntegralPointCertificate (rational_ellipsoid C a))
-            (EllipsoidFlatDirectionCertificate (rational_ellipsoid C a))) :=
-    fun a C ↦
-      if hC : C.det ≠ 0 then
-        some
-          (Classical.choice
-            (existsCertifiedOutput_of_nonsingularRationalEllipsoid a C
-              (isUnit_iff_ne_zero.mpr hC)))
-      else
-        none
-  let runningTime :
-      (a : Fin n → ℚ) →
-      (C : Matrix (Fin n) (Fin n) ℚ) →
-        ℕ :=
-    fun _ _ ↦ 0
-  have hpoly :
-      ∃ p : Polynomial ℕ,
-        ∀ a : Fin n → ℚ, ∀ C : Matrix (Fin n) (Fin n) ℚ,
-          runningTime a C ≤ p.eval (rational_ellipsoid_encoding_size a C) := by
-    -- The chosen solver is constant-time, so the zero polynomial suffices.
-    refine ⟨0, ?_⟩
-    intro a C
-    simp [runningTime]
-  have hcorrect :
-      ∀ a : Fin n → ℚ, ∀ C : Matrix (Fin n) (Fin n) ℚ,
-        IsUnit C.det →
-          ∃ out :
-            Sum (IntegralPointCertificate (rational_ellipsoid C a))
-              (EllipsoidFlatDirectionCertificate (rational_ellipsoid C a)),
-            run a C = some out := by
-    intro a C hC
-    have hC0 : C.det ≠ 0 := isUnit_iff_ne_zero.mp hC
-    -- On nonsingular input, the `if` branch exposes the pre-chosen certified output.
-    refine ⟨Classical.choice (existsCertifiedOutput_of_nonsingularRationalEllipsoid a C hC), ?_⟩
-    simp [run, hC0]
-  let algorithm : RationalEllipsoidFlatnessAlgorithm n :=
-    { run := run
-      runningTime := runningTime
-      polynomial_time := hpoly
-      correct := hcorrect }
-  exact ⟨algorithm⟩
+end Remark99

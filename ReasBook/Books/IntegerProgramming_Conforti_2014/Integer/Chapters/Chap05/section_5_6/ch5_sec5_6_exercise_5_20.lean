@@ -5,7 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2_2.ch5_sec5_2_2_definition_5_2_2_extra_1
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2_2.ch5_sec5_2_2_theorem_5_18
 
 open scoped IntegerVectorNotation Matrix
 
@@ -304,7 +304,7 @@ lemma exercise_5_20_shiftedPolyhedron_subset_iterate
   induction j with
   | zero =>
       -- The base comparison wedge is exactly the original polyhedron.
-      simpa [exercise_5_20_shiftedPolyhedron_zero_eq]
+      simp [exercise_5_20_shiftedPolyhedron_zero_eq]
   | succ j ih =>
       intro x hx
       -- First move one round using the shifted comparison lemma, then transport along monotonicity.
@@ -414,5 +414,21 @@ theorem exercise_5_20_iterate_ne_pure_integer_hull_of_lt
     (pure_integer_chvatal_closure^[j]) (exercise_5_20_polyhedron t) ≠
       pure_integer_hull (exercise_5_20_polyhedron t) := by
   exact hk.not_eq_integer_hull <| lt_of_lt_of_le hj (exercise_5_20_chvatal_rank_at_least hk)
+
+theorem exercise_5_20_rational (t : ℕ) :
+    is_rational_polyhedron (exercise_5_20_polyhedron t) := by
+  refine ⟨2, !![(t : ℚ), 1; -(t : ℚ), 1], ![(1 : ℚ) + t, 1], ?_⟩
+  ext x
+  simp [mem_exercise_5_20_polyhedron_iff, polyhedron_le_set, Pi.le_def, Fin.forall_fin_two]
+
+/-- Existence and lower bound, without any input rank certificate. -/
+theorem exercise_5_20 (t : ℕ) :
+    (∃ k, is_iterate_rank_of_polyhedron pure_integer_chvatal_closure
+      (exercise_5_20_polyhedron t) k ∧ t ≤ k) ∧
+    ∀ j < t, (pure_integer_chvatal_closure^[j]) (exercise_5_20_polyhedron t) ≠
+      pure_integer_hull (exercise_5_20_polyhedron t) := by
+  obtain ⟨k,hk⟩ := exists_chvatal_rank_of_rational_polyhedron _ (exercise_5_20_rational t)
+  exact ⟨⟨k,hk,exercise_5_20_chvatal_rank_at_least hk⟩,
+    fun _ hj => exercise_5_20_iterate_ne_pure_integer_hull_of_lt hk hj⟩
 
 end Exercise520

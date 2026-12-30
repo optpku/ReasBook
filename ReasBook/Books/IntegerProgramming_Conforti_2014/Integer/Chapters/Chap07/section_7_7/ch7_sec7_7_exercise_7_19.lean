@@ -251,7 +251,7 @@ section Chvatal
 
 variable [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise719VertexEq1 : DecidableEq V := Classical.decEq V
 
 /-- A Chvatal inequality for the edge relaxation `Q(G)` is given by nonnegative multipliers on
 the edge inequalities together with nonnegative slack on the nonnegativity constraints, producing
@@ -374,8 +374,8 @@ section CliqueFacetHelpers
 
 variable [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance exercise719VertexEq2 : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise719Adj3 : DecidableRel G.Adj := Classical.decRel G.Adj
 
 /-- Helper for Exercise 7.19: the empty stable set contributes the zero vector. -/
 private lemma stableSetIndicatorEmpty :
@@ -999,7 +999,7 @@ section SupportedFacetHelpers
 
 variable [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise719VertexEq4 : DecidableEq V := Classical.decEq V
 
 /-- Helper for Exercise 7.19: vectors supported on `S` are exactly the coordinate subspace
 `Pi.spanSubset ℝ S`. -/
@@ -1780,7 +1780,7 @@ section FacetCombinatorialHelpers
 
 variable [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise719VertexEq5 : DecidableEq V := Classical.decEq V
 
 /-- Helper for Exercise 7.19: a zero cyclic offset identifies its two endpoints. -/
 private lemma cyclicOffset_eq_zero_iff {m : ℕ} [NeZero m] (i j : Fin m) :
@@ -3336,7 +3336,7 @@ section ChvatalStatements
 
 variable [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise719VertexEq6 : DecidableEq V := Classical.decEq V
 
 /-- Exercise 7.19 (2). For an odd cycle support `C` contained in `G`, the odd-cycle inequality on
 `C.vertexFinset` is a Chvatal inequality for the edge relaxation `Q(G)`. -/

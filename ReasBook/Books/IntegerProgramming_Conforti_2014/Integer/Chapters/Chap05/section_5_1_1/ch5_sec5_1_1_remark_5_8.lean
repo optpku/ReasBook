@@ -334,3 +334,67 @@ theorem mem_split_P_B_iff
   simp
 
 end Remark58
+
+/-- Remark 5.8. Even independence alone suffices. A proper split supplies
+an active multiplier via Theorem 5.5, and independence forces uniqueness. -/
+theorem remark_5_8_of_independent_rows {m n : ℕ}
+    (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) (B : Finset (Fin m))
+    (π : Fin n → ℤ) (π0 : ℤ)
+    (rows : LinearIndependent ℝ (fun i : {i // i ∈ B} => A i.1))
+    (proper : (P_B A b B)^(π, π0) ≠ P_B A b B) :
+    ∃ u, IsSupportedSplitRowMultiplier A π B u ∧
+      (∀ v, IsSupportedSplitRowMultiplier A π B v → v = u) ∧
+      (π0 : ℝ) < u ⬝ᵥ b ∧ u ⬝ᵥ b < (π0 : ℝ) + 1 ∧
+      (P_B A b B)^(π, π0) =
+        P_B A b B ∩ (split_cut_value A b u π0) ⁻¹' Set.Ici 1 := by
+  have hπ : π ≠ 0 := by
+    intro h
+    apply proper
+    subst π
+    exact (zero_split_hull_eq_convexHull (P_B A b B) π0).trans
+      (convexHull_eq_self.2 (convex_of_is_polyhedron (P_B_is_polyhedron A b B)))
+  let e := Finset.equivFin B
+  let M := (basis_row_matrix A B).reindex e (Equiv.refl _)
+  let r := basis_row_rhs b B ∘ e.symm
+  have eq : P_B A b B = polyhedron_le_set M r := P_B_eq_reindexedPolyhedron _ _ _
+  have active : ∃ w ∈ basic_row_multiplier_set M π,
+      (π0 : ℝ) < w ⬝ᵥ r ∧ w ⬝ᵥ r < (π0 : ℝ) + 1 := by
+    by_contra none
+    apply proper
+    rw [eq]
+    have sys : (polyhedron_le_set M r)^(π, π0) = basic_split_cut_system M r π π0 :=
+      split_polyhedron_eq_basic_split_cut_system M r (pureSplit ⟨π,hπ⟩ π0)
+    rw [sys]
+    ext x
+    rw [mem_basic_split_cut_system_iff]
+    exact ⟨And.left,fun hx => ⟨hx,fun w hw l g => (none ⟨w,hw,l,g⟩).elim⟩⟩
+  obtain ⟨w,hw,lo,hi⟩ := active
+  let u := fun i => if h : i ∈ B then w (e ⟨i,h⟩) else 0
+  have supp : ∀ i, i ∉ B → u i = 0 := by intro i h; simp [u,h]
+  have rest : (fun k => u (e.symm k).1) = w := by funext k; simp [u]
+  have rep (v : Fin m → ℝ) (hv : ∀ i, i ∉ B → v i = 0) :
+      (fun k => v (e.symm k).1) ᵥ* M = v ᵥ* A := by
+    ext j
+    simpa [M,e,basis_row_matrix,Matrix.vecMul,dotProduct,Matrix.reindex_apply]
+      using reindexedBasisDot_eq B v (fun i => A i j) hv
+  have hu : IsSupportedSplitRowMultiplier A π B u := by
+    refine ⟨?_,supp⟩
+    rw [← rep _ supp,rest]
+    exact ((mem_basic_row_multiplier_set_iff _ _ _).mp hw).1
+  have uniq (v) (hv : IsSupportedSplitRowMultiplier A π B v) : v = u := by
+    have lin : LinearIndependent ℝ M.row := by
+      simpa [M,e,basis_row_matrix,Matrix.reindex_apply,Matrix.row] using
+        rows.comp e.symm e.symm.injective
+    have heq : (fun k => v (e.symm k).1) = fun k => u (e.symm k).1 := by
+      apply (Matrix.vecMul_injective_iff.mpr lin)
+      dsimp only
+      rw [rep _ hv.2,rep _ supp,hv.1,hu.1]
+    ext i
+    by_cases h : i ∈ B
+    · simpa using congrFun heq (e ⟨i,h⟩)
+    rw [hv.2 i h,supp i h]
+  have val : w ⬝ᵥ r = u ⬝ᵥ b := by
+    rw [← rest]
+    exact reindexedBasisDot_eq B u b supp
+  rw [val] at lo hi
+  exact ⟨u,hu,uniq,lo,hi,split_P_B_eq_inter_split_cut A b B π π0 u hu ⟨u,hu,uniq⟩ proper⟩

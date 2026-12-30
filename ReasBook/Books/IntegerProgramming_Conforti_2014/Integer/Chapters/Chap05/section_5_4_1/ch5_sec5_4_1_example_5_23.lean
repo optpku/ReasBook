@@ -5,6 +5,9 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Convex.Topology
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_1_3.ch5_sec5_1_3_definition_5_1_3_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_4_1.ch5_sec5_4_1_theorem_5_22
 
 open scoped BigOperators SplitHullNotation
@@ -774,3 +777,215 @@ theorem example_5_23_penultimate_iterated_split_closure_nonempty
       hhalf
 
 end Example523
+
+section Exact523
+open scoped Matrix
+
+/-- All box rows and all subset rows form a single finite matrix. -/
+theorem example_5_23_polyhedron (n : ℕ) : is_polyhedron (example_5_23_polytope n) := by
+  classical
+  let T := Fin n ⊕ Fin n ⊕ Finset (Fin n)
+  let R : T → Fin n → ℝ := Sum.elim (fun j => Pi.single j (-1))
+    (Sum.elim (fun j => Pi.single j 1) (fun J i => if i ∈ J then -1 else 1))
+  let b : T → ℝ := Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1)
+    (fun J => ((Finset.univ \ J).card : ℝ) - 1/2))
+  let e := (Fintype.equivFin T).symm
+  refine ⟨_,Matrix.of (R ∘ e),b ∘ e,?_⟩
+  have row (J : Finset (Fin n)) (x : Fin n → ℝ) :
+      R (.inr (.inr J)) ⬝ᵥ x = -(∑ i ∈ J, x i) + ∑ i ∈ Finset.univ \ J, x i := by
+    unfold dotProduct
+    rw [← Finset.sum_add_sum_compl J]
+    congr 1
+    · rw [← Finset.sum_neg_distrib]
+      exact Finset.sum_congr rfl fun i h => by simp [R,h]
+    exact Finset.sum_congr rfl fun i h => by simp [R,Finset.mem_compl.mp h]
+  ext x
+  have all : (Matrix.of (R ∘ e)) *ᵥ x ≤ b ∘ e ↔ ∀ i, R i ⬝ᵥ x ≤ b i := by
+    exact ⟨fun h i => by simpa [Matrix.mulVec] using h (e.symm i),fun h i => h (e i)⟩
+  rw [mem_example_5_23_polytope_iff,mem_polyhedron_le_set_iff,all]
+  constructor
+  · rintro ⟨box,cuts⟩ (i|i|J)
+    · simpa [R,b] using (box i).1
+    · simpa [R,b] using (box i).2
+    rw [row]
+    have h := cuts J
+    simp [Finset.sum_sub_distrib] at h
+    simp [b]
+    linarith
+  intro h
+  refine ⟨fun i => ⟨?_,?_⟩,fun J => ?_⟩
+  · simpa [R,b] using h (.inl i)
+  · simpa [R,b] using h (.inr (.inl i))
+  have l := h (.inr (.inr J))
+  rw [row] at l
+  simp [b] at l
+  simp [Finset.sum_sub_distrib]
+  linarith
+
+lemma example_5_23_nested {n : ℕ} (hn : 0 < n) (k : ℕ) :
+    example_5_23_iterated_split_closure n (k+1) ⊆ example_5_23_iterated_split_closure n k := by
+  let v : Fin n → ℤ := Pi.single ⟨0,hn⟩ 1
+  have nv : v ≠ 0 := by
+    intro h
+    have := congrFun h ⟨0,hn⟩
+    simp [v] at this
+  rw [example_5_23_iterated_split_closure_succ,split_closure]
+  intro x hx
+  have h := Set.mem_iInter.mp (Set.mem_iInter.mp hx ⟨v,nv⟩) 0
+  exact convexHull_min (Set.union_subset (fun _ h => h.1) (fun _ h => h.1))
+    (example_5_23_iterated_split_closure_convex n k) h
+
+/-- Each coordinate disjunction occurs among all splits, so sequential
+convexification gives an upper bound independently of the layer argument. -/
+theorem example_5_23_upper (n : ℕ) :
+    example_5_23_iterated_split_closure n n = ∅ := by
+  have seq (k : ℕ) (hk : k ≤ n) : example_5_23_iterated_split_closure n k ⊆
+      sequential_convexification_iter (le_refl n) (example_5_23_polytope n) hk := by
+    induction k with
+    | zero => rw [sequential_convexification_iter_zero]; exact Set.Subset.rfl
+    | succ k ih =>
+      let j : Fin n := ⟨k,hk⟩
+      let v : Fin n → ℤ := Pi.single j 1
+      have nv : v ≠ 0 := by intro h; have := congrFun h j; simp [v] at this
+      have val (x) : split_dot v x = x j := by simp [split_dot,v,dotProduct,Pi.single_apply]
+      have box (x) (hx : x ∈ example_5_23_iterated_split_closure n k) : 0 ≤ x j ∧ x j ≤ 1 := by
+        have back (i : ℕ) : example_5_23_iterated_split_closure n i ⊆ example_5_23_polytope n := by
+          induction i with
+          | zero => exact Set.Subset.rfl
+          | succ i hi => exact (example_5_23_nested (by omega) i).trans hi
+        exact (back k hx).1 j
+      rw [sequential_convexification_iter_succ,example_5_23_iterated_split_closure_succ,split_closure]
+      intro x hx
+      have h := Set.mem_iInter.mp (Set.mem_iInter.mp hx ⟨v,nv⟩) 0
+      refine convexHull_mono ?_ h
+      rintro y (l|u)
+      · have le := (mem_split_branch_lower_iff.mp l).2
+        rw [val,Int.cast_zero] at le
+        exact Or.inl ⟨ih (by omega) l.1,le.antisymm (box y l.1).1⟩
+      have ge := (mem_split_branch_upper_iff.mp u).2
+      rw [val,Int.cast_zero,zero_add] at ge
+      exact Or.inr ⟨ih (by omega) u.1,(box y u.1).2.antisymm ge⟩
+  have sub := seq n (le_refl n)
+  rw [sequential_convexification_iter_eq_convexHull_zero_one_points _ _
+    (example_5_23_polyhedron n) (fun _ h => h.1)] at sub
+  change _ ⊆ convexHull ℝ (example_5_23_zero_one_points n) at sub
+  rw [example_5_23_polytope_zero_one_points_eq_empty,convexHull_empty] at sub
+  exact Set.eq_empty_of_subset_empty sub
+
+theorem example_5_23_exact_rank (n : ℕ) :
+    is_split_rank_of_set split_closure (example_5_23_polytope n)
+      (example_5_23_zero_one_points n) n := by
+  rw [is_split_rank_of_set_iff,example_5_23_polytope_zero_one_points_eq_empty,convexHull_empty]
+  refine ⟨example_5_23_upper n,?_⟩
+  intro k hk
+  have sub (i : ℕ) (hi : k ≤ i) :
+      example_5_23_iterated_split_closure n i ⊆ example_5_23_iterated_split_closure n k := by
+    induction hi with
+    | refl => exact Set.Subset.rfl
+    | step _ ih => exact (example_5_23_nested (by omega) _).trans ih
+  exact ((example_5_23_penultimate_iterated_split_closure_nonempty n (by omega)).mono
+    (sub (n-1) (by omega))).ne_empty
+end Exact523
+
+theorem example_5_23_empty_iff {n : ℕ} (hn : 0 < n) (k : ℕ) :
+    example_5_23_iterated_split_closure n k = ∅ ↔ n ≤ k := by
+  constructor
+  · intro h
+    by_contra! lt
+    have r := example_5_23_exact_rank n
+    rw [is_split_rank_of_set_iff,example_5_23_polytope_zero_one_points_eq_empty,convexHull_empty] at r
+    exact r.2 lt h
+  intro le
+  induction le with
+  | refl => exact example_5_23_upper n
+  | step _ ih =>
+    exact Set.eq_empty_of_subset_empty ((example_5_23_nested hn _).trans ih.subset)
+
+/-- At dimension zero the unguarded pure closure intersects an empty family.
+The first equality with the integer hull already occurs at step zero. -/
+theorem example_5_23_boundary_zero :
+    example_5_23_polytope 0 = ∅ ∧
+    ∀ k, example_5_23_iterated_split_closure 0 (k+1) = Set.univ := by
+  refine ⟨example_5_23_upper 0,fun k => ?_⟩
+  rw [example_5_23_iterated_split_closure_succ,split_closure]
+  apply Set.eq_univ_of_forall
+  intro x
+  apply Set.mem_iInter.mpr
+  intro v
+  exact (v.2 (Subsingleton.elim _ _)).elim
+
+/-- The parenthetical assertion in Example 5.23. Minimize a separating
+functional on the cube, then move the cheapest coordinate halfway. -/
+theorem example_5_23_first_layer_hull (n : ℕ) :
+    example_5_23_polytope n = convexHull ℝ (example_5_23_fractional_layer n 1) := by
+  classical
+  by_cases hn : n = 0
+  · subst n
+    have he : example_5_23_fractional_layer 0 1 = ∅ := by
+      ext x; simp [example_5_23_fractional_layer]
+    rw [example_5_23_boundary_zero.1,he,convexHull_empty]
+  have hn' : 0 < n := Nat.pos_of_ne_zero hn
+  refine Set.Subset.antisymm ?_ (convexHull_min
+    (example_5_23_fractional_layer_subset_iterated_split_closure n 0 hn')
+    (example_5_23_polytope_convex n))
+  intro x hx
+  by_contra bad
+  have fin : (example_5_23_fractional_layer n 1).Finite := by
+    refine (Set.Finite.pi' (t:=fun _ : Fin n => ({1/2,0,1} : Set ℝ))
+      (fun _ => by simp)).subset ?_
+    intro y hy i
+    simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using hy.2 i
+  obtain ⟨l,u,hx',hl⟩ := geometric_hahn_banach_point_closed (convex_convexHull ℝ _)
+    (fin.isClosed_convexHull ℝ) bad
+  let c := fun i : Fin n => l (Pi.single i 1)
+  have rep (z : Fin n → ℝ) : l z = ∑ i, z i * c i := by
+    have eq : z = ∑ i, z i • Pi.single i (1:ℝ) := by ext; simp [Pi.single_apply]
+    conv => lhs; rw [eq]
+    simp only [map_sum,map_smul,smul_eq_mul,c]
+  let J := Finset.univ.filter (fun i => 0 ≤ c i)
+  let v : Fin n → ℝ := fun i => if i ∈ J then 0 else 1
+  let d : Fin n → ℝ := fun i => if i ∈ J then x i else 1-x i
+  have nonneg (i) : 0 ≤ d i := by
+    unfold d
+    split
+    · exact (hx.1 i).1
+    exact sub_nonneg.mpr (hx.1 i).2
+  have dist : 1/2 ≤ ∑ i, d i := by
+    rw [← Finset.sum_add_sum_compl J]
+    refine (hx.2 J).trans_eq (congrArg₂ (· + ·) ?_ ?_)
+    · exact Finset.sum_congr rfl fun i hi => by simp [d,hi]
+    exact Finset.sum_congr rfl fun i hi => by simp [d,Finset.mem_compl.mp hi]
+  have gap : l x - l v = ∑ i, d i * |c i| := by
+    rw [rep,rep,← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hi : i ∈ J
+    · simp [v,d,hi,abs_of_nonneg (Finset.mem_filter.mp hi).2]
+    have neg : c i < 0 := by simpa [J] using hi
+    simp [v,d,hi,abs_of_neg neg]; ring
+  obtain ⟨j,_,cheap⟩ := Finset.exists_min_image Finset.univ (fun i => |c i|)
+    ⟨⟨0,hn'⟩,Finset.mem_univ _⟩
+  let y : Fin n → ℝ := fun i => if i = j then 1/2 else v i
+  have mem : y ∈ example_5_23_fractional_layer n 1 := by
+    constructor
+    · have eq : (Finset.univ.filter fun i => y i = 1/2) = {j} := by
+        ext i
+        simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton,y,v]
+        split_ifs <;> norm_num <;> assumption
+      rw [eq,Finset.card_singleton]
+    intro i
+    unfold y v
+    split_ifs <;> simp
+  have cost : l y - l v = 1/2 * |c j| := by
+    rw [rep,rep,← Finset.sum_sub_distrib,Finset.sum_eq_single j]
+    · by_cases hj : j ∈ J
+      · simp [v,y,hj,abs_of_nonneg (Finset.mem_filter.mp hj).2]
+      have neg : c j < 0 := by simpa [J] using hj
+      simp [y,v,hj,abs_of_neg neg]; ring
+    · intro i _ hij; simp [y,hij]
+    simp
+  have le : l y - l v ≤ l x - l v := by
+    rw [cost,gap]
+    refine (mul_le_mul_of_nonneg_right dist (abs_nonneg (c j))).trans ?_
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (cheap i hi) (nonneg i)
+  linarith [hl y (subset_convexHull ℝ _ mem)]

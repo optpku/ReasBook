@@ -13,7 +13,8 @@ import Mathlib.Order.ConditionallyCompleteLattice.Basic
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_2.ch8_sec8_2_1_example_8_14
 
--- Declarations for this item will be appended below by the statement pipeline.
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_2.ch3_sec3_5_2_corollary_3_14
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_1.ch8_sec8_1_theorem_8_2
 
 open scoped BigOperators Matrix
 
@@ -376,3 +377,88 @@ theorem block_diagonal_lagrangian_dual_value_eq_inf_sum_block_values
     block_diagonal_lagrangian_relaxation_value_eq_sum_block_values]
 
 end Exercise83
+
+section BlockMinimum
+
+variable {p q : ℕ} {n m : Fin p → ℕ}
+    (B : (j : Fin p) → Matrix (Fin (m j)) (Fin (n j)) ℝ)
+    (b : (j : Fin p) → Fin (m j) → ℝ)
+    (D : (j : Fin p) → Matrix (Fin q) (Fin (n j)) ℝ)
+    (d : Fin q → ℝ)
+    (c : (j : Fin p) → Fin (n j) → ℝ)
+
+/-- Store the profit followed by the resource uses of one joint pattern. -/
+noncomputable def block_outcome (x : (j : Fin p) → Fin (n j) → Bool) : Fin (q+1) → ℝ :=
+  Fin.cons (∑ j, ∑ i, c j i * bool_entry (x j i))
+    (∑ j, fun k => ∑ i, D j k i * bool_entry (x j i))
+
+/-- Exercise 8.3, including attainment. The standing feasibility assumption
+of Section 8.1 concerns convex combinations of joint patterns, so it does
+not require an integer solution. -/
+theorem block_diagonal_lagrangian_dual_minimum
+    (hf : ∃ z ∈ convexHull ℝ (block_outcome D c '' block_binary_pattern_family B b),
+      Fin.tail z ≤ d) :
+    IsLeast ((fun l : Fin q → ℝ =>
+       ((l ⬝ᵥ d : ℝ) : WithBot ℝ) + ∑ j, block_diagonal_lagrangian_block_value B b D c l j)
+       '' Set.Ici 0) (block_diagonal_lagrangian_dual_value B b D d c) := by
+  classical
+  let Q := block_outcome D c '' block_binary_pattern_family B b
+  let A : Matrix (Fin q) (Fin (q+1)) ℝ := Matrix.of fun i => Pi.single i.succ 1
+  let e : Fin (q+1) → ℝ := Pi.single 0 1
+  have hm (z : Fin (q+1) → ℝ) : A *ᵥ z = Fin.tail z := by
+    funext i
+    change Pi.single i.succ (1 : ℝ) ⬝ᵥ z = z i.succ
+    rw [single_dotProduct,one_mul]
+  obtain ⟨z,hz,hzd⟩ := hf
+  have hQ : (convexHull ℝ Q).IsPolytope ℝ :=
+    ⟨Q,(Set.toFinite _).image _,rfl⟩
+  obtain ⟨r,C,b',hC⟩ := ((polytope_iff_bounded_polyhedron _).mp hQ).1
+  obtain ⟨_,⟨l,hl,he⟩,_⟩ := lagrangian_polyhedral_hull_optima A d e Q C b' hC
+    ⟨z,hz,by rw [hm]; exact hzd⟩
+  have hne : (block_binary_pattern_family B b).Nonempty := by
+    by_contra hn
+    rw [Set.not_nonempty_iff_eq_empty.mp hn, Set.image_empty, convexHull_empty] at hz
+    exact hz
+  let val := fun l : Fin q → ℝ =>
+    ((l ⬝ᵥ d : ℝ) : WithBot ℝ) + ∑ j, block_diagonal_lagrangian_block_value B b D c l j
+  have hval (w : Fin q → ℝ) : ∃ t : ℝ, val w = ↑t ∧
+      lagrangian_relaxation_value A d e Q w = ↑t := by
+    let g := fun x : (j : Fin p) → Fin (n j) → Bool =>
+      (w ⬝ᵥ d) + ∑ j, block_diagonal_reduced_objective D c w j (x j)
+    rw [block_binary_pattern_family_eq_piFinset] at hne
+    obtain ⟨x,hx,hmax⟩ := Finset.exists_max_image _ g hne
+    have hobj (y : (j : Fin p) → Fin (n j) → Bool) :
+        e ⬝ᵥ block_outcome D c y + w ⬝ᵥ (d - A *ᵥ block_outcome D c y) = g y := by
+      rw [hm,dotProduct_sub]
+      simp only [e, single_dotProduct,one_mul,block_outcome,Fin.cons_zero,Fin.tail_cons,
+        dotProduct_sum,g,block_diagonal_reduced_objective,Finset.sum_sub_distrib]
+      ring
+    refine ⟨g x,?_,?_⟩
+    · unfold val
+      rw [← block_diagonal_lagrangian_relaxation_value_eq_sum_block_values,
+        block_diagonal_lagrangian_relaxation_value_eq_sSup,block_binary_pattern_family_eq_piFinset]
+      apply IsGreatest.csSup_eq
+      exact ⟨⟨x,hx,rfl⟩, by rintro _ ⟨y,hy,rfl⟩; exact WithBot.coe_le_coe.mpr (hmax y hy)⟩
+    · unfold lagrangian_relaxation_value Q
+      rw [Set.image_image,block_binary_pattern_family_eq_piFinset]
+      apply IsGreatest.csSup_eq
+      refine ⟨⟨x,hx,by simp only [hobj]⟩,?_⟩
+      rintro _ ⟨y,hy,rfl⟩
+      simp only [hobj]
+      exact EReal.coe_le_coe_iff.mpr (hmax y hy)
+  have hleast : IsLeast (val '' Set.Ici 0) (val l) := by
+    refine ⟨⟨l,hl,rfl⟩,?_⟩
+    rintro _ ⟨w,hw,rfl⟩
+    have h : lagrangian_relaxation_value A d e Q l ≤ lagrangian_relaxation_value A d e Q w :=
+      he.le.trans (sInf_le ⟨w,hw,rfl⟩)
+    obtain ⟨u,hu,hu'⟩ := hval l
+    obtain ⟨v,hv,hv'⟩ := hval w
+    rw [hu',hv'] at h
+    rw [hu,hv]
+    exact WithBot.coe_le_coe.mpr (EReal.coe_le_coe_iff.mp h)
+  rw [block_diagonal_lagrangian_dual_value_eq_inf_sum_block_values]
+  change IsLeast (val '' Set.Ici 0) (sInf (val '' Set.Ici 0))
+  rw [hleast.csInf_eq]
+  exact hleast
+
+end BlockMinimum

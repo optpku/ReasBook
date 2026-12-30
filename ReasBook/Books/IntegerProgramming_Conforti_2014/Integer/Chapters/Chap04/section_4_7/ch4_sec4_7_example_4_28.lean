@@ -23,8 +23,8 @@ open scoped BigOperators
 variable {V : Type u} [Fintype V]
 variable (G : SimpleGraph V)
 
-local instance : DecidableEq V := Classical.decEq V
-local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+local instance example428DecidableEq : DecidableEq V := Classical.decEq V
+local instance example428DecidableAdj : DecidableRel G.Adj := Classical.decRel G.Adj
 
 -- Semantic search note: `lean_leansearch` was unavailable in this session, so this file uses
 -- local inspection of `SimpleGraph.edgeFinset`, `SimpleGraph.edgeSet`, and `Sym2` APIs.

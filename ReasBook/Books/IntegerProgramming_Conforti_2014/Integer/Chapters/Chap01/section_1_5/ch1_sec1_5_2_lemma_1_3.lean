@@ -9,6 +9,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Transvection
+public import Mathlib.Tactic.TFAE
+public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_2_proposition_1_22.ColumnOperations
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_1.ch1_sec1_1_definition_1_4.MixedSpace
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_1_theorem_1_6
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_2_lemma_1_3.RowOperations
@@ -1317,5 +1319,154 @@ theorem isUnit_det_iff_reachableByUnimodularRowOps (U : Matrix (Fin n) (Fin n) �
   · exact isUnit_det_of_reachableByUnimodularRowOps
 
 end Lemma13
+
+section Lemma116
+
+variable {n : ℕ}
+
+/-- A real matrix is integral if it is the entrywise image of an integer matrix. -/
+def HasIntegralEntries (U : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  ∃ A : Matrix (Fin n) (Fin n) ℤ, U = A.map (Int.castRingHom ℝ)
+
+/-- The square case of unimodularity on p. 31, with integrality part of the predicate. -/
+def IsUnimodularReal (U : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  U.HasIntegralEntries ∧ (U.det = 1 ∨ U.det = -1)
+
+/-- Starting at the identity, each elementary column operation multiplies on the right.
+We cast the resulting integer matrix to compare it with the given real matrix. -/
+def reachableByUnimodularColumnOps (U : Matrix (Fin n) (Fin n) ℝ) : Prop :=
+  ∃ ops : List (Matrix (Fin n) (Fin n) ℤ),
+    (∀ E ∈ ops, IsElementaryUnimodularColumnMatrix E) ∧
+      U = (ops.foldl (· * ·) 1).map (Int.castRingHom ℝ)
+
+private lemma isUnimodularReal_map_iff (A : Matrix (Fin n) (Fin n) ℤ) :
+    (A.map (Int.castRingHom ℝ)).IsUnimodularReal ↔ IsUnit A.det := by
+  refine (and_iff_right (show (A.map (Int.castRingHom ℝ)).HasIntegralEntries from
+    ⟨A, rfl⟩)).trans ?_
+  change (A.map fun z ↦ (z : ℝ)).det = 1 ∨ (A.map fun z ↦ (z : ℝ)).det = -1 ↔ _
+  rw [← Int.cast_det, Int.isUnit_iff]
+  norm_cast
+
+/-- Lemma 1.16 (i) ↔ (ii). A real inverse with integral entries gives an inverse over ℤ. -/
+theorem isUnimodularReal_iff_integral_and_inverse (U : Matrix (Fin n) (Fin n) ℝ)
+    (hU : U.det ≠ 0) :
+    U.IsUnimodularReal ↔ U.HasIntegralEntries ∧ U⁻¹.HasIntegralEntries := by
+  constructor
+  · intro h
+    obtain ⟨A, rfl⟩ := h.1
+    obtain ⟨B, hAB, _⟩ := (isUnit_det_iff_exists_int_inverse A).mp
+      ((isUnimodularReal_map_iff A).mp h)
+    refine ⟨⟨A, rfl⟩, B, inv_eq_right_inv ?_⟩
+    rw [← Matrix.map_mul, hAB]
+    simp
+  · rintro ⟨⟨A, rfl⟩, B, hB⟩
+    apply (isUnimodularReal_map_iff A).mpr
+    have hAB : A * B = 1 := by
+      apply Matrix.map_injective (f := Int.castRingHom ℝ) (Int.cast_injective (α := ℝ))
+      dsimp only
+      rw [Matrix.map_mul, ← hB, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hU)]
+      simp
+    exact isUnit_det_of_right_inverse hAB
+
+/-- The images of the standard basis vectors recover every column. -/
+private lemma hasIntegralEntries_iff_maps_integerVectors (U : Matrix (Fin n) (Fin n) ℝ) :
+    U.HasIntegralEntries ↔ ∀ x : Fin n → ℝ, x ∈ ℤ^n → U *ᵥ x ∈ ℤ^n := by
+  constructor
+  · rintro ⟨A, rfl⟩ x hx
+    exact integerMatrix_mulVec_mem_integerVectors A hx
+  · intro h
+    have hcol (j : Fin n) : U.col j ∈ ℤ^n := by
+      rw [← mulVec_single_one]
+      apply h
+      refine mem_integerVectors_iff.mpr ⟨Pi.single j 1, ?_⟩
+      funext i
+      simp [Pi.single_apply]
+    choose z hz using fun j ↦ mem_integerVectors_iff.mp (hcol j)
+    refine ⟨fun i j ↦ z j i, ?_⟩
+    ext i j
+    exact congrFun (hz j) i
+
+private lemma elementary_column_iff_transpose_row (E : Matrix (Fin n) (Fin n) ℤ) :
+    E.IsElementaryUnimodularColumnMatrix ↔ Eᵀ.IsElementaryUnimodularRowMatrix := by
+  have neg (i : Fin n) : (columnNegMatrix i)ᵀ = rowNegMatrix i := by
+    rw [columnNegMatrix_eq_diagonal, diagonal_transpose]
+    rfl
+  have add (i j : Fin n) (c : ℤ) (hij : i ≠ j) :
+      (columnAddMatrix i j c)ᵀ = rowAddMatrix j i c := by
+    rw [rowAddMatrix_eq_transvection _ _ _ hij.symm]
+    simp [columnAddMatrix, transvection]
+  constructor
+  · rintro (⟨i, j, hij, rfl⟩ | ⟨i, rfl⟩ | ⟨i, j, c, hij, rfl⟩)
+    · exact .inl ⟨i, j, hij, transpose_swap i j⟩
+    · exact .inr (.inl ⟨i, neg i⟩)
+    · exact .inr (.inr ⟨j, i, c, hij.symm, add i j c hij⟩)
+  · rintro (⟨i, j, hij, he⟩ | ⟨i, he⟩ | ⟨i, j, c, hij, he⟩)
+    · exact .inl ⟨i, j, hij, transpose_injective (he.trans (transpose_swap i j).symm)⟩
+    · exact .inr (.inl ⟨i, transpose_injective (he.trans (neg i).symm)⟩)
+    · exact .inr (.inr ⟨j, i, c, hij.symm,
+        transpose_injective (he.trans (add j i c hij.symm).symm)⟩)
+
+/-- Transposition converts successive left row multiplications to right column
+multiplications in the same chronological order. -/
+private lemma transpose_row_fold (ops : List (Matrix (Fin n) (Fin n) ℤ))
+    (A : Matrix (Fin n) (Fin n) ℤ) :
+    (ops.foldl (fun X E ↦ E * X) A)ᵀ = (ops.map transpose).foldl (· * ·) Aᵀ := by
+  induction ops generalizing A with
+  | nil => rfl
+  | cons E ops ih => simp only [List.foldl_cons, List.map_cons, ih, transpose_mul]
+
+/-- Lemma 1.16 (i) ↔ (v), in the column convention of Remark 1.15. -/
+theorem isUnimodularReal_iff_reachableByUnimodularColumnOps (U : Matrix (Fin n) (Fin n) ℝ) :
+    U.IsUnimodularReal ↔ U.reachableByUnimodularColumnOps := by
+  constructor
+  · intro h
+    obtain ⟨A, rfl⟩ := h.1
+    have hd : IsUnit Aᵀ.det := by
+      rw [det_transpose]
+      exact (isUnimodularReal_map_iff A).mp h
+    obtain ⟨ops, hops, hfold⟩ := (isUnit_det_iff_reachableByUnimodularRowOps Aᵀ).mp hd
+    refine ⟨ops.map transpose, ?_, ?_⟩
+    · intro E hE
+      obtain ⟨M, hM, rfl⟩ := List.mem_map.mp hE
+      rw [elementary_column_iff_transpose_row, transpose_transpose]
+      exact hops M hM
+    · have ht := transpose_row_fold ops 1
+      rw [hfold, transpose_transpose, transpose_one] at ht
+      rw [← ht]
+  · rintro ⟨ops, hops, rfl⟩
+    apply (isUnimodularReal_map_iff _).mpr
+    rw [← det_transpose, isUnit_det_iff_reachableByUnimodularRowOps]
+    refine ⟨ops.map transpose, ?_, ?_⟩
+    · intro E hE
+      obtain ⟨M, hM, rfl⟩ := List.mem_map.mp hE
+      exact (elementary_column_iff_transpose_row M).mp (hops M hM)
+    · apply transpose_injective
+      simp [transpose_row_fold, List.map_map, Function.comp_def]
+
+/-- Lemma 1.16 (p. 32). The five characterizations for a nonsingular real square matrix. -/
+theorem lemma_1_16 (U : Matrix (Fin n) (Fin n) ℝ) (hU : U.det ≠ 0) :
+    List.TFAE [U.IsUnimodularReal,
+      U.HasIntegralEntries ∧ U⁻¹.HasIntegralEntries,
+      U⁻¹.IsUnimodularReal,
+      ∀ x : Fin n → ℝ, U *ᵥ x ∈ ℤ^n ↔ x ∈ ℤ^n,
+      U.reachableByUnimodularColumnOps] := by
+  have hu := isUnit_iff_ne_zero.mpr hU
+  tfae_have 1 ↔ 2 := isUnimodularReal_iff_integral_and_inverse U hU
+  tfae_have 3 ↔ 2 := by
+    rw [isUnimodularReal_iff_integral_and_inverse U⁻¹ (U.isUnit_nonsing_inv_det hu).ne_zero,
+      nonsing_inv_nonsing_inv U hu, and_comm]
+  tfae_have 2 ↔ 4 := by
+    rw [hasIntegralEntries_iff_maps_integerVectors, hasIntegralEntries_iff_maps_integerVectors]
+    constructor
+    · rintro ⟨hf, hg⟩ x
+      refine ⟨fun hx ↦ ?_, hf x⟩
+      simpa only [mulVec_mulVec, U.nonsing_inv_mul hu, one_mulVec] using hg _ hx
+    · intro h
+      refine ⟨fun x ↦ (h x).mpr, fun y hy ↦ (h _).mp ?_⟩
+      rwa [mulVec_mulVec, U.mul_nonsing_inv hu, one_mulVec]
+  tfae_have 1 ↔ 5 := isUnimodularReal_iff_reachableByUnimodularColumnOps U
+  tfae_finish
+
+end Lemma116
 
 end Matrix

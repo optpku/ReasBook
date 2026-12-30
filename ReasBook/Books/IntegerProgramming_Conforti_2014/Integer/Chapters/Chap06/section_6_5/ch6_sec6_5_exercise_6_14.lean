@@ -892,7 +892,7 @@ lemma coordinateUnitStrip_disjoint_nonnegativeIntegerVectors
 
 /-- Helper for Exercise 6.14: the proposed universal disjointness principle for maximal
 `ℤ_+^2`-free, non-lattice-free sets is false. -/
-lemma disjoint_strictPositiveOrthant_of_maximalNonnegativeIntegerFree
+lemma disjoint_strictPositiveOrthant_of_maximalNonnegativeIntegerFree :
     ¬ ∀ K : Set R2,
       is_maximal_nonnegative_integer_free K →
         ¬ is_lattice_free K → Disjoint (interior K) (Set.Ioi (0 : R2)) := by
@@ -1050,8 +1050,9 @@ lemma separatorVector_of_disjointStrictPositiveOrthant
   have hxle : f x ≤ 0 := (hKle x hx).trans hu_nonpos
   simpa [nonnegative_supporting_halfspace, hrepr x] using hxle
 
-/-- remote integer-programming sorry cleanup Integer/Chapters/Chap06/section_6_5/ch6_sec6_5_exercise_6_14.lean -/
-theorem maximal_nonnegative_integer_free_not_lattice_free_iff
+/-- Supporting halfspaces give a sufficient condition. The three-facet example
+above rules out the converse. -/
+theorem maximal_nonnegative_integer_free_not_lattice_free_of_supporting_halfspace
     {K : Set R2} :
     (∃ a : R2, a ∈ Set.Ici (0 : R2) \ {0} ∧ K = nonnegative_supporting_halfspace a) →
       is_maximal_nonnegative_integer_free K ∧ ¬ is_lattice_free K := by
@@ -1059,8 +1060,73 @@ theorem maximal_nonnegative_integer_free_not_lattice_free_iff
   have ha_nonneg : 0 ≤ a := ha_mem.1
   have ha : a ≠ 0 := by
     simpa using ha_mem.2
-  -- The verified halfspace side of Exercise 6.14 is the only universal implication supported by
-  -- the checked geometry in this file.
   exact nonnegativeSupportingHalfspace_maximal_and_notLatticeFree ha_nonneg ha
+
+/-- The exterior is covered by rays from interior points through
+nonnegative lattice points. This tests points and rays of K alone. -/
+def exterior_hits (K : Set R2) : Prop :=
+  ∀ x ∉ K, ∃ m : Fin 2 → ℕ, ∃ ε : ℝ, 0 < ε ∧
+    (Nat.cast ∘ m : R2) + ε • ((Nat.cast ∘ m : R2) - x) ∈ interior K
+
+/-- Exact characterization, including sets other than supporting halfspaces. -/
+theorem maximal_nonnegative_integer_free_not_lattice_free_iff {K : Set R2} :
+    (is_maximal_nonnegative_integer_free K ∧ ¬ is_lattice_free K) ↔
+    Convex ℝ K ∧ is_nonnegative_integer_free K ∧
+      (∃ z : Fin 2 → ℤ, (Int.cast ∘ z : R2) ∈ interior K) ∧ exterior_hits K := by
+  constructor
+  · rintro ⟨hm,hn⟩
+    rw [is_lattice_free_iff] at hn
+    push Not at hn
+    refine ⟨hm.convex,hm.free,hn,?_⟩
+    obtain ⟨w,hw⟩ := hn
+    let y : R2 := Int.cast ∘ w
+    have hy : y ∈ interior K := hw
+    intro x hx
+    let H := convexHull ℝ (insert x K)
+    have sub : K ⊆ H := (Set.subset_insert _ _).trans (subset_convexHull ℝ _)
+    have bad : ¬ is_nonnegative_integer_free H := by
+      intro hf
+      have eq := hm.eq_of_subset sub (convex_convexHull ℝ _) hf
+      have h : x ∈ H := subset_convexHull ℝ _ (Set.mem_insert x K)
+      exact hx (eq ▸ h)
+    rw [is_nonnegative_integer_free_iff] at bad
+    push Not at bad
+    obtain ⟨m,hz⟩ := bad
+    let z : R2 := Nat.cast ∘ m
+    obtain ⟨δ,hd,hdz⟩ := exists_pos_extrapolation_mem_open (y := y) isOpen_interior hz
+    have hh : z + δ • (z - y) ∈ H := interior_subset hdz
+    unfold H at hh
+    rw [convexHull_insert (𝕜 := ℝ) ⟨y,interior_subset hy⟩,
+      hm.convex.convexHull_eq,mem_convexJoin] at hh
+    obtain ⟨x',hx',k,hk,a,b,ha,hb,hab,hp⟩ := hh
+    have ex : x' = x := hx'
+    subst x'
+    have pos : 0 < b + δ := by linarith
+    have comb := hm.convex.combo_interior_self_mem_interior hy hk
+      (div_pos hd pos) (div_nonneg hb pos.le)
+      (show δ / (b+δ) + b / (b+δ) = 1 by field_simp; ring)
+    have eq : (δ / (b+δ)) • y + (b / (b+δ)) • k = z + (a / (b+δ)) • (z-x) := by
+      funext i
+      have h := congrFun hp i
+      simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul] at h ⊢
+      field_simp
+      nlinarith [congrArg (fun t : ℝ => t * z i) hab]
+    rw [eq] at comb
+    have pa : 0 < a := by
+      by_contra! h
+      have az := le_antisymm h ha
+      simp [az] at comb
+      exact (is_nonnegative_integer_free_iff.mp hm.free m) comb
+    exact ⟨m,_,div_pos pa pos,comb⟩
+  · rintro ⟨hc,hf,⟨w,hw⟩,hits⟩
+    refine ⟨is_maximal_nonnegative_integer_free_iff.mpr ⟨hc,hf,?_⟩,
+      fun h => is_lattice_free_iff.mp h w hw⟩
+    intro L sub conv free
+    apply Set.Subset.antisymm _ sub
+    intro x hx
+    by_contra out
+    obtain ⟨m,ε,pos,hm⟩ := hits x out
+    exact is_nonnegative_integer_free_iff.mp free m
+      (mem_interior_of_extrapolatedInteriorPoint conv hx pos (interior_mono sub hm))
 
 end Exercise614

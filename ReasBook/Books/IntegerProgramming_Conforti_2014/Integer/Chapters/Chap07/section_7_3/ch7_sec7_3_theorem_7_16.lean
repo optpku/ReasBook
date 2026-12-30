@@ -2565,7 +2565,7 @@ theorem flowCoverLiftedFace_isExposed
     · rintro ⟨hp, hpEq⟩
       exact ⟨hp, by linarith⟩
   have hexposed : IsExposed ℝ P F := by
-    rw [hfaceEq, separatorEqualitySet_eq_toExposed_of_mem hvalidLinear hqP hqEq]
+    rw [hfaceEq, FlowCover79.separatorEqualitySet_eq_toExposed_of_mem hvalidLinear hqP hqEq]
     exact ContinuousLinearMap.toExposed.isExposed
   simpa only [P, F] using hexposed
 

@@ -136,4 +136,12 @@ theorem lovaszBasisReductionAlgorithmSpec
     exact A.reducedBasisAtTermination B
   · refine ⟨A.polynomial_iteration_bound, A.polynomial_bit_bound⟩
 
+/-- Legacy terminal contract kept for the explicit incompatibility tests. -/
+structure LegacyReduction.Algorithm (n : ℕ) extends LovaszBasisReductionAlgorithm n where
+  strict_terminal : ∀ B, LegacyReduction.conditionII (basisAt B (terminationIndex B))
+
+theorem LegacyReduction.Algorithm.strict_reduced {n : ℕ} (A : LegacyReduction.Algorithm n)
+    (B : RationalBasis n) : LegacyReduction.Reduced (A.basisAt B (A.terminationIndex B)) :=
+  ⟨A.termination_condition_i B, A.strict_terminal B⟩
+
 end Theorem96Reduction

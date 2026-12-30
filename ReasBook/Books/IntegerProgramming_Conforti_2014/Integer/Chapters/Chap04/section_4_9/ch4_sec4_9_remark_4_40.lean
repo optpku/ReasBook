@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_9.ch4_sec4_9_theorem_4_39
 
 open scoped Matrix
 
@@ -201,3 +202,74 @@ theorem remark_4_40_convexHull_line_union_point_not_closed :
   simp at hfirst
 
 end Remark440
+
+namespace Balas440
+open scoped Pointwise
+variable {n k : ℕ}
+
+abbrev Variables (n k : ℕ) := (Fin n → ℝ) × (Fin k → Fin n → ℝ) × (Fin k → ℝ)
+abbrev Inequalities (m : Fin k → ℕ) := (Σ i : Fin k, Fin (m i)) ⊕ Fin k
+abbrev Equations (n : ℕ) := Fin n ⊕ Unit
+
+/-- Residuals of the homogenized rows and the sign constraints on the weights. -/
+noncomputable def ineq (m : Fin k → ℕ) (A : ∀ i, Matrix (Fin (m i)) (Fin n) ℝ)
+    (b : ∀ i, Fin (m i) → ℝ) (z : Variables n k) : Inequalities m → ℝ :=
+  Sum.elim (fun ij => (A ij.1 *ᵥ z.2.1 ij.1) ij.2 - z.2.2 ij.1 * b ij.1 ij.2)
+    (fun i => -z.2.2 i)
+
+noncomputable def eqn (z : Variables n k) : Equations n → ℝ :=
+  Sum.elim (fun j => (∑ i, z.2.1 i) j - z.1 j) (fun _ => (∑ i, z.2.2 i) - 1)
+
+theorem rows_iff (m : Fin k → ℕ) (A : ∀ i, Matrix (Fin (m i)) (Fin n) ℝ)
+    (b : ∀ i, Fin (m i) → ℝ) (z : Variables n k) :
+    z ∈ balas_lifted_polyhedron m A b ↔ ineq m A b z ≤ 0 ∧ eqn z = 0 := by
+  constructor
+  · rintro ⟨ha,hx,hd,hn⟩
+    constructor
+    · rintro (⟨i,j⟩|i)
+      · exact sub_nonpos.mpr (ha i j)
+      · exact neg_nonpos.mpr (hn i)
+    · funext j
+      cases j with
+      | inl a => exact sub_eq_zero.mpr (congrFun hx a)
+      | inr => exact sub_eq_zero.mpr hd
+  · rintro ⟨ha,he⟩
+    refine ⟨fun i j => sub_nonpos.mp (ha (.inl ⟨i,j⟩)),?_,?_,
+      fun i => neg_nonpos.mp (ha (.inr i))⟩
+    · exact funext fun j => sub_eq_zero.mp (congrFun he (.inl j))
+    · exact sub_eq_zero.mp (congrFun he (.inr ()))
+
+/-- The size is independent of feasibility and of the chosen generators. -/
+theorem system_size (n : ℕ) (m : Fin k → ℕ) :
+    Module.finrank ℝ (Variables n k) = n*k+n+k ∧
+    Fintype.card (Inequalities m) = (∑ i, m i)+k ∧
+    Fintype.card (Equations n) = n+1 ∧
+    Fintype.card (Inequalities m ⊕ (Equations n × Bool)) = (∑ i, m i)+k+2*(n+1) := by
+  refine ⟨?_,?_,?_,?_⟩
+  · simp [Variables,Module.finrank_prod,Module.finrank_pi_fintype]
+    ring
+  · simp [Inequalities,Fintype.card_sigma]
+  · simp [Equations]
+  · simp [Inequalities,Equations,Fintype.card_sigma,mul_comm]
+
+/-- Remark 4.40. Count scalar variables, inequality rows, and equality rows
+of the actual extension (4.31). The last count also records the size after
+each equation is written as a pair of opposite inequalities. -/
+theorem projection_and_size (m : Fin k → ℕ) (A : ∀ i, Matrix (Fin (m i)) (Fin n) ℝ)
+    (b : ∀ i, Fin (m i) → ℝ) (V R : Fin k → Finset (Fin n → ℝ))
+    (hR : ∀ i, polyhedron_le_set (A i) 0 =
+      (PointedCone.hull ℝ (R i : Set (Fin n → ℝ)) : Set (Fin n → ℝ)))
+    (hV : ∀ i, polyhedron_le_set (A i) (b i) ≠ ∅ →
+      polyhedron_le_set (A i) (b i) = convexHull ℝ (V i : Set (Fin n → ℝ)) +
+        (PointedCone.hull ℝ (R i : Set (Fin n → ℝ)) : Set (Fin n → ℝ))) :
+    balas_union_polyhedron m A b V R =
+      Prod.fst '' {z : Variables n k | ineq m A b z ≤ 0 ∧ eqn z = 0} ∧
+    Module.finrank ℝ (Variables n k) = n*k+n+k ∧
+    Fintype.card (Inequalities m) = (∑ i, m i)+k ∧
+    Fintype.card (Equations n) = n+1 ∧
+    Fintype.card (Inequalities m ⊕ (Equations n × Bool)) = (∑ i, m i)+k+2*(n+1) := by
+  refine ⟨?_,system_size n m⟩
+  rw [balas_union_polyhedron_eq_x_projection m A b V R hR hV]
+  exact congrArg (Set.image Prod.fst) (Set.ext (rows_iff m A b))
+
+end Balas440

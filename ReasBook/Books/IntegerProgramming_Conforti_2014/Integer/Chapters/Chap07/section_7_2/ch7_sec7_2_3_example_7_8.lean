@@ -51,80 +51,118 @@ theorem example_7_8_base_coefficients_eq :
   ext j
   by_cases hj : j ∈ cover <;> simp [base_coefficients, lifted_cover_inequality_coeff, hj]
 
-/-- In Example 7.8, the lifted coefficients produced from the Section 7.2.2 lifting profile agree
-with the displayed fractional lifted vector from Example 7.3 once the profile takes the value
-`1 / 2` at the residual weight `6`. -/
-theorem example_7_8_lifted_coefficients_eq
-    (hprofile_half : profile 6 = 1 / 2) :
-    lifted_coefficients cover ones weights profile = example_7_3_fractional_lifted_vector := by
-  have hprofile_inv_two : profile 6 = (2 : ℝ)⁻¹ := by
-    simpa using hprofile_half
+/-- Equation (7.12), with λ = 3, breakpoints 5,12,18,22 and
+ρ₁ = 2, ρ₂ = 1, ρ₃ = 0. The value at 12 is still 1, and at 18 still 2. -/
+noncomputable def example_7_8_g (z : ℝ) : ℝ :=
+  if z ≤ 5 then 0 else if z ≤ 7 then (z - 5)/2 else
+  if z ≤ 12 then 1 else if z ≤ 13 then 2 - (13 - z)/2 else
+  if z ≤ 18 then 2 else 3
+
+set_option maxHeartbeats 3000000 in
+theorem example_7_8_g_super : is_superadditive_on_Icc example_7_8_g capacity := by
+  intro u v hu hv huv
+  simp only [Set.mem_Icc] at hu hv huv
+  unfold example_7_8_g
+  grind (splits := 25) only
+
+set_option maxHeartbeats 1500000 in
+private lemma example_7_8_bound {z : ℝ} (hz : 0 ≤ z) {x : Fin 7 → ℝ}
+    (hx : x ∈ zero_one_knapsack_set weights (capacity - z)) :
+    base_coefficients cover ones ⬝ᵥ x + example_7_8_g z ≤ rhs := by
+  obtain ⟨hb,hw⟩ := (mem_zero_one_knapsack_set_iff _ _ _).mp hx
+  have hn (i : Fin 7) : 0 ≤ x i := by rcases hb i with h|h <;> simp [h]
+  have ht : 0 ≤ 6 * x 4 + 6 * x 5 + 6 * x 6 := by
+    have := hn 4
+    have := hn 5
+    have := hn 6
+    positivity
+  norm_num [Fin.sum_univ_succ, example_7_3_weights, example_7_3_weights_nat, dotProduct,
+    base_coefficients, Finset.piecewise, example_7_3_cover_set] at hw ⊢
+  rw [show (Fin.succ (2 : Fin 6)) = 3 by rfl, show (Fin.succ (2 : Fin 5)).succ = 4 by rfl,
+      show (Fin.succ (2 : Fin 4)).succ.succ = 5 by rfl,
+      show (Fin.succ (2 : Fin 3)).succ.succ.succ = 6 by rfl] at hw ⊢
+  have h0 := hb 0
+  have h1 := hb 1
+  have h2 := hb 2
+  have h3 := hb 3
+  unfold example_7_8_g
+  grind (splits := 25) only
+
+theorem example_7_8_base_valid :
+    is_valid_inequality knapsack (base_coefficients cover ones) rhs := by
+  rw [is_valid_inequality_iff]
+  intro x hx
+  simpa [example_7_8_g] using example_7_8_bound (z := 0) le_rfl (x := x) (by simpa using hx)
+
+theorem example_7_8_g_le_profile {z : ℝ} (hz : z ∈ Set.Icc (0 : ℝ) capacity) :
+    example_7_8_g z ≤ profile z := by
+  unfold lifting_profile
+  apply le_sub_comm.mpr
+  apply csSup_le
+  · refine ⟨0, 0, ?_, fun _ _ => rfl, by simp⟩
+    rw [mem_zero_one_knapsack_set_iff]
+    exact ⟨fun _ => Or.inl rfl, by simpa using sub_nonneg.mpr hz.2⟩
+  · rintro _ ⟨x,hx,_,rfl⟩
+    exact le_sub_iff_add_le.mpr (example_7_8_bound hz.1 hx)
+
+theorem example_7_8_profile_six : profile 6 = 1 := by
+  have h : IsGreatest {r : ℝ | ∃ x : Fin 7 → ℝ,
+      x ∈ zero_one_knapsack_set weights (capacity - 6) ∧
+      (∀ j, j ∉ cover → x j = 0) ∧
+      r = base_coefficients cover ones ⬝ᵥ x} 2 := by
+    constructor
+    · refine ⟨![1,1,0,0,0,0,0], ?_, ?_, ?_⟩
+      · rw [mem_zero_one_knapsack_set_iff]
+        constructor
+        · intro j
+          fin_cases j <;> simp
+        · norm_num [Fin.sum_univ_succ, example_7_3_weights, example_7_3_weights_nat, dotProduct]
+      · intro j
+        fin_cases j <;> simp [example_7_3_cover_set]
+      · norm_num [dotProduct, Fin.sum_univ_succ, base_coefficients, Finset.piecewise, example_7_3_cover_set]
+    · rintro r ⟨x,hx,hc,rfl⟩
+      rw [mem_zero_one_knapsack_set_iff] at hx
+      obtain ⟨hb,hw⟩ := hx
+      have h4 := hc 4 (by decide)
+      have h5 := hc 5 (by decide)
+      have h6 := hc 6 (by decide)
+      norm_num [Fin.sum_univ_succ, example_7_3_weights, example_7_3_weights_nat, dotProduct,
+        base_coefficients, Finset.piecewise, example_7_3_cover_set,h4,h5,h6] at hw ⊢
+      rw [show (Fin.succ (2 : Fin 6)) = 3 by rfl, show (Fin.succ (2 : Fin 5)).succ = 4 by rfl,
+        show (Fin.succ (2 : Fin 4)).succ.succ = 5 by rfl, show (Fin.succ (2 : Fin 3)).succ.succ.succ = 6 by rfl] at hw ⊢
+      norm_num [h4,h5,h6] at hw ⊢
+      rcases hb 0 with h0|h0 <;> rcases hb 1 with h1|h1 <;>
+        rcases hb 2 with h2|h2 <;> rcases hb 3 with h3|h3 <;>
+        norm_num [h0,h1,h2,h3] at ⊢ <;> norm_num [h0,h1,h2,h3] at hw
+  unfold lifting_profile
+  rw [h.csSup_eq]
+  norm_num
+
+theorem example_7_8_g_six : example_7_8_g 6 = 1 / 2 := by norm_num [example_7_8_g]
+
+theorem example_7_8_lifted_coefficients_eq :
+    lifted_coefficients cover ones weights example_7_8_g = example_7_3_fractional_lifted_vector := by
   ext j
-  fin_cases j
-  · simp [lifted_coefficients, example_7_3_fractional_lifted_vector, lifted_cover_inequality_coeff,
-      example_7_3_cover_set]
-  · simp [lifted_coefficients, example_7_3_fractional_lifted_vector, lifted_cover_inequality_coeff,
-      example_7_3_cover_set]
-  · simp [lifted_coefficients, example_7_3_fractional_lifted_vector, lifted_cover_inequality_coeff,
-      example_7_3_cover_set]
-  · simp [lifted_coefficients, example_7_3_fractional_lifted_vector, lifted_cover_inequality_coeff,
-      example_7_3_cover_set]
-  · simpa [lifted_coefficients, example_7_3_fractional_lifted_vector,
-      lifted_cover_inequality_coeff, example_7_3_cover_set, example_7_3_weights,
-      example_7_3_weights_nat] using hprofile_inv_two
-  · simpa [lifted_coefficients, example_7_3_fractional_lifted_vector,
-      lifted_cover_inequality_coeff, example_7_3_cover_set, example_7_3_weights,
-      example_7_3_weights_nat] using hprofile_inv_two
-  · simpa [lifted_coefficients, example_7_3_fractional_lifted_vector,
-      lifted_cover_inequality_coeff, example_7_3_cover_set, example_7_3_weights,
-      example_7_3_weights_nat] using hprofile_inv_two
+  by_cases hj : j ∈ cover
+  · simp [hj, example_7_3_fractional_lifted_vector, lifted_cover_inequality_coeff]
+  · rw [lifted_coefficients_apply_of_not_mem hj, example_7_8_weight_eq_six_of_not_mem_cover hj,
+      example_7_8_g_six]
+    fin_cases j <;> simp [example_7_3_cover_set, example_7_3_fractional_lifted_vector,
+      lifted_cover_inequality_coeff] at hj ⊢
 
-/-- Example 7.8 rewritten in the canonical Section 7.2.2 owner language:
-the base inequality is supplied as `base_coefficients cover ones ≤ rhs`, and the example data
-itself discharges the interval side condition from Theorem 7.7. -/
-theorem example_7_8_sequence_independent_lifting_of_base_coefficients
-    (hbase : is_valid_inequality knapsack (base_coefficients cover ones) rhs)
-    (hf_super : is_superadditive_on_Icc profile capacity)
-    (hprofile_half : profile 6 = 1 / 2) :
-    is_unique_maximal_lifting_of_base_inequality knapsack cover ones rhs
-      example_7_3_fractional_lifted_vector := by
-  have hcover_nonneg : ∀ ⦃j : Fin 7⦄, j ∈ cover → 0 ≤ weights j := by
-    intro j hj
-    exact example_7_8_weight_nonneg_of_mem_cover hj
-  have hweights : ∀ ⦃j : Fin 7⦄, j ∉ cover → weights j ∈ Set.Icc (0 : ℝ) capacity := by
-    intro j hj
-    exact example_7_8_weight_mem_Icc_of_not_mem_cover hj
-  simpa [example_7_8_lifted_coefficients_eq hprofile_half] using
-    lifting_profile_is_unique_maximal_lifting
-      weights capacity cover ones rhs
-      hbase hcover_nonneg hweights hf_super
-
-/-- Example 7.8. For the binary knapsack set
-`8x_1 + 7x_2 + 6x_3 + 4x_4 + 6x_5 + 6x_6 + 6x_7 ≤ 22`, the cover
-`C = {1,2,3,4}` from Example 7.3 has the sequence-independent lifting
-`x_1 + x_2 + x_3 + x_4 + (1/2)x_5 + (1/2)x_6 + (1/2)x_7 ≤ 3`. This is the
-source-facing specialization of the Section 7.2.2 owner
-`is_unique_maximal_lifting_of_base_inequality`. -/
-theorem example_7_8_sequence_independent_lifting
-    (hbase : is_valid_inequality knapsack (lifted_cover_inequality_coeff cover 0) rhs)
-    (hf_super : is_superadditive_on_Icc profile capacity)
-    (hprofile_half : profile 6 = 1 / 2) :
-    is_unique_maximal_lifting_of_base_inequality knapsack cover ones rhs
-      example_7_3_fractional_lifted_vector := by
-  have hbase' : is_valid_inequality knapsack (base_coefficients cover ones) rhs := by
-    simpa [example_7_8_base_coefficients_eq] using hbase
-  exact
-    example_7_8_sequence_independent_lifting_of_base_coefficients hbase' hf_super hprofile_half
-
-/-- Consequently, the displayed fractional inequality of Example 7.8 is valid for the binary
-knapsack set from Example 7.3. -/
-theorem example_7_8_sequence_independent_lifting_valid
-    (hbase : is_valid_inequality knapsack (lifted_cover_inequality_coeff cover 0) rhs)
-    (hf_super : is_superadditive_on_Icc profile capacity)
-    (hprofile_half : profile 6 = 1 / 2) :
+/-- The first assertion of Theorem 7.7 applies to g, not to f. -/
+theorem example_7_8_sequence_independent_lifting_valid :
     is_valid_inequality knapsack example_7_3_fractional_lifted_vector rhs := by
-  exact
-    (example_7_8_sequence_independent_lifting hbase hf_super hprofile_half).is_lifting
-      |>.is_valid_inequality
+  rw [← example_7_8_lifted_coefficients_eq]
+  exact superadditive_lift_valid weights capacity cover ones rhs example_7_8_g
+    example_7_8_base_valid (fun _ h => example_7_8_weight_nonneg_of_mem_cover h)
+    (fun _ h => example_7_8_weight_mem_Icc_of_not_mem_cover h) example_7_8_g_super
+    (fun _ hz => example_7_8_g_le_profile hz)
+
+theorem example_7_8_sequence_independent_lifting :
+    is_lifting_of_base_inequality knapsack cover ones rhs example_7_3_fractional_lifted_vector := by
+  refine ⟨example_7_8_sequence_independent_lifting_valid, ?_⟩
+  rw [← example_7_8_lifted_coefficients_eq]
+  exact fun _ hj => lifted_coefficients_apply_of_mem hj
 
 end Example78

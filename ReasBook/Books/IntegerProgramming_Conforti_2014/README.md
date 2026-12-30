@@ -16,18 +16,17 @@ that textbook notice is not the copyright notice for the Lean implementation.
 - Exact toolchain: leanprover/lean4:v4.30.0; mathlib v4.30.0
 - Original mathlib commit: c5ea00351c28e24afc9f0f84379aa41082b1188f
 
-Source is the terminal M2F Job 2907 snapshot, archive SHA256
+The original import used M2F Job 2907, archive SHA256
 f3012f19df9a9ec24b75703566016068893bfe542edc8d839b765c3a23b948ee.
-Internal import paths are prefixed with IntegerProgramming_Conforti_2014 for the branch's Books layout.
-Proof bodies, theorem names and mathematical statements are preserved; 14 pre-existing trailing-whitespace lines were trimmed.
-Book.lean imports all 1064 chapter modules; the library uses srcDir := "Books".
+This revision updates definitions, proof bodies, executable programs and imports.
+See [the validation record](VALIDATION.md) for the scope of these changes.
 
 ## Contributors and attribution
 
 ### Confirmed formalization attribution
 
 - **Ziyu Wang, Zaiwen Wen** — project formalization contributors, explicitly
-  confirmed by the submitter on 2026-11-04. The 1010 first-party chapter/support/
+  confirmed by the submitter on 2026-11-04. The original 1,010 first-party chapter/support/
   integration modules use this confirmed project-level attribution. It records
   project contributions rather than individual authorship of every line. GitHub
   accounts and personal copyright ownership have not been inferred.
@@ -45,41 +44,31 @@ existing Analysis II and Nesterov project-attribution format on ReasBook v4.30.0
 Historical contributor records in the v4.26.0 source and main catalog remain intact;
 they are not silently assigned to these candidate files.
 
-All 1065 Lean files now have an opening Authors: and Apache 2.0 notice before module/imports.
-The official current-main author-header checker passes: 1065 files checked, 0 invalid.
-Run python3 scripts/sync_lean_headers.py --check from this project directory to check
-that re-generated source retains the same headers; omit --check to restore them.
-First-party legacy files use Authors plus license and the cited project-level attribution.
-No new individual Copyright holder is invented where ownership was not supplied.
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the original DPRM notices,
-their exact file scope and the original textbook's distinct bibliographic copyright.
+The repository author-header check covers all 2,659 Lean files. New first-party
+files use the project's attribution convention. Code and proofs in this update
+were prepared with AI assistance. The header describes the project's credited
+contributors. See [third-party notices](THIRD_PARTY_NOTICES.md) for upstream
+DPRM attribution.
 
 ## Coverage
 
-All received source modules under Chap01 through Chap10 are included. No module
-from that tree is intentionally omitted. An independent comparison with every
-statement/exercise of the printed textbook has not been performed; coverage of
-unrepresented textbook material is unknown. Documentation, Verso and theorem-map
-publication for this candidate is not claimed.
+Chapters 1–10, with 2,620 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 lacks the stated search time bound. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.
+
+The Chapter 9 reduction condition (9.4)(ii) uses the printed squared-norm
+coefficient 3/4. This changes the meaning of some statements relative to the
+previous release. Corrected versions and counterexamples address specified
+interpretations of the text. Success of the Lean checks alone does not show
+equivalence to every printed assertion.
 
 ## Statistics and proof status
 
-- Source command declarations: 17,080; theorem/lemma/example: 13,030; other: 4,050.
-- Lean source: 1065 files, 469,843 lines (1064 chapter modules plus Book.lean).
-- Counts are commands beginning on a line after masking nested comments/strings,
-  not expanded kernel declarations or generated structure fields/constructors.
-- Source code tokens: sorry=0, admit=0, direct sorryAx=0, axiom=0, constant=0.
-  Raw words in comments are excluded.
-- Original unfinished targets: 5/5 have proof bodies; all 3 edited files passed
-  remote Lean compilation and were published before import-path relocation.
-- Explicit final axiom outputs cover **2/5 original targets**. Three outputs are
-  missing, as listed in VALIDATION.md; this is not a claim that those targets failed.
-- Full-book kernel proof completion is not established; metadata proof_completion
-  is null. The relocated Book.lean root has not been compiled. Original default
-  roots imported only Mathlib and covered no chapters.
-
-## Validation
-
-See VALIDATION.md for remote compile/axiom evidence and integration checks.
-Metadata/schema, static import closure and placeholder checks are performed locally.
-No new proof task or local proof-search pipeline is started by this contribution.
+- The book directory contains 2,659 Lean files and 649,836 lines, including
+  Book.lean and the historical audit copies.
+- A line-based scan after masking comments and strings counted 34,670 declaration
+  commands, including 23,368 theorems, lemmas and examples and 11,302 other
+  declarations. It found no uses of sorry or admit in code.
+- Lean kernel replay covered 49,508 distinct theorem names in the chapter import
+  closure, including generated and private theorems. The axiom walk found only
+  propext, Classical.choice and Quot.sound.
+- Overall textbook proof completion is ungraded. The metadata leaves that field
+  null because command counts include helper results, repairs and counterexamples.

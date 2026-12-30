@@ -64,7 +64,7 @@ theorem next_sequential_lifting_coefficient_eq
 
 /-- The recursive coefficient vector produced by sequentially lifting the variables listed in
 `σ`, starting from the base inequality supported on `C`. -/
-private def sequential_lifting_coefficientsAux
+def sequential_lifting_coefficientsAux
     [Fintype ι]
     (S : Set (ι → ℝ))
     (C : Finset ι)

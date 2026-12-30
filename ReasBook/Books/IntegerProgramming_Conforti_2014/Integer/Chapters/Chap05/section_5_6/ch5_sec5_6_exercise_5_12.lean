@@ -302,4 +302,47 @@ theorem periodic_gomory_fractional_cutting_plane_method_terminates
   exact hnever (A.checkpoint T) ((A.toGomoryLexicographicCuttingPlaneMethodOfNoStop_stopsAt_iff
     hnever T).mp hT)
 
+namespace PeriodicTableau
+
+variable {n : ℕ} {Ω : Type}
+
+/-- At a checkpoint the lex tableau is evaluated on the actual relaxation
+Q. The map z reads the nonbasic columns (including any previous slacks).
+The update Q' retains the cut (5.29). -/
+structure Rule (proj : Ω → Fin (n + 1) → ℝ) (x : Ω) (Q Q' : Set Ω) where
+  m : ℕ
+  a : Fin (n + 1) → Fin m → ℝ
+  z : Ω → Fin m → ℝ
+  nonneg : ∀ y ∈ Q, ∀ j, 0 ≤ z y j
+  lexBasis : ∀ j, (∀ i, a i j = 0) ∨
+    ∃ h, 0 < a h j ∧ ∀ i, i < h → a i j = 0
+  tableau : ∀ y ∈ Q, ∀ i, proj y i + ∑ j, a i j * z y j = proj x i
+  row : Fin (n + 1)
+  fractional : proj x row ∉ Set.range (Int.cast : ℤ → ℝ)
+  first : ∀ i, i < row → proj x i ∈ Set.range (Int.cast : ℤ → ℝ)
+  cut : ∀ y ∈ Q', proj y row + ∑ j, (⌊a row j⌋ : ℝ) * z y j ≤ (⌊proj x row⌋ : ℝ)
+
+/-- Exercise 5.12. Intermediate cuts only need to shrink the relaxation.
+The point at the next checkpoint therefore satisfies the original tableau
+and the immediately following cut. No progress hypothesis is used. -/
+theorem no_infinite_run (k : ℕ) (hk : 0 < k)
+    (proj : Ω → Fin (n + 1) → ℝ) (v : ℕ → Ω) (Q : ℕ → Set Ω)
+    (hbounded : Bornology.IsBounded (proj '' Q 0))
+    (hfeas : ∀ t, v t ∈ Q t) (hnested : ∀ t, Q (t+1) ⊆ Q t)
+    (rules : ∀ p : ℕ, Rule proj (v ((p+1)*k)) (Q ((p+1)*k)) (Q ((p+1)*k+1))) :
+    False := by
+  have ha : Antitone Q := antitone_nat_of_succ_le hnested
+  apply GomoryTableau.no_infinite_run hbounded (fun p => proj (v ((p+1)*k)))
+    (fun p => ⟨_, ha (Nat.zero_le _) (hfeas ((p+1)*k)), rfl⟩)
+  intro p
+  have hle : (p+1)*k+1 ≤ (p+2)*k := by rw [Nat.succ_mul (p+1)]; omega
+  have hy := ha (Nat.le_of_succ_le hle) (hfeas _)
+  let r := rules p
+  exact {
+    m := r.m, a := r.a, z := r.z (v ((p+2)*k)), nonneg := r.nonneg _ hy,
+    lexBasis := r.lexBasis, tableau := r.tableau _ hy, row := r.row,
+    fractional := r.fractional, first := r.first, cut := r.cut _ (ha hle (hfeas _)) }
+
+end PeriodicTableau
+
 end Exercise512

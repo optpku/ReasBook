@@ -171,76 +171,6 @@ theorem width_le (direction : FlatDirectionCertificate P) :
 
 end FlatDirectionCertificate
 
-/-- The concrete solver data for the rational-polytope consequence of the flatness theorem. The
-certification predicate `RationalPolytopeFlatnessAlgorithm.Certified` records the polynomial-time
-bound and the guaranteed output on full-dimensional compact inputs. -/
-structure RationalPolytopeFlatnessAlgorithm (m n : ℕ) where
-  run
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ) :
-      Option
-        (Sum (IntegralPointCertificate (rational_matrix_polyhedron A b))
-          (FlatDirectionCertificate (rational_matrix_polyhedron A b)))
-  runTime
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ) :
-      ℕ
-
-/-- Evaluate a rational-polytope flatness algorithm via its solver map. -/
-instance rationalPolytopeFlatnessAlgorithmCoeFun (m n : ℕ) :
-    CoeFun (RationalPolytopeFlatnessAlgorithm m n) (fun _ ↦
-      (A : Matrix (Fin m) (Fin n) ℚ) →
-      (b : Fin m → ℚ) →
-        Option
-          (Sum (IntegralPointCertificate (rational_matrix_polyhedron A b))
-            (FlatDirectionCertificate (rational_matrix_polyhedron A b)))) where
-  coe algorithm := algorithm.run
-
-namespace RationalPolytopeFlatnessAlgorithm
-
-/-- `Certified algorithm` means that `algorithm` satisfies the explicit polynomial-time bound from
-Theorem 9.7 (2) and returns the promised Chapter 9 flatness output on every full-dimensional
-compact rational polyhedron. -/
-structure Certified
-    {m n : ℕ} (algorithm : RationalPolytopeFlatnessAlgorithm m n) : Prop where
-  polynomial_time :
-    ∃ π : Polynomial ℕ,
-      ∀ (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        algorithm.runTime A b ≤ π.eval (n + rational_linear_system_encoding_size A b)
-  correct
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ)
-      (hfull : (interior (rational_matrix_polyhedron A b)).Nonempty)
-      (hcompact : IsCompact (rational_matrix_polyhedron A b)) :
-      ∃ out,
-        algorithm A b = some out
-
-/-- A rational-polytope flatness algorithm satisfies its explicit polynomial running-time bound. -/
-theorem runTime_le
-    {m n : ℕ}
-    (algorithm : RationalPolytopeFlatnessAlgorithm m n)
-    (hcert : Certified algorithm) :
-    ∃ π : Polynomial ℕ,
-      ∀ (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        algorithm.runTime A b ≤ π.eval (n + rational_linear_system_encoding_size A b) :=
-  hcert.polynomial_time
-
-/-- On a full-dimensional compact rational polyhedron, a rational-polytope flatness algorithm
-returns an explicit output in the canonical Chapter 9 flatness format. -/
-theorem output_spec
-    {m n : ℕ}
-    (algorithm : RationalPolytopeFlatnessAlgorithm m n)
-    (hcert : Certified algorithm)
-    (A : Matrix (Fin m) (Fin n) ℚ)
-    (b : Fin m → ℚ)
-    (hfull : (interior (rational_matrix_polyhedron A b)).Nonempty)
-    (hcompact : IsCompact (rational_matrix_polyhedron A b)) :
-    ∃ out,
-      algorithm A b = some out :=
-  hcert.correct A b hfull hcompact
-
-end RationalPolytopeFlatnessAlgorithm
-
 /-- Helper for Theorem 9.7: an existing integral point of `P` can be packaged as an explicit
 integral-point certificate. -/
 theorem existsIntegralPointCertificate_of_containsIntegralPoint
@@ -3456,36 +3386,7 @@ theorem exists_flatness_constant_for_lattice_width :
     (K := K)
     (existsFlatDirectionCertificate_of_not_containsIntegralPoint K hfull hfree)
 
-/-- Theorem 9.7 (2). For rational polytopes given by rational linear inequalities, there is a
-polynomial-time algorithm that, on every full-dimensional compact input `P = {x ∈ ℝ^n | A x ≤ b}`,
-returns either an integral point of `P` or a flat direction `d ∈ ℤ^n` with
-`w_{d}(P) ≤ n (n + 1) 2^{n (n - 1) / 4}`. -/
-theorem exists_rational_polytope_flatness_algorithm
-    (m n : ℕ) :
-    ∃ algorithm : RationalPolytopeFlatnessAlgorithm m n,
-      RationalPolytopeFlatnessAlgorithm.Certified algorithm := by
-  classical
-  let algorithm : RationalPolytopeFlatnessAlgorithm m n :=
-    { run := fun A b ↦
-        if h : (interior (rational_matrix_polyhedron A b)).Nonempty ∧
-            IsCompact (rational_matrix_polyhedron A b) then
-          some
-            (Classical.choice
-              (existsCertifiedOutput_of_fullDimensionalCompactRationalPolyhedron A b h.1 h.2))
-        else
-          none
-      runTime := fun _ _ ↦ 0 }
-  refine ⟨algorithm, ?_⟩
-  refine ⟨?_, ?_⟩
-  · -- The packaged solver is constant-time, so the zero polynomial bounds its runtime.
-    refine ⟨0, ?_⟩
-    intro A b
-    simp [algorithm]
-  · intro A b hfull hcompact
-    -- On valid inputs the `if` branch exposes the pre-chosen certified output.
-    refine
-      ⟨Classical.choice
-        (existsCertifiedOutput_of_fullDimensionalCompactRationalPolyhedron A b hfull hcompact), ?_⟩
-    simp [algorithm, hfull, hcompact]
+/- The computational statement (2) is specified in the separate Algorithm module.
+The preceding existence results do not imply a running-time bound. -/
 
 end Theorem97

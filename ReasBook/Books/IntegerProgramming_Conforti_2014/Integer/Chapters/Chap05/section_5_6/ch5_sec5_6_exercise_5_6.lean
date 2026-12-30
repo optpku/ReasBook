@@ -157,42 +157,120 @@ lemma exercise_5_6_cut_valid_on_flat_set
   rw [hrewrite]
   exact hsource
 
-/-- Exercise 5.6. Let `c ∈ ℝ^n`, `g ∈ ℝ^p`, `b ∈ ℝ`, and
-`S = {(x, y) ∈ ℤ^n × ℝ^p | c x + g y ≤ b + α x_k, c x + g y ≤ b + β (1 - x_k)}`
-with `k : Fin n` encoding the source condition `1 ≤ k ≤ n` and `α, β > 0`. Then the inequality
-`c x + g y ≤ b` is a mixed integer rounding inequality for `S`. -/
+/-- The two original rows, before imposing any integrality. -/
+def exercise_5_6_relaxation (c : Fin n → ℝ) (g : Fin p → ℝ) (b α β : ℝ) (k : Fin n) :
+    Set (Fin (n+p) → ℝ) :=
+  {z | Fin.append c g ⬝ᵥ z ≤ b + α * z (Fin.castAdd p k) ∧
+       Fin.append c g ⬝ᵥ z ≤ b + β * (1 - z (Fin.castAdd p k))}
+
+lemma exercise_5_6_relaxation_iff (c : Fin n → ℝ) (g : Fin p → ℝ) (b α β : ℝ)
+    (k : Fin n) (xy : MixedRealPoint n p) :
+    Fin.appendEquiv n p xy ∈ exercise_5_6_relaxation c g b α β k ↔
+      mixed_linear_objective c g xy ≤ b + α*xy.1 k ∧
+      mixed_linear_objective c g xy ≤ b + β*(1-xy.1 k) := by
+  simp only [exercise_5_6_relaxation,Set.mem_setOf_eq,
+    exercise_5_6_flat_objective_eq_mixed_linear_objective]
+  simp [Fin.appendEquiv]
+
+/-- Equations (5.15) and (5.16). The first row supplies the nonnegative
+slack, the second one the upper bound. The rounded inequality, multiplied
+by the positive number α, is exactly the desired row. -/
+theorem exercise_5_6_aggregation {α β : ℝ} (ha : 0 < α) (hb : 0 < β)
+    (w b z : ℝ) :
+    let u := (b + α*z - w)/(α+β)
+    let f := β/(α+β)
+    0 < f ∧ f < 1 ∧ (0 ≤ u ↔ w ≤ b + α*z) ∧
+      (z-u ≤ f ↔ w ≤ b + β*(1-z)) ∧
+      α * (z-u/(1-Int.fract f) - (⌊f⌋ : ℝ)) = w-b := by
+  have h := add_pos ha hb
+  have pos := div_pos hb h
+  have lt := (div_lt_one h).mpr (show β < α+β by linarith)
+  dsimp only
+  refine ⟨pos,lt,?_,?_,?_⟩
+  · rw [le_div_iff₀ h]; constructor <;> intro p <;> linarith
+  · rw [sub_le_comm,sub_div' h.ne',div_le_div_iff_of_pos_right h]
+    constructor <;> intro p <;> linarith
+  · rw [Int.fract_eq_self.mpr ⟨pos.le,lt⟩,Int.floor_eq_zero_iff.mpr ⟨pos.le,lt⟩,
+      show 1-β/(α+β) = α/(α+β) by field_simp; ring]
+    push_cast
+    field_simp
+    ring
+
+/-- The MIR owner fixes the normalization of (5.16). We exhibit this
+normalized cut on the LP relaxation and its exact unscaled halfspace. -/
 theorem exercise_5_6_cut_is_mixed_integer_rounding
-    (c : Fin n → ℝ)
-    (g : Fin p → ℝ)
-    (b alpha beta : ℝ)
-    (k : Fin n)
-    (halpha : 0 < alpha)
-    (hbeta : 0 < beta) :
-    is_mixed_integer_rounding_inequality
-      (Set.range (Fin.castAdd p))
-      (exercise_5_6_flat_set c g b alpha beta k)
-      (Fin.append c g)
-      b := by
-  refine ⟨fun _ ↦ 0, Fin.append c g, b, 0, ?_, ?_, ?_, ?_, ?_⟩
-  · -- The zero split row is supported on every integer-coordinate set.
-    intro j hj
-    rfl
-  · intro u hu
-    have hvalid :
-        (Fin.append c g) ⬝ᵥ u ≤ b :=
-      exercise_5_6_cut_valid_on_flat_set c g b alpha beta k halpha hbeta hu
-    -- Route correction: with `π = 0`, the first MIR witness inequality is just `c u ≤ b`.
-    have hzeroDot : (fun i : Fin (n + p) ↦ ((0 : ℤ) : ℝ)) ⬝ᵥ u = 0 := by
-      simp [dotProduct]
-    rw [hzeroDot]
-    linarith
-  · intro u hu
-    -- The second MIR witness inequality is the same flat validity statement.
-    exact exercise_5_6_cut_valid_on_flat_set c g b alpha beta k halpha hbeta hu
-  · -- The MIR coefficient formula collapses to the original flat objective vector.
-    ext i
-    simp
-  · -- The MIR right-hand side formula collapses to `b`.
-    simp
+    (c : Fin n → ℝ) (g : Fin p → ℝ) (b α β : ℝ) (k : Fin n)
+    (ha : 0 < α) (hb : 0 < β) :
+    is_mixed_integer_rounding_inequality (Set.range (Fin.castAdd p))
+      (exercise_5_6_relaxation c g b α β k)
+      (fun i => Fin.append c g i / α) (b/α) ∧
+    ∀ xy : MixedRealPoint n p,
+      (fun i => Fin.append c g i / α) ⬝ᵥ Fin.appendEquiv n p xy ≤ b/α ↔
+        mixed_linear_objective c g xy ≤ b := by
+  let j := Fin.castAdd p k
+  let π : Fin (n+p) → ℤ := fun i => if j = i then 1 else 0
+  let e := fun i => (π i : ℝ)
+  let C := (α+β)⁻¹ • (Fin.append c g - α • e)
+  have hp := add_pos ha hb
+  have pos := div_pos hb hp
+  have lt := (div_lt_one hp).mpr (show β < α+β by linarith)
+  have hfrac : 1 - Int.fract (β/(α+β)) = α/(α+β) := by
+    rw [Int.fract_eq_self.mpr ⟨pos.le,lt⟩]
+    field_simp
+    ring
+  have dot (x : Fin (n+p) → ℝ) : e ⬝ᵥ x = x j := by simp [e,π,dotProduct]
+  have slack (x : Fin (n+p) → ℝ) :
+      b/(α+β) - C ⬝ᵥ x = (b + α*x j - Fin.append c g ⬝ᵥ x)/(α+β) := by
+    unfold C
+    rw [smul_dotProduct,sub_dotProduct,smul_dotProduct,dot]
+    simp only [smul_eq_mul]
+    ring
+  constructor
+  · refine ⟨π,C,b/(α+β),β/(α+β),?_,?_,?_,?_,?_⟩
+    · intro i hi
+      exact if_neg (fun h => hi ⟨k,h⟩)
+    · intro x hx
+      change e ⬝ᵥ x - (b/(α+β)- C ⬝ᵥ x) ≤ _
+      rw [dot,slack]
+      exact (exercise_5_6_aggregation ha hb _ _ _).2.2.2.1.mpr hx.2
+    · intro x hx
+      rw [← sub_nonneg,slack]
+      exact (exercise_5_6_aggregation ha hb _ _ _).2.2.1.mpr hx.1
+    · ext i
+      rw [hfrac]
+      change _ = e i + C i / _
+      simp only [C,Pi.smul_apply,Pi.sub_apply,smul_eq_mul]
+      field_simp
+      ring
+    · rw [hfrac,Int.floor_eq_zero_iff.mpr ⟨pos.le,lt⟩]
+      push_cast
+      field_simp
+      ring
+  intro xy
+  rw [← exercise_5_6_flat_objective_eq_mixed_linear_objective c g xy,
+    ← div_le_div_iff_of_pos_right ha (a := Fin.append c g ⬝ᵥ _) (b := b)]
+  simp only [dotProduct,Finset.sum_div,div_mul_eq_mul_div]
 
 end Exercise56
+
+/-- On S the original row is a positive multiple of the explicit normalized
+MIR inequality obtained on its two-row continuous relaxation. -/
+theorem exercise_5_6 {n p : ℕ}
+    (c : Fin n → ℝ) (g : Fin p → ℝ) (b α β : ℝ) (k : Fin n)
+    (ha : 0 < α) (hb : 0 < β) :
+    ∃ a : Fin (n+p) → ℝ, ∃ δ : ℝ,
+      is_mixed_integer_rounding_inequality (Set.range (Fin.castAdd p))
+        (exercise_5_6_relaxation c g b α β k) a δ ∧
+      is_mixed_integer_rounding_inequality (Set.range (Fin.castAdd p))
+        (exercise_5_6_flat_set c g b α β k) a δ ∧
+      α • a = Fin.append c g ∧ α * δ = b := by
+  have cut := (exercise_5_6_cut_is_mixed_integer_rounding c g b α β k ha hb).1
+  refine ⟨_,_,cut,?_,?_,mul_div_cancel₀ b ha.ne'⟩
+  · have sub : exercise_5_6_flat_set c g b α β k ⊆ exercise_5_6_relaxation c g b α β k := by
+      rintro _ ⟨xy,hxy,rfl⟩
+      exact (exercise_5_6_relaxation_iff _ _ _ _ _ _ _).mpr
+        ((mem_exercise_5_6_set_iff _ _ _ _ _ _ _).mp hxy).2
+    obtain ⟨π,d,γ,f,supp,h1,h2,h3,h4⟩ := cut
+    exact ⟨π,d,γ,f,supp,fun x hx => h1 x (sub hx),fun x hx => h2 x (sub hx),h3,h4⟩
+  ext i
+  exact mul_div_cancel₀ _ ha.ne'
