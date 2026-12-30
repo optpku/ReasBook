@@ -44,7 +44,7 @@ existing Analysis II and Nesterov project-attribution format on ReasBook v4.30.0
 Historical contributor records in the v4.26.0 source and main catalog remain intact;
 they are not silently assigned to these candidate files.
 
-The repository author-header check covers all 2,659 Lean files. New first-party
+The repository author-header check covers all 2,784 Lean files. New first-party
 files use the project's attribution convention. Code and proofs in this update
 were prepared with AI assistance. The header describes the project's credited
 contributors. See [third-party notices](THIRD_PARTY_NOTICES.md) for upstream
@@ -52,7 +52,9 @@ DPRM attribution.
 
 ## Coverage
 
-Chapters 1–10, with 2,620 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 lacks the stated search time bound. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.
+Chapters 1–10, with 2,745 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 has a fixed-dimension polynomial stage-cost bound. The printed product bound remains open. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.
+
+See the [verification record](VALIDATION.md#theorem-820) for the precise cost model and the difference between the textbook and its cited result.
 
 The Chapter 9 reduction condition (9.4)(ii) uses the printed squared-norm
 coefficient 3/4. This changes the meaning of some statements relative to the
@@ -62,13 +64,13 @@ equivalence to every printed assertion.
 
 ## Statistics and proof status
 
-- The book directory contains 2,659 Lean files and 649,836 lines, including
+- The book directory contains 2,784 Lean files and 662,743 lines, including
   Book.lean and the historical audit copies.
-- A line-based scan after masking comments and strings counted 34,670 declaration
-  commands, including 23,368 theorems, lemmas and examples and 11,302 other
+- A line-based scan after masking comments and strings counted 35,914 declaration
+  commands, including 24,100 theorems, lemmas and examples and 11,814 other
   declarations. It found no uses of sorry or admit in code.
-- Lean kernel replay covered 49,508 distinct theorem names in the chapter import
-  closure, including generated and private theorems. The axiom walk found only
+- The dependency walk covered 51,773 distinct theorem names in the chapter import
+  closure, including generated and private theorems. It found only
   propext, Classical.choice and Quot.sound.
 - Overall textbook proof completion is ungraded. The metadata leaves that field
   null because command counts include helper results, repairs and counterexamples.

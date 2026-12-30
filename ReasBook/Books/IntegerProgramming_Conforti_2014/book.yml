@@ -24,13 +24,13 @@
       "github": null
     }
   ],
-  "coverage": "Chapters 1–10, with 2,620 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 lacks the stated search time bound. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.",
+  "coverage": "Chapters 1–10, with 2,745 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 has a fixed-dimension polynomial stage-cost bound. The printed product bound remains open. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.",
   "statistics": {
-    "declarations": 34670,
-    "theorem_lemma_example": 23368,
-    "other_declarations": 11302,
-    "lean_files": 2659,
-    "lean_lines": 649836,
+    "declarations": 35914,
+    "theorem_lemma_example": 24100,
+    "other_declarations": 11814,
+    "lean_files": 2784,
+    "lean_lines": 662743,
     "proof_completion": null,
     "sorry": 0,
     "admit": 0
