@@ -5,6 +5,8 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap08.section_8_5.ch8_sec8_5_exercise_8_8
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_3.ch3_sec3_3_theorem_3_7
 import Mathlib.Analysis.Convex.Hull
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -180,26 +182,6 @@ theorem integer_program_value_on_convex_hull_le_lagrangian_dual_value
     (lagrangian_objective_le_lagrangian_relaxation_value_of_mem_convex_hull
       A₁ b₁ c Q lam hx.1)
 
-/-- Helper for Theorem 8.2: the penalized objective can be rewritten as the dualized objective
-for `c - λ A₁` plus the constant term `λ b₁`. -/
-lemma penalizedObjective_eq_dualizedObjective
-    (A₁ : Matrix (Fin m₁) (Fin n) ℝ)
-    (b₁ : Fin m₁ → ℝ)
-    (c : Fin n → ℝ)
-    (lam : Fin m₁ → ℝ)
-    (x : Fin n → ℝ) :
-    c ⬝ᵥ x + lam ⬝ᵥ (b₁ - A₁ *ᵥ x) =
-      (c - lam ᵥ* A₁) ⬝ᵥ x + lam ⬝ᵥ b₁ := by
-  calc
-    c ⬝ᵥ x + lam ⬝ᵥ (b₁ - A₁ *ᵥ x)
-        = c ⬝ᵥ x + (lam ⬝ᵥ b₁ - lam ⬝ᵥ (A₁ *ᵥ x)) := by
-            rw [dotProduct_sub]
-    _ = c ⬝ᵥ x + (lam ⬝ᵥ b₁ - (lam ᵥ* A₁) ⬝ᵥ x) := by
-          rw [Matrix.dotProduct_mulVec]
-    _ = (c - lam ᵥ* A₁) ⬝ᵥ x + lam ⬝ᵥ b₁ := by
-          rw [sub_dotProduct]
-          ring
-
 /-- Helper for Theorem 8.2: convexifying the base set does not change the Lagrangian relaxation
 value because the penalized objective is affine. -/
 theorem lagrangianRelaxationValue_eq_convexHull
@@ -226,12 +208,12 @@ theorem lagrangianRelaxationValue_eq_convexHull
 
 /-- Helper for Theorem 8.2: regard a pure subset of `ℝ^n` as a mixed set with no continuous
 coordinates. -/
-def pureAsMixedSet (P : Set (Fin n → ℝ)) : Set (MixedRealPoint n 0) :=
+private def pureAsMixedSet (P : Set (Fin n → ℝ)) : Set (MixedRealPoint n 0) :=
   {xy | xy.1 ∈ P}
 
 /-- Helper for Theorem 8.2: flattening a zero-continuous-block point recovers the original
 vector. -/
-lemma appendEquiv_zeroContinuousBlock
+private lemma appendEquiv_zeroContinuousBlock
     (x : Fin n → ℝ) :
     Fin.appendEquiv n 0 (x, 0) = x := by
   -- With no continuous coordinates, `Fin.appendEquiv` only reads the first block.
@@ -240,7 +222,7 @@ lemma appendEquiv_zeroContinuousBlock
 
 /-- Helper for Theorem 8.2: flattening the mixed-integer points of the zero-block wrapper gives
 back the pure-integer points. -/
-lemma image_mixedIntegerPoints_pureAsMixedSet_eq
+private lemma image_mixedIntegerPoints_pureAsMixedSet_eq
     (P : Set (Fin n → ℝ)) :
     Fin.appendEquiv n 0 '' mixed_integer_points (pureAsMixedSet P) = pure_integer_points P := by
   ext x
@@ -433,27 +415,27 @@ lemma easyBlockIntegerOrigin_convexHull_eq_polyhedronLeSet
     image_rationalMixedPolyhedron_zeroContinuousBlock_eq] at hHullImage
   simpa [rational_matrix_polyhedron] using hHullImage
 
-/-- Helper for Theorem 8.2: once `convexHull ℝ Q` has a rational matrix presentation, the
+/-- Helper for Theorem 8.2: once `convexHull ℝ Q` has a matrix presentation, the
 convex-hull feasible region is exactly the primal region of the stacked system. -/
 lemma convexHullFeasibleSet_eq_stackedPrimalRegion
     {p : ℕ}
     (A₁ : Matrix (Fin m₁) (Fin n) ℝ)
     (b₁ : Fin m₁ → ℝ)
     (Q : Set (Fin n → ℝ))
-    (C : Matrix (Fin p) (Fin n) ℚ)
-    (d : Fin p → ℚ)
+    (C : Matrix (Fin p) (Fin n) ℝ)
+    (d : Fin p → ℝ)
     (hconv :
       convexHull ℝ Q =
-        polyhedron_le_set (C.map (Rat.castHom ℝ)) (fun i ↦ (d i : ℝ))) :
+        polyhedron_le_set C d) :
     let stackedA :
         Matrix (Fin (m₁ + p)) (Fin n) ℝ :=
-      (Matrix.fromRows A₁ (C.map (Rat.castHom ℝ))).submatrix finSumFinEquiv.symm (Equiv.refl _)
+      (Matrix.fromRows A₁ C).submatrix finSumFinEquiv.symm (Equiv.refl _)
     let stackedb : Fin (m₁ + p) → ℝ :=
-      Sum.elim b₁ (fun i ↦ (d i : ℝ)) ∘ finSumFinEquiv.symm
+      Sum.elim b₁ d ∘ finSumFinEquiv.symm
     convex_hull_feasible_set A₁ b₁ Q = primal_feasible_region stackedA stackedb := by
   intro stackedA stackedb
-  let CReal : Matrix (Fin p) (Fin n) ℝ := C.map (Rat.castHom ℝ)
-  let dReal : Fin p → ℝ := fun i ↦ (d i : ℝ)
+  let CReal : Matrix (Fin p) (Fin n) ℝ := C
+  let dReal : Fin p → ℝ := d
   ext x
   have hmul :=
     Matrix.submatrix_mulVec_equiv
@@ -509,28 +491,29 @@ lemma convexHullFeasibleSet_eq_stackedPrimalRegion
 
 /-- Helper for Theorem 8.2: every feasible dual certificate of the stacked hull LP gives an upper
 bound on the Lagrangian dual value. -/
-lemma stackedDualObjective_ge_lagrangianDualValue
+lemma stackedDualObjective_ge_relaxation
     {p : ℕ}
     (A₁ : Matrix (Fin m₁) (Fin n) ℝ)
     (b₁ : Fin m₁ → ℝ)
     (c : Fin n → ℝ)
     (Q : Set (Fin n → ℝ))
-    (C : Matrix (Fin p) (Fin n) ℚ)
-    (d : Fin p → ℚ)
+    (C : Matrix (Fin p) (Fin n) ℝ)
+    (d : Fin p → ℝ)
     (hconv :
       convexHull ℝ Q =
-        polyhedron_le_set (C.map (Rat.castHom ℝ)) (fun i ↦ (d i : ℝ)))
+        polyhedron_le_set C d)
     (u : Fin (m₁ + p) → ℝ) :
     let stackedA :
         Matrix (Fin (m₁ + p)) (Fin n) ℝ :=
-      (Matrix.fromRows A₁ (C.map (Rat.castHom ℝ))).submatrix finSumFinEquiv.symm (Equiv.refl _)
+      (Matrix.fromRows A₁ C).submatrix finSumFinEquiv.symm (Equiv.refl _)
     let stackedb : Fin (m₁ + p) → ℝ :=
-      Sum.elim b₁ (fun i ↦ (d i : ℝ)) ∘ finSumFinEquiv.symm
+      Sum.elim b₁ d ∘ finSumFinEquiv.symm
     u ∈ dual_feasible_region stackedA c →
-      lagrangian_dual_value A₁ b₁ c Q ≤ ((u ⬝ᵥ stackedb : ℝ) : EReal) := by
+      ∃ l : Fin m₁ → ℝ, 0 ≤ l ∧ lagrangian_relaxation_value A₁ b₁ c Q l ≤
+        ((u ⬝ᵥ stackedb : ℝ) : EReal) := by
   intro stackedA stackedb hu
-  let CReal : Matrix (Fin p) (Fin n) ℝ := C.map (Rat.castHom ℝ)
-  let dReal : Fin p → ℝ := fun i ↦ (d i : ℝ)
+  let CReal : Matrix (Fin p) (Fin n) ℝ := C
+  let dReal : Fin p → ℝ := d
   let lam : Fin m₁ → ℝ := fun i ↦ u (Fin.castAdd p i)
   let mu : Fin p → ℝ := fun i ↦ u (Fin.natAdd m₁ i)
   rcases (mem_dual_feasible_region_iff stackedA c u).mp hu with ⟨huEq, huNonneg⟩
@@ -604,17 +587,73 @@ lemma stackedDualObjective_ge_lagrangianDualValue
           ((lam ⬝ᵥ b₁ + mu ⬝ᵥ dReal : ℝ) : EReal) := by
       exact_mod_cast hpenalized
     simpa [hstackedObjective] using hpenalizedE
-  have hLamInfs :
-      lagrangian_dual_value A₁ b₁ c Q ≤ lagrangian_relaxation_value A₁ b₁ c Q lam := by
-    -- The dual value is the infimum over all nonnegative multipliers, so it is below the
-    -- relaxation value at the particular feasible multiplier `lam`.
-    rw [lagrangian_dual_value_eq_sInf]
-    exact sInf_le ⟨lam, hlamNonneg, rfl⟩
-  have hRelaxQLe :
-      lagrangian_relaxation_value A₁ b₁ c Q lam ≤ ((u ⬝ᵥ stackedb : ℝ) : EReal) := by
-    rw [lagrangianRelaxationValue_eq_convexHull A₁ b₁ c Q lam]
-    exact hRelaxLe
-  exact hLamInfs.trans hRelaxQLe
+  refine ⟨lam, hlamNonneg, ?_⟩
+  rw [lagrangianRelaxationValue_eq_convexHull]
+  exact hRelaxLe
+
+/-- Theorem 8.2 for a polyhedral hull. In the unbounded case all relaxations
+are unbounded. Otherwise both the primal optimum and the multiplier are attained. -/
+theorem lagrangian_polyhedral_hull_optima
+    {r : ℕ} (A : Matrix (Fin m₁) (Fin n) ℝ) (b : Fin m₁ → ℝ) (c : Fin n → ℝ)
+    (Q : Set (Fin n → ℝ)) (C : Matrix (Fin r) (Fin n) ℝ) (d : Fin r → ℝ)
+    (hQ : convexHull ℝ Q = polyhedron_le_set C d)
+    (hf : (convex_hull_feasible_set A b Q).Nonempty) :
+    lagrangian_dual_value A b c Q = integer_program_value A b c (convexHull ℝ Q) ∧
+    (∃ l : Fin m₁ → ℝ, 0 ≤ l ∧
+      lagrangian_relaxation_value A b c Q l = lagrangian_dual_value A b c Q) ∧
+    (lagrangian_dual_value A b c Q = ⊤ ∨
+      IsGreatest ((fun x => ((c ⬝ᵥ x : ℝ) : EReal)) '' convex_hull_feasible_set A b Q)
+        (lagrangian_dual_value A b c Q)) := by
+  let M := (Matrix.fromRows A C).submatrix finSumFinEquiv.symm (Equiv.refl _)
+  let e := Sum.elim b d ∘ finSumFinEquiv.symm
+  have hr : convex_hull_feasible_set A b Q = primal_feasible_region M e :=
+    convexHullFeasibleSet_eq_stackedPrimalRegion A b Q C d hQ
+  have hp : (primal_feasible_region M e).Nonempty := hr ▸ hf
+  have hl (l : Fin m₁ → ℝ) (hn : 0 ≤ l) :
+      lagrangian_dual_value A b c Q ≤ lagrangian_relaxation_value A b c Q l :=
+    sInf_le ⟨l, hn, rfl⟩
+  have hw := integer_program_value_on_convex_hull_le_lagrangian_dual_value A b c Q
+  by_cases hd : (dual_feasible_region M c).Nonempty
+  · obtain ⟨x,hx,u,hu,he,_,_⟩ := exists_optimal_primal_dual_pair M e c hp hd
+    obtain ⟨l,hn,hv⟩ := stackedDualObjective_ge_relaxation A b c Q C d hQ u hu
+    have hx' : x ∈ convex_hull_feasible_set A b Q := hr.symm ▸ hx
+    have hlow : ((c ⬝ᵥ x : ℝ) : EReal) ≤ integer_program_value A b c (convexHull ℝ Q) :=
+      le_sSup ⟨x,hx',rfl⟩
+    have hupp : lagrangian_relaxation_value A b c Q l ≤ ((c ⬝ᵥ x : ℝ) : EReal) := by
+      rw [he]; exact hv
+    have ht := (hl l hn).trans hupp
+    refine ⟨le_antisymm (ht.trans hlow) hw, ⟨l,hn,le_antisymm
+      (hupp.trans (hlow.trans hw)) (hl l hn)⟩, Or.inr ?_⟩
+    exact ⟨⟨x,hx',le_antisymm (hlow.trans hw) ht⟩, fun _ hy => (le_sSup hy).trans hw⟩
+  · have htop : integer_program_value A b c (convexHull ℝ Q) = ⊤ := by
+      rw [integer_program_value_eq_sSup]
+      change sSup ((fun x => ((c ⬝ᵥ x : ℝ) : EReal)) '' convex_hull_feasible_set A b Q) = ⊤
+      rw [hr, linear_program_duality_eq_except_both_empty M e c (Or.inl hp),
+        Set.not_nonempty_iff_eq_empty.mp hd, Set.image_empty, sInf_empty]
+    have ht := top_unique (htop ▸ hw : ⊤ ≤ lagrangian_dual_value A b c Q)
+    exact ⟨ht.trans htop.symm, ⟨0,le_rfl,le_antisymm (ht.symm ▸ le_top) (hl 0 le_rfl)⟩,
+      Or.inl ht⟩
+
+/-- Theorem 8.2, with the first p coordinates integral and the remaining n-p
+continuous. The retained system has rational data, as in Section 8.1.
+The dualized system and objective may even be real. -/
+theorem lagrangian_mixed_integer_optima
+    {m₂ p : ℕ} (hp : p ≤ n)
+    (A₁ : Matrix (Fin m₁) (Fin n) ℝ) (b₁ : Fin m₁ → ℝ)
+    (A₂ : Matrix (Fin m₂) (Fin n) ℝ) (b₂ : Fin m₂ → ℝ) (c : Fin n → ℝ)
+    (hq : HasSection81RationalPresentation A₂ b₂)
+    (hf : (convex_hull_feasible_set A₁ b₁
+      (mixed_integer_equality_lagrangian_base_set hp A₂ b₂)).Nonempty) :
+    let Q := mixed_integer_equality_lagrangian_base_set hp A₂ b₂
+    lagrangian_dual_value A₁ b₁ c Q = integer_program_value A₁ b₁ c (convexHull ℝ Q) ∧
+    (∃ l : Fin m₁ → ℝ, 0 ≤ l ∧
+      lagrangian_relaxation_value A₁ b₁ c Q l = lagrangian_dual_value A₁ b₁ c Q) ∧
+    (lagrangian_dual_value A₁ b₁ c Q = ⊤ ∨
+      IsGreatest ((fun x => ((c ⬝ᵥ x : ℝ) : EReal)) '' convex_hull_feasible_set A₁ b₁ Q)
+        (lagrangian_dual_value A₁ b₁ c Q)) := by
+  obtain ⟨_,C,d,h⟩ := SplitMixedInteger.convexHull_mixedIntegerEqualityBase_eq_polyhedron
+    hp A₂ b₂ hq
+  exact lagrangian_polyhedral_hull_optima A₁ b₁ c _ C d h hf
 
 /-- Theorem 8.2. Let `Q` be the pure-integer points of a Section 8.1 easy block
 `{x ∈ ℝ^n_+ | A₂ x ≤ b²}`. Assume `{x : A₁ x ≤ b¹, x ∈ conv(Q)}` is nonempty. Then the
@@ -629,69 +668,9 @@ theorem lagrangian_dual_value_eq_integer_program_value_on_convex_hull
     (hfeas : Set.Nonempty (convex_hull_feasible_set A₁ b₁ Q)) :
     lagrangian_dual_value A₁ b₁ c Q =
       integer_program_value A₁ b₁ c (convexHull ℝ Q) := by
-  refine le_antisymm ?_ (integer_program_value_on_convex_hull_le_lagrangian_dual_value A₁ b₁ c Q)
   rcases easyBlockIntegerOrigin_convexHull_eq_polyhedronLeSet (n := n) hQ with
     ⟨p, C, d, hconv⟩
-  let stackedA :
-      Matrix (Fin (m₁ + p)) (Fin n) ℝ :=
-    (Matrix.fromRows A₁ (C.map (Rat.castHom ℝ))).submatrix finSumFinEquiv.symm (Equiv.refl _)
-  let stackedb : Fin (m₁ + p) → ℝ :=
-    Sum.elim b₁ (fun i ↦ (d i : ℝ)) ∘ finSumFinEquiv.symm
-  have hRegion :
-      convex_hull_feasible_set A₁ b₁ Q = primal_feasible_region stackedA stackedb := by
-    -- Rewrite the convex-hull feasible set as the primal region of the stacked hull LP.
-    simpa [stackedA, stackedb] using
-      (convexHullFeasibleSet_eq_stackedPrimalRegion (p := p) A₁ b₁ Q C d hconv)
-  have hPrimalNonempty : Set.Nonempty (primal_feasible_region stackedA stackedb) := by
-    rw [← hRegion]
-    exact hfeas
-  have hDuality :
-      sSup
-          ((fun x : Fin n → ℝ ↦ ((c ⬝ᵥ x : ℝ) : EReal)) ''
-            primal_feasible_region stackedA stackedb) =
-        sInf
-          ((fun u : Fin (m₁ + p) → ℝ ↦ ((u ⬝ᵥ stackedb : ℝ) : EReal)) ''
-            dual_feasible_region stackedA c) := by
-    -- Strong duality applies because the stacked primal region is nonempty.
-    exact linear_program_duality_eq_except_both_empty stackedA stackedb c (Or.inl hPrimalNonempty)
-  have hDualUpper :
-      lagrangian_dual_value A₁ b₁ c Q ≤
-        sInf
-          ((fun u : Fin (m₁ + p) → ℝ ↦ ((u ⬝ᵥ stackedb : ℝ) : EReal)) ''
-            dual_feasible_region stackedA c) := by
-    -- Every stacked dual feasible point yields an upper bound on the Lagrangian dual value.
-    refine le_sInf ?_
-    rintro _ ⟨u, hu, rfl⟩
-    simpa [stackedA, stackedb] using
-      (stackedDualObjective_ge_lagrangianDualValue (p := p) A₁ b₁ c Q C d hconv u hu)
-  have hPrimalValue :
-      sSup
-          ((fun x : Fin n → ℝ ↦ ((c ⬝ᵥ x : ℝ) : EReal)) ''
-            primal_feasible_region stackedA stackedb) =
-        integer_program_value A₁ b₁ c (convexHull ℝ Q) := by
-    -- The stacked primal objective is the original convex-hull objective after rewriting the
-    -- feasible region.
-    calc
-      sSup
-          ((fun x : Fin n → ℝ ↦ ((c ⬝ᵥ x : ℝ) : EReal)) ''
-            primal_feasible_region stackedA stackedb)
-          =
-        sSup
-          ((fun x : Fin n → ℝ ↦ ((c ⬝ᵥ x : ℝ) : EReal)) ''
-            convex_hull_feasible_set A₁ b₁ Q) := by
-              rw [← hRegion]
-      _ = integer_program_value A₁ b₁ c (convexHull ℝ Q) := by
-            rw [integer_program_value_eq_sSup]
-  calc
-    lagrangian_dual_value A₁ b₁ c Q ≤
-        sInf
-          ((fun u : Fin (m₁ + p) → ℝ ↦ ((u ⬝ᵥ stackedb : ℝ) : EReal)) ''
-            dual_feasible_region stackedA c) := hDualUpper
-    _ =
-        sSup
-          ((fun x : Fin n → ℝ ↦ ((c ⬝ᵥ x : ℝ) : EReal)) ''
-            primal_feasible_region stackedA stackedb) := hDuality.symm
-    _ = integer_program_value A₁ b₁ c (convexHull ℝ Q) := hPrimalValue
+  exact (lagrangian_polyhedral_hull_optima A₁ b₁ c Q _ _ hconv hfeas).1
 
 /-- If `Q` comes from the pure-integer points of a Section 8.1 easy block and the convexified
 feasible objective image already has an attained maximum, then that maximum is the Lagrangian dual

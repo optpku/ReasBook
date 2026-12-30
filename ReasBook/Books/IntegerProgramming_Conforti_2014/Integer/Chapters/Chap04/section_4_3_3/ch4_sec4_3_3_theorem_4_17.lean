@@ -2162,3 +2162,133 @@ theorem shortest_augmenting_path_algorithm_iteration_bound
     simpa [bound] using (Fintype.card_le_of_injective f hf_injective)
   -- Subtracting the initial zero-flow stage converts the stage bound into the augmentation bound.
   simpa [bound, Nat.pred_eq_sub_one] using Nat.pred_le_pred hlen
+
+omit [Fintype A] in
+/-- The count used in the flow update is the multiplicity of one oriented arc. -/
+private lemma oriented_use_count (P : List (ResidualArc A)) (e : A)
+    (o : ResidualArcOrientation) :
+    (P.countP fun a ↦ a.edge = e ∧ a.orientation = o) = P.count ⟨e, o⟩ := by
+  induction P with
+  | nil => simp
+  | cons a P ih =>
+    obtain ⟨f, d⟩ := a
+    simp only [List.countP_cons, List.count_cons, ih, beq_iff_eq, ResidualArc.mk.injEq,
+      decide_eq_true_eq]
+
+/-- A shortest path is simple, so its exact bottleneck is feasible, without
+dividing by the length of a potentially repeated walk. -/
+theorem shortest_path_bottleneck_feasible
+    (tail head : A → V) {s t : V} (hst : s ≠ t) (c x : A → ℝ)
+    (hx : IsFeasibleSTFlow tail head s t c x)
+    {P : List (ResidualArc A)} (hp : IsShortestResidualSTPath tail head c x s t P)
+    (ε : ℝ) (hε : 0 ≤ ε) (hmin : ∀ a ∈ P, ε ≤ residual_arc_capacity c x a) :
+    IsFeasibleSTFlow tail head s t c (augment_flow x ε P) := by
+  classical
+  have hverts : (residual_path_vertices tail head P).Nodup := by
+    by_contra h
+    obtain ⟨_, hd⟩ := List.exists_duplicate_iff_not_nodup.mpr h
+    obtain ⟨Q, hQ, hlt⟩ := shortenResidualPathBetweenOfDuplicateVertex tail head c x hp.1 hd
+    exact hlt.not_ge (hp.2 Q ((is_residual_st_path_iff_residual_path_between
+      tail head c x hst Q).mpr hQ))
+  have hnd : P.Nodup := by
+    apply List.Nodup.of_map (ResidualArc.head tail head)
+    cases P with
+    | nil => simp
+    | cons a P => exact (List.nodup_cons.mp hverts).2
+  have hbounds (e : A) : 0 ≤ augment_flow x ε P e ∧ augment_flow x ε P e ≤ c e := by
+    have hf : ε * residual_forward_use_count P e ≤ c e - x e := by
+      by_cases hz : residual_forward_use_count P e = 0
+      · simpa [hz] using sub_nonneg.mpr (hx.le_capacity e)
+      have hpos := Nat.pos_of_ne_zero hz
+      obtain ⟨a, ha, he, ho⟩ := existsForwardResidualUseOfCountPos hpos
+      have hc : residual_forward_use_count P e = 1 := by
+        unfold residual_forward_use_count
+        rw [oriented_use_count]
+        exact le_antisymm (List.nodup_iff_count_le_one.mp hnd _)
+          (by rw [← oriented_use_count]; exact hpos)
+      simpa [hc, residual_arc_capacity, ho, he] using hmin a ha
+    have hb : ε * residual_backward_use_count P e ≤ x e := by
+      by_cases hz : residual_backward_use_count P e = 0
+      · simpa [hz] using hx.nonneg e
+      have hpos := Nat.pos_of_ne_zero hz
+      obtain ⟨a, ha, he, ho⟩ := existsBackwardResidualUseOfCountPos hpos
+      have hc : residual_backward_use_count P e = 1 := by
+        unfold residual_backward_use_count
+        rw [oriented_use_count]
+        exact le_antisymm (List.nodup_iff_count_le_one.mp hnd _)
+          (by rw [← oriented_use_count]; exact hpos)
+      simpa [hc, residual_arc_capacity, ho, he] using hmin a ha
+    unfold augment_flow
+    rw [mul_sub]
+    constructor
+    · linarith [mul_nonneg hε (Nat.cast_nonneg (α := ℝ) (residual_forward_use_count P e))]
+    · linarith [mul_nonneg hε (Nat.cast_nonneg (α := ℝ) (residual_backward_use_count P e))]
+  exact { nonneg := fun e ↦ (hbounds e).1
+          conservation := residual_path_augment_conservation tail head c x s t hx hp.1 ε
+          le_capacity := fun e ↦ (hbounds e).2 }
+
+/-- No feasible nonterminal stage can get stuck. -/
+theorem shortest_augmenting_path_step_exists
+    (tail head : A → V) {s t : V} (hst : s ≠ t) (c x : A → ℝ)
+    (hx : IsFeasibleSTFlow tail head s t c x)
+    (hpath : ¬ NoResidualSTPath tail head c x s t) :
+    ∃ y, IsShortestAugmentingPathStep tail head s t c x y := by
+  classical
+  obtain ⟨Q, hQ⟩ := realized_residual_path_of_transgen tail head c x (not_not.mp hpath)
+  obtain ⟨P, hP, _, hshort⟩ := existsPathBetweenRealizingResidualDistance
+    tail head c x (u := s) (v := t) ⟨Q, Or.inr hQ⟩
+  have hp : IsShortestResidualSTPath tail head c x s t P :=
+    ⟨(is_residual_st_path_iff_residual_path_between tail head c x hst P).mpr hP,
+      fun R hR ↦ hshort R (Or.inr hR)⟩
+  have hne : P.toFinset.Nonempty := by
+    obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil P hp.1.1
+    exact ⟨a, by simpa using ha⟩
+  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image P.toFinset (residual_arc_capacity c x) hne
+  have ha' := List.mem_toFinset.mp ha
+  have hε : 0 < residual_arc_capacity c x a := hp.1.2.1 a ha'
+  have hle : ∀ b ∈ P, residual_arc_capacity c x a ≤ residual_arc_capacity c x b :=
+    fun b hb ↦ hmin b (List.mem_toFinset.mpr hb)
+  exact ⟨_, hx, shortest_path_bottleneck_feasible tail head hst c x hx hp _ hε.le hle,
+    _, P, hp, hle, ⟨a, ha', rfl⟩, rfl⟩
+
+/-- A run chooses an arbitrary shortest-path step whenever a residual path
+exists. Its definition includes no assumption of termination. -/
+def FollowsShortestAugmentingPaths (tail head : A → V) (s t : V) (c : A → ℝ)
+    (f : ℕ → A → ℝ) : Prop :=
+  f 0 = 0 ∧ ∀ i, ¬ NoResidualSTPath tail head c (f i) s t →
+    IsShortestAugmentingPathStep tail head s t c (f i) (f (i+1))
+
+/-- Theorem 4.17. Runs exist for all nonnegative capacities. Every run, with
+any tie breaking, encounters a terminal stage after at most |V||A| steps. -/
+theorem shortest_augmenting_path_algorithm_terminates
+    (tail head : A → V) {s t : V} (hst : s ≠ t) (c : A → ℝ) (hc : ∀ e, 0 ≤ c e) :
+    (∃ f, FollowsShortestAugmentingPaths tail head s t c f) ∧
+    ∀ f, FollowsShortestAugmentingPaths tail head s t c f →
+      ∃ i ≤ Fintype.card V * Fintype.card A, NoResidualSTPath tail head c (f i) s t := by
+  classical
+  constructor
+  · let X := {x // IsFeasibleSTFlow tail head s t c x}
+    have step (x : X) : ∃ y : X, ¬ NoResidualSTPath tail head c x.val s t →
+        IsShortestAugmentingPathStep tail head s t c x.val y.val := by
+      by_cases h : NoResidualSTPath tail head c x.val s t
+      · exact ⟨x, fun hn ↦ (hn h).elim⟩
+      obtain ⟨y, hy⟩ := shortest_augmenting_path_step_exists tail head hst c x.val x.property h
+      exact ⟨⟨y, hy.2.1⟩, fun _ ↦ hy⟩
+    choose next hnext using step
+    let z : X := ⟨0, { nonneg := fun _ ↦ le_rfl
+                       conservation := by intros; simp [incoming_flow, outgoing_flow]
+                       le_capacity := hc }⟩
+    let f : ℕ → X := Nat.rec z (fun _ x ↦ next x)
+    exact ⟨fun i ↦ (f i).val, rfl, fun i ↦ hnext (f i)⟩
+  · intro f hf
+    by_contra! hn
+    let B := Fintype.card V * Fintype.card A
+    have hge (i : ℕ) (hi : i ≤ B + 1) : i ≤ sap_rank tail head c s t (f i) := by
+      induction i with
+      | zero => exact Nat.zero_le _
+      | succ i ih =>
+        have hstep := hf.2 i (hn i (show i ≤ B by omega))
+        exact lt_of_le_of_lt (ih (by omega))
+          (sap_rank_strict_increase_of_step tail head c hst hstep)
+    exact (Nat.not_succ_le_self B) ((hge (B+1) le_rfl).trans
+      (sap_rank_le_bound tail head c hst _))

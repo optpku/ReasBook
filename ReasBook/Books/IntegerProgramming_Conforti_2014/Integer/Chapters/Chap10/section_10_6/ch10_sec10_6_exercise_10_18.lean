@@ -490,4 +490,112 @@ theorem lovasz_schrijver_iterate_subset_convexHull_binary_first_block_points_on
 
 #print axioms lovasz_schrijver_iterate_subset_convexHull_binary_first_block_points_on
 
+
+open MixedLovaszSchrijver
+
+theorem mixed_prefix_inclusion {d : ℕ} (h : n ≤ d) (Q : Set (Fin d → ℝ)) (k : ℕ) :
+    ((step h)^[k]) Q ⊆ kth_lift_project_closure h Q k := by
+  induction k with
+  | zero => simp [kth_lift_project_closure_zero]
+  | succ k ih =>
+    intro x hx
+    rw [Function.iterate_succ_apply'] at hx
+    rw [kth_lift_project_closure_succ,mem_prefix_lift_project_closure_iff]
+    intro j
+    exact coordinateLiftProjectHull_mono_local ih _ (step_subset_coordinate_lift_project_hull h j hx)
+
+/-- Exercise 10.18 with only the first n coordinates lifted as binary. -/
+theorem mixed_lovasz_schrijver_iterate_subset_convexHull_binary_first_block_points_on
+    (P : Set (MixedRealPoint n n))
+    (hP_polytope : P.IsPolytope ℝ)
+    (hP_subset :
+      P ⊆ (Set.Icc (0 : Fin n → ℝ) 1) ×ˢ (Set.univ : Set (Fin n → ℝ)))
+    (t : ℕ)
+    (I : Finset (Fin n))
+    (hI : I.card ≤ t) :
+    (Fin.appendEquiv n n).symm '' (((step (Nat.le_add_right n n))^[t]) ((Fin.appendEquiv n n) '' P)) ⊆
+      convexHull ℝ (mixed_binary_first_block_points_on P I) := by
+  let e : MixedRealPoint n n ≃ₗ[ℝ] (Fin (n + n) → ℝ) :=
+    (Fin.appendEquiv (α := ℝ) n n).toLinearEquiv mixedAppendEquiv_isLinearMap
+  let Q : Set (Fin (n + n) → ℝ) := Fin.appendEquiv n n '' P
+  let hp : n ≤ n + n := Nat.le_add_right n n
+  have hQ_polytope : Q.IsPolytope ℝ := by
+    rcases hP_polytope with ⟨V, hV_finite, hP_eq⟩
+    refine ⟨e '' V, hV_finite.image e, ?_⟩
+    -- A linear map commutes with convex hull, so the finite vertex presentation flattens.
+    simp only [Q, e]
+    rw [hP_eq]
+    exact mixedAppendEquiv_isLinearMap.image_convexHull V
+  have hQ_polyhedron : is_polyhedron Q :=
+    (polytope_iff_bounded_polyhedron Q).mp hQ_polytope |>.1
+  have hQ_subset : Q ⊆ prefix_unit_box hp := by
+    rintro z ⟨x, hxP, rfl⟩
+    rw [mem_prefix_unit_box_iff]
+    intro i
+    have hxFirst : x.1 ∈ Set.Icc (0 : Fin n → ℝ) 1 := (hP_subset hxP).1
+    have hxi : 0 ≤ x.1 i ∧ x.1 i ≤ 1 :=
+      ⟨hxFirst.1 i, hxFirst.2 i⟩
+    simpa [hp, Fin.appendEquiv] using hxi
+  have hI_le_n : I.card ≤ n := by
+    simpa using Finset.card_le_card (Finset.subset_univ I)
+  have hflat :
+      ((step hp)^[t]) Q ⊆
+        convexHull ℝ (binary_prefix_points_on_subset hp Q I) := by
+    -- Descend to round `I.card`, then compare that iterate with the rank closure.
+    have hdescend :
+        ((step hp)^[t]) Q ⊆ ((step hp)^[I.card]) Q :=
+      (show Antitone (fun k : ℕ => ((step hp)^[k]) Q) from
+        antitone_nat_of_succ_le (fun k => iterates_descend hp Q k)) hI
+    have hclosure :
+        ((step hp)^[I.card]) Q ⊆
+          kth_lift_project_closure hp Q I.card :=
+      mixed_prefix_inclusion hp Q I.card
+    have hfactor :
+        kth_lift_project_closure hp Q I.card ⊆
+          convexHull ℝ (binary_prefix_points_on_subset hp Q I) := by
+      -- Route correction: the current Chapter 5 API gives the needed forward inclusion,
+      -- so select the factor indexed by `I` without using the obsolete equality theorem.
+      intro x hx
+      have hxFactors :=
+        kth_lift_project_closure_subset_iInter_convexHull_binary_on_k_subsets
+          hp Q hQ_polyhedron hQ_subset I.card hI_le_n hx
+      simp only [Set.mem_iInter] at hxFactors
+      exact hxFactors ⟨I, rfl⟩
+    exact hdescend.trans (hclosure.trans hfactor)
+  intro x hx
+  rcases hx with ⟨z, hz, rfl⟩
+  have hzHull :
+      z ∈ convexHull ℝ (e '' mixed_binary_first_block_points_on P I) := by
+    have hzFlat := hflat hz
+    have hbinaryImage :
+        e '' mixed_binary_first_block_points_on P I =
+          binary_prefix_points_on_subset hp Q I := by
+      simpa [e, hp, Q] using appendEquiv_image_mixedBinaryFirstBlockPoints P I
+    rwa [hbinaryImage]
+  -- Finally apply the inverse linear equivalence to the flattened convex-hull membership.
+  have hImageHull :
+      e.symm '' convexHull ℝ (e '' mixed_binary_first_block_points_on P I) =
+        convexHull ℝ (mixed_binary_first_block_points_on P I) := by
+    have hinverseImage :
+        e.symm '' (e '' mixed_binary_first_block_points_on P I) =
+          mixed_binary_first_block_points_on P I := by
+      ext y
+      constructor
+      · rintro ⟨z, ⟨x, hx, hxz⟩, hzy⟩
+        subst z
+        have hxy : x = y := by
+          simpa using hzy
+        exact hxy ▸ hx
+      · intro hy
+        refine ⟨e y, ⟨y, hy, rfl⟩, ?_⟩
+        exact e.symm_apply_apply y
+    calc
+      e.symm '' convexHull ℝ (e '' mixed_binary_first_block_points_on P I) =
+          convexHull ℝ (e.symm '' (e '' mixed_binary_first_block_points_on P I)) :=
+        e.symm.toLinearMap.image_convexHull _
+      _ = convexHull ℝ (mixed_binary_first_block_points_on P I) := by
+        rw [hinverseImage]
+  rw [← hImageHull]
+  exact ⟨z, hzHull, rfl⟩
+
 end Exercise1018

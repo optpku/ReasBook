@@ -1668,38 +1668,39 @@ lemma triangle_determinant2_ne_zero_of_not_collinear
   refine ⟨v - u, ?_⟩
   intro p hp
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
-  rcases hp with rfl | rfl | rfl
+  rcases hp with rfl | rfl | hw
   · -- The base point has scalar coordinate zero on the line through `u` and `v`.
     exact ⟨0, by simp⟩
   · -- The second point has scalar coordinate one on the same line.
     exact ⟨1, by simp⟩
   · -- Vanishing of the determinant expresses the third point as a scalar multiple of the
     -- direction `v - u`; choose a nonzero coordinate of that direction.
+    subst p
     by_cases hzero : v 0 - u 0 = 0
     · have hone : v 1 - u 1 ≠ 0 := by
         intro hone
         apply hvu
         funext k
         fin_cases k
-        · linarith
-        · linarith
+        · exact sub_eq_zero.mp hzero
+        · exact sub_eq_zero.mp hone
       refine ⟨(w 1 - u 1) / (v 1 - u 1), ?_⟩
       funext k
       fin_cases k
       · have hwzero : w 0 - u 0 = 0 := by
           unfold triangle_determinant2 at hdet
           have hprod : (v 1 - u 1) * (w 0 - u 0) = 0 := by
-            nlinarith
+            rw [hzero,zero_mul] at hdet; linarith
           exact (mul_eq_zero.mp hprod).resolve_left hone
         simp [smul_eq_mul, hzero]
         linarith
       · simp [smul_eq_mul]
-        field_simp
+        field_simp <;> ring
     · refine ⟨(w 0 - u 0) / (v 0 - u 0), ?_⟩
       funext k
       fin_cases k
       · simp [smul_eq_mul]
-        field_simp
+        field_simp <;> ring
       · simp [smul_eq_mul]
         field_simp
         unfold triangle_determinant2 at hdet
@@ -1737,13 +1738,12 @@ lemma quadrilateralWitness_three_not_collinear
       (mem_quadrilateral_other_vertices hik.symm)
       (mem_quadrilateral_other_vertices hij.symm) hseg)
 
-/-- Exercise 6.12 (1). Let `Q` be a maximal lattice-free convex set in `ℝ²` which is a
-quadrilateral. Then `Q` contains exactly four integral points on its boundary. -/
-theorem exercise_6_12_boundary_integer_points_encard
-    {Q : Set R2}
-    (hQ : is_maximal_lattice_free Q)
+/-- Retain the four facet witnesses as an independent enumeration. -/
+lemma boundary_witnesses {Q : Set R2} (hQ : is_maximal_lattice_free Q)
     (hquad : is_quadrilateral Q) :
-    (boundary_integer_points Q).encard = 4 := by
+    ∃ z : Fin 4 → Fin 2 → ℤ,
+      boundary_integer_points Q = Set.range (fun i => (Int.cast ∘ z i : R2)) ∧
+      ConvexIndependent ℝ (fun i => (Int.cast ∘ z i : R2)) := by
   classical
   rcases hquad with ⟨v, hvinj, hQv, hverts⟩
   -- The polyhedral/full-dimensional prefix of the argument is already available from the basic
@@ -1868,26 +1868,133 @@ theorem exercise_6_12_boundary_integer_points_encard
       exact_mod_cast hk
     change (z i k : ZMod 2) = (z j k : ZMod 2)
     rw [hzk]
+  exact ⟨z,hboundaryRange,facetInteriorWitnesses_convexIndependent hpoly hconv F hFinj _ hz⟩
+
+/-- Exercise 6.12 (1). Let `Q` be a maximal lattice-free convex set in `ℝ²` which is a
+quadrilateral. Then `Q` contains exactly four integral points on its boundary. -/
+theorem exercise_6_12_boundary_integer_points_encard
+    {Q : Set R2}
+    (hQ : is_maximal_lattice_free Q)
+    (hquad : is_quadrilateral Q) :
+    (boundary_integer_points Q).encard = 4 := by
+  obtain ⟨z,hboundaryRange,hind⟩ := boundary_witnesses hQ hquad
+  have hzRealInj := hind.injective
   rw [hboundaryRange, ← Set.image_univ]
   rw [hzRealInj.encard_image, Set.encard_univ]
   simp
 
-/-- Exercise 6.12 (2). Let `Q` be a maximal lattice-free convex set in `ℝ²` which is a
-quadrilateral. Then the four integral points on the boundary of `Q` are the vertices of a
-parallelogram of area one. -/
+/-- Every triangle of boundary witnesses is empty. Its area is one half. -/
+lemma boundary_triples {Q : Set R2} (hQ : is_maximal_lattice_free Q)
+    (hq : is_quadrilateral Q) (z : Fin 4 → Fin 2 → ℤ)
+    (hr : boundary_integer_points Q = Set.range (fun i => (Int.cast ∘ z i : R2)))
+    (hind : ConvexIndependent ℝ (fun i => (Int.cast ∘ z i : R2)))
+    (i j k : Fin 4) (ij : i ≠ j) (ik : i ≠ k) (jk : j ≠ k) :
+    |triangle_determinant2 (Int.cast ∘ z i) (Int.cast ∘ z j) (Int.cast ∘ z k)| = 1 := by
+  let v : Fin 4 → R2 := fun l => Int.cast ∘ z l
+  have extv : ∀ l, v l ∉ convexHull ℝ (quadrilateral_other_vertices v l) := by
+    intro l
+    rw [quadrilateral_other_vertices_eq_image_compl_singleton,hind.mem_convexHull_iff]
+    simp
+  apply emptyLatticeTriangle_absDeterminant_eq_one
+  · exact triangle_determinant2_ne_zero_of_not_collinear
+      (quadrilateralWitness_three_not_collinear extv ij ik jk)
+  intro p hp
+  have sub : Set.range ![v i,v j,v k] ⊆ v '' ({i,j,k} : Set (Fin 4)) := by
+    rintro _ ⟨l,rfl⟩
+    fin_cases l
+    · exact ⟨i,by simp,rfl⟩
+    · exact ⟨j,by simp,rfl⟩
+    · exact ⟨k,by simp,rfl⟩
+  have hmem := (convexHull_mono (𝕜 := ℝ) sub) hp
+  have hvQ : v '' ({i,j,k} : Set (Fin 4)) ⊆ Q := by
+    rintro _ ⟨l,_,rfl⟩
+    apply boundary_integer_points_subset_of_isClosed
+      (maximalLatticeFree_isClosed (quadrilateralAffineSpan_eq_top hq) hQ)
+    rw [hr]
+    exact ⟨l,rfl⟩
+  have hpQ := convexHull_min hvQ hQ.convex hmem
+  have pint : (Int.cast ∘ p : R2) ∈ ℤ^2 := mem_integerVectors_iff.mpr ⟨p,rfl⟩
+  have pb : (Int.cast ∘ p : R2) ∈ boundary_integer_points Q :=
+    ⟨(mem_frontier_iff_notMem_interior hpQ).mpr (hQ.lattice_free.not_mem_interior pint),pint⟩
+  rw [hr] at pb
+  obtain ⟨l,hl⟩ := pb
+  have pe : p = z l := by
+    funext r
+    exact_mod_cast (show (p r : ℝ) = z l r from (congrFun hl r).symm)
+  rw [← hl] at hmem
+  have hidx := (hind.mem_convexHull_iff {i,j,k} l).mp hmem
+  simp at hidx
+  rcases hidx with rfl|rfl|rfl <;> simp [pe]
+
+/-- Cramer's identity compares the coordinates of a fourth point to
+the two basis vectors of a unimodular triangle. -/
+private lemma diagonals (a b c d : R2)
+    (hd : |triangle_determinant2 a b c| = 1)
+    (he : |triangle_determinant2 a b d| = 1)
+    (hf : |triangle_determinant2 a c d| = 1)
+    (hg : |triangle_determinant2 b c d| = 1) :
+    a + c = b + d ∨ a + d = b + c ∨ a + b = c + d := by
+  let D := triangle_determinant2 a b c
+  let E := triangle_determinant2 a b d
+  let F := triangle_determinant2 a c d
+  have cr (r : Fin 2) :
+      D * (d r - a r) = E * (c r - a r) - F * (b r - a r) := by
+    fin_cases r <;> simp [D,E,F,triangle_determinant2] <;> ring
+  have area : triangle_determinant2 b c d = D - E + F := by
+    unfold D E F triangle_determinant2
+    ring
+  rw [area] at hg
+  have nd : D ≠ 0 := abs_pos.mp (by change 0 < |triangle_determinant2 a b c|; rw [hd]; norm_num)
+  rcases abs_eq_abs.mp (he.trans hd.symm) with e|e <;>
+    rcases abs_eq_abs.mp (hf.trans hd.symm) with f|f
+  · left
+    funext r
+    apply mul_left_cancel₀ nd
+    simp only [Pi.add_apply]
+    have h := cr r
+    change E = D at e
+    change F = D at f
+    rw [e,f] at h
+    linarith
+  · right; left
+    funext r
+    apply mul_left_cancel₀ nd
+    simp only [Pi.add_apply]
+    have h := cr r
+    change E = D at e
+    change F = -D at f
+    rw [e,f] at h
+    linarith
+  · change E = -D at e
+    change F = D at f
+    change |D| = 1 at hd
+    rw [e,f,show D - -D + D = 3 * D by ring,abs_mul,hd] at hg
+    norm_num at hg
+  · right; right
+    funext r
+    apply mul_left_cancel₀ nd
+    simp only [Pi.add_apply]
+    have h := cr r
+    change E = -D at e
+    change F = -D at f
+    rw [e,f] at h
+    linarith
+
 theorem exercise_6_12_boundary_integer_points_are_unit_area_parallelogram_vertices
-    {Q : Set R2}
-    (hQ : is_maximal_lattice_free Q)
-    (hquad : is_quadrilateral Q) :
+    {Q : Set R2} (hQ : is_maximal_lattice_free Q) (hquad : is_quadrilateral Q) :
     boundary_integer_points_form_unit_area_parallelogram Q := by
-  have hboundaryCount :
-      (boundary_integer_points Q).encard = 4 :=
-    exercise_6_12_boundary_integer_points_encard hQ hquad
-  -- The eventual part (b) proof will reuse the boundary witness family produced in part (1) and
-  -- then run a local lattice-parallelogram argument on its convex hull.
-  -- TODO: refine `hboundaryCount` to an explicit `Fin 4` enumeration of the boundary lattice
-  -- points in cyclic order and prove that this witness family has midpoint-equal diagonals and
-  -- unit determinant area.
-  aesop
+  obtain ⟨z,hr,hi⟩ := boundary_witnesses hQ hquad
+  let v : Fin 4 → R2 := fun i => Int.cast ∘ z i
+  have tri := boundary_triples hQ hquad z hr hi
+  have abc := tri 0 1 2 (by decide) (by decide) (by decide)
+  have abd := tri 0 1 3 (by decide) (by decide) (by decide)
+  have acd := tri 0 2 3 (by decide) (by decide) (by decide)
+  have bcd := tri 1 2 3 (by decide) (by decide) (by decide)
+  rcases diagonals (v 0) (v 1) (v 2) (v 3) abc abd acd bcd with e|e|e
+  · exact ⟨v,hr,e,abd⟩
+  · let σ := Equiv.swap (2 : Fin 4) 3
+    exact ⟨v ∘ σ,hr.trans (σ.surjective.range_comp v).symm,e,abc⟩
+  · let σ := Equiv.swap (1 : Fin 4) 2
+    exact ⟨v ∘ σ,hr.trans (σ.surjective.range_comp v).symm,e,acd⟩
 
 end Exercise612

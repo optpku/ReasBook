@@ -22,6 +22,8 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_1_theorem_1_7
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_2_lemma_1_3
 
+public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_1_theorem_1_8.NormalForm
+
 @[expose] public section
 
 open scoped BigOperators
@@ -30,114 +32,6 @@ open scoped Matrix
 open Matrix
 
 variable {n : ℕ}
-
-/-- The gcd of the coefficients of an integer row vector. -/
-def coefficientGcd (a : Fin n → ℤ) : ℤ :=
-  Finset.univ.gcd a
-
-/-- Every coefficient of an integer row vector is divisible by `coefficientGcd a`. -/
-theorem coefficientGcd_dvd (a : Fin n → ℤ) (i : Fin n) :
-    coefficientGcd a ∣ a i := by
-  -- Unfold the coefficient gcd and read off the divisibility property from the finset gcd.
-  rw [coefficientGcd]
-  exact Finset.gcd_dvd (by simp)
-
-/-- Helper for Theorem 1.8: adjoining one head coordinate identifies the coefficient gcd with the
-gcd of the new head entry and the old tail coefficient gcd. -/
-theorem coefficientGcd_cons (x : ℤ) (xs : Fin n → ℤ) :
-    coefficientGcd (Fin.cons x xs) = (Int.gcd x (coefficientGcd xs) : ℤ) := by
-  -- Compare the two gcds by divisibility: the row gcd divides both the new head and the old tail
-  -- gcd, and conversely the binary gcd is exactly the gcd of the decomposed index set.
-  have huniv :
-      (Finset.univ : Finset (Fin (n + 1))) = insert 0 (Finset.univ.image Fin.succ) := by
-    ext i
-    cases i using Fin.cases <;> simp
-  rw [coefficientGcd, huniv, Finset.gcd_insert, Finset.gcd_image, coefficientGcd]
-  simpa using (Int.coe_gcd x (coefficientGcd xs)).symm
-
-/-- Helper for Theorem 1.8: a Bézout witness for the tail extends to one for a new head
-coordinate by the binary extended gcd coefficients. -/
-lemma exists_sum_mul_eq_coefficientGcd_cons
-    (x : ℤ)
-    (xs : Fin n → ℤ)
-    (u : Fin n → ℤ)
-    (hu : (∑ i : Fin n, xs i * u i) = coefficientGcd xs) :
-    ∃ v : Fin (n + 1) → ℤ, (∑ i : Fin (n + 1), ((Fin.cons x xs : Fin (n + 1) → ℤ) i) * v i) =
-      coefficientGcd (Fin.cons x xs) := by
-  let v : Fin (n + 1) → ℤ :=
-    Fin.cons (Int.gcdA x (coefficientGcd xs))
-      (fun i ↦ Int.gcdB x (coefficientGcd xs) * u i)
-  refine ⟨v, ?_⟩
-  -- Split off the head summand, then factor the common Bézout coefficient from the tail sum.
-  calc
-    (∑ i : Fin (n + 1),
-        ((Fin.cons x xs : Fin (n + 1) → ℤ) i) * v i) =
-          x * Int.gcdA x (coefficientGcd xs) +
-            ∑ i : Fin n, xs i * (Int.gcdB x (coefficientGcd xs) * u i) := by
-              rw [Fin.sum_univ_succ]
-              simp [v]
-    _ =
-          x * Int.gcdA x (coefficientGcd xs) +
-            Int.gcdB x (coefficientGcd xs) * ∑ i : Fin n, xs i * u i := by
-              congr 1
-              calc
-                ∑ i : Fin n, xs i * (Int.gcdB x (coefficientGcd xs) * u i)
-                    =
-                      ∑ i : Fin n, Int.gcdB x (coefficientGcd xs) * (xs i * u i) := by
-                        apply Finset.sum_congr rfl
-                        intro i hi
-                        ring
-                _ = Int.gcdB x (coefficientGcd xs) * ∑ i : Fin n, xs i * u i := by
-                      rw [Finset.mul_sum]
-    _ =
-          x * Int.gcdA x (coefficientGcd xs) +
-            Int.gcdB x (coefficientGcd xs) * coefficientGcd xs := by
-              rw [hu]
-    _ = coefficientGcd (Fin.cons x xs) := by
-          rw [coefficientGcd_cons, Int.gcd_eq_gcd_ab]
-          ring
-
-/-- The coefficient gcd is an integer linear combination of the coefficients. -/
-theorem exists_sum_mul_eq_coefficientGcd (a : Fin n → ℤ) :
-    ∃ u : Fin n → ℤ, (∑ i : Fin n, a i * u i) = coefficientGcd a := by
-  induction n with
-  | zero =>
-      refine ⟨fun i ↦ Fin.elim0 i, ?_⟩
-      -- In the empty dimension, both the sum and the coefficient gcd are zero.
-      simp [coefficientGcd]
-  | succ n ih =>
-      rcases ih (Fin.tail a) with ⟨u, hu⟩
-      rcases exists_sum_mul_eq_coefficientGcd_cons (a 0) (Fin.tail a) u hu with ⟨v, hv⟩
-      -- Rewrite `a` as its head-tail decomposition and reuse the successor witness.
-      refine ⟨v, ?_⟩
-      simpa [Fin.cons_self_tail] using hv
-
-/-- A nonzero integer row vector has nonzero coefficient gcd. -/
-theorem coefficientGcd_ne_zero_of_nonzero (a : Fin n → ℤ) (ha : a ≠ 0) :
-    coefficientGcd a ≠ 0 := by
-  intro hg
-  -- If the finset gcd vanished, every coordinate vanished, contradicting `a ≠ 0`.
-  rw [coefficientGcd, Finset.gcd_eq_zero_iff] at hg
-  apply ha
-  funext i
-  exact hg i (by simp)
-
-/-- The coefficient-gcd normal form row `(coefficientGcd a, 0, ..., 0)`. -/
-def coefficientGcdNormalFormRow (a : Fin n → ℤ) : Fin n → ℤ :=
-  fun j ↦ if j.1 = 0 then coefficientGcd a else 0
-
-/-- Helper for Theorem 1.8: on `Fin (n + 1)`, the coefficient-gcd normal form row is
-`Fin.cons (coefficientGcd a) 0`. -/
-theorem coefficientGcdNormalFormRow_eq_cons (a : Fin (n + 1) → ℤ) :
-    coefficientGcdNormalFormRow a =
-      (Fin.cons (coefficientGcd a) (fun _ : Fin n ↦ 0) : Fin (n + 1) → ℤ) := by
-  -- The defining `if` keeps the head coordinate and zeroes every tail coordinate.
-  ext j
-  cases j using Fin.cases with
-  | zero =>
-      simp [coefficientGcdNormalFormRow]
-  | succ j =>
-      simp [coefficientGcdNormalFormRow]
 
 /-- Helper for Theorem 1.8: lifting a tail square matrix to one dimension higher fixes the head
 coordinate and applies the original matrix on the tail. -/

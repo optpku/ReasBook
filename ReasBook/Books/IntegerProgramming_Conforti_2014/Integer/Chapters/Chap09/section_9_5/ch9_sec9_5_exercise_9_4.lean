@@ -75,7 +75,7 @@ lemma secondVector_eq_gramSchmidtBasis_add_coefficient_smul_first
 coefficient and norm bounds that no longer mention the `Fin 2` Gram-Schmidt indices. -/
 lemma twoDimensionalReducedBasisBounds
     {b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hb : IsReducedBasis b) :
+    (hb : IsReducedBasis b) (ordered : ‖b 0‖ ≤ ‖b 1‖) :
     |2 * ⟪b 0, b 1⟫_ℝ| ≤ ‖b 0‖ ^ 2 ∧ ‖b 0‖ ≤ ‖b 1‖ := by
   have h_coeff :
       |gram_schmidt_coefficient b 1 0| ≤ (1 : ℝ) / 2 :=
@@ -107,24 +107,16 @@ lemma twoDimensionalReducedBasisBounds
     have : 2 * |⟪b 0, b 1⟫_ℝ| ≤ ‖b 0‖ ^ 2 := by
       nlinarith
     simpa [abs_mul] using this
-  have h_step2 :
-      ‖b 0‖ ≤ ‖b 1‖ := by
-    have h_raw := hb.condition_ii 0
-    -- Rewrite the unique Step 2 inequality in dimension `2` back to `‖b 0‖ ≤ ‖b 1‖`.
-    dsimp at h_raw
-    rw [gramSchmidtBasis_zero_eq,
-      ← secondVector_eq_gramSchmidtBasis_add_coefficient_smul_first] at h_raw
-    exact h_raw
-  exact ⟨h_abs, h_step2⟩
+  exact ⟨h_abs, ordered⟩
 
-/-- The bridge from the Chapter 9 reduced-basis owner to the textbook `60°`-to-`120°` angle
+/-- The bridge from an ordered reduced basis to the textbook `60°`-to-`120°` angle
 condition in dimension `2`, expressed by inner-product inequalities. -/
 theorem angle_bounds
     {b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hb : IsReducedBasis b) :
+    (hb : IsReducedBasis b) (ordered : ‖b 0‖ ≤ ‖b 1‖) :
     -‖b 0‖ * ‖b 1‖ ≤ 2 * ⟪b 0, b 1⟫_ℝ ∧
       2 * ⟪b 0, b 1⟫_ℝ ≤ ‖b 0‖ * ‖b 1‖ := by
-  obtain ⟨h_abs, h_norm⟩ := twoDimensionalReducedBasisBounds hb
+  obtain ⟨h_abs, h_norm⟩ := twoDimensionalReducedBasisBounds hb ordered
   have h_prod : |2 * ⟪b 0, b 1⟫_ℝ| ≤ ‖b 0‖ * ‖b 1‖ := by
     -- Compare the norm square bound with the product bound using the reduced-basis norm order.
     have h_mul : ‖b 0‖ ^ 2 ≤ ‖b 0‖ * ‖b 1‖ := by
@@ -133,16 +125,16 @@ theorem angle_bounds
   have h_prod' := abs_le.mp h_prod
   exact ⟨by nlinarith [h_prod'.1], by nlinarith [h_prod'.2]⟩
 
-/-- In dimension `2`, changing the sign of one vector in a reduced basis preserves its intrinsic
+/-- In dimension `2`, changing the sign of one vector in an ordered reduced basis preserves its intrinsic
 `ℤ`-span and yields a basis whose angle lies between `60°` and `90°`. -/
 theorem exists_same_span_basis_with_acute_angle_bounds
     {b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2))}
-    (hb : IsReducedBasis b) :
+    (hb : IsReducedBasis b) (ordered : ‖b 0‖ ≤ ‖b 1‖) :
     ∃ b' : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2)),
       Submodule.span ℤ (Set.range b) = Submodule.span ℤ (Set.range b') ∧
       0 ≤ ⟪b' 0, b' 1⟫_ℝ ∧
       2 * ⟪b' 0, b' 1⟫_ℝ ≤ ‖b' 0‖ * ‖b' 1‖ := by
-  obtain ⟨h_left, h_right⟩ := angle_bounds hb
+  obtain ⟨h_left, h_right⟩ := angle_bounds hb ordered
   by_cases h_nonneg : 0 ≤ ⟪b 0, b 1⟫_ℝ
   · -- If the angle is already acute, keep the original reduced basis.
     exact ⟨b, rfl, h_nonneg, h_right⟩
@@ -288,16 +280,15 @@ lemma span_shearBasis_eq
         simpa [h0, h1] using hx
       simpa using hx'
 
-/-- Helper for Exercise 9.4: in dimension `2`, the Step 2 reduced-basis inequality is exactly the
-ambient norm comparison `‖b 0‖ ≤ ‖b 1‖`. -/
+/-- Helper for Exercise 9.4: in dimension two the following sufficient condition implies Step 2: `‖b 0‖ ≤ ‖b 1‖`. -/
 lemma basisReductionConditionII_of_norm_le
     {b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2))}
     (h_norm : ‖b 0‖ ≤ ‖b 1‖) :
     basis_reduction_condition_ii b := by
+  apply LegacyReduction.to_condition_ii
   intro j
   fin_cases j
   dsimp
-  -- Rewrite the unique Step 2 inequality back to the ambient norm comparison.
   rw [IsReducedBasis.gramSchmidtBasis_zero_eq,
     ← IsReducedBasis.secondVector_eq_gramSchmidtBasis_add_coefficient_smul_first]
   exact h_norm
@@ -374,13 +365,13 @@ lemma euclideanBasisOfMatrix_span_eq_image_matrixGeneratedLattice
 /-- Exercise 9.4. Any lattice in `ℝ²` given by a nonsingular basis matrix admits a reduced basis
 for the same intrinsic lattice, viewed as the Euclidean-space transport of
 `matrix_generated_lattice B`. -/
-theorem exercise_9_4_exists_reduced_basis
+theorem exercise_9_4_exists_ordered_reduced_basis
     (B : Matrix (Fin 2) (Fin 2) ℝ)
     (hB : IsUnit B.det) :
     ∃ b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2)),
       (EuclideanSpace.equiv (Fin 2) ℝ).symm '' matrix_generated_lattice B =
         Submodule.span ℤ (Set.range b) ∧
-      IsReducedBasis b := by
+      IsReducedBasis b ∧ ‖b 0‖ ≤ ‖b 1‖ := by
   let b₀ : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2)) := euclideanBasisOfMatrix B hB
   let L : Submodule ℤ (EuclideanSpace ℝ (Fin 2)) := Submodule.span ℤ (Set.range b₀)
   let firstBasisVectors : Set (EuclideanSpace ℝ (Fin 2)) :=
@@ -437,7 +428,17 @@ theorem exercise_9_4_exists_reduced_basis
   have h_lattice :
       (EuclideanSpace.equiv (Fin 2) ℝ).symm '' matrix_generated_lattice B = L := by
     simpa [L, b₀] using euclideanBasisOfMatrix_span_eq_image_matrixGeneratedLattice B hB
-  exact ⟨bShear, h_lattice.trans h_span_bShear_set, hReduced⟩
+  exact ⟨bShear, h_lattice.trans h_span_bShear_set, hReduced, h_norm_order⟩
+
+theorem exercise_9_4_exists_reduced_basis
+    (B : Matrix (Fin 2) (Fin 2) ℝ)
+    (hB : IsUnit B.det) :
+    ∃ b : Basis (Fin 2) ℝ (EuclideanSpace ℝ (Fin 2)),
+      (EuclideanSpace.equiv (Fin 2) ℝ).symm '' matrix_generated_lattice B =
+        Submodule.span ℤ (Set.range b) ∧
+      IsReducedBasis b := by
+  obtain ⟨b, he, hr, _⟩ := exercise_9_4_exists_ordered_reduced_basis B hB
+  exact ⟨b, he, hr⟩
 
 /-- Exercise 9.4. Rewriting the reduced-basis existence theorem through the dimension-`2` bridge
 and then changing the sign of one basis vector if needed gives a basis whose angle lies between
@@ -450,9 +451,9 @@ theorem exercise_9_4_exists_lattice_basis_with_angle_between_pi_div_three_and_pi
         Submodule.span ℤ (Set.range b) ∧
       0 ≤ ⟪b 0, b 1⟫_ℝ ∧
       2 * ⟪b 0, b 1⟫_ℝ ≤ ‖b 0‖ * ‖b 1‖ := by
-  obtain ⟨b, hb_lattice, hb_reduced⟩ := exercise_9_4_exists_reduced_basis B hB
+  obtain ⟨b, hb_lattice, hb_reduced, horder⟩ := exercise_9_4_exists_ordered_reduced_basis B hB
   obtain ⟨b', hb_span, h_nonneg, h_bound⟩ :=
-    IsReducedBasis.exists_same_span_basis_with_acute_angle_bounds hb_reduced
+    IsReducedBasis.exists_same_span_basis_with_acute_angle_bounds hb_reduced horder
   have hb_span_set :
       (Submodule.span ℤ (Set.range b) : Set (EuclideanSpace ℝ (Fin 2))) =
         Submodule.span ℤ (Set.range b') := by

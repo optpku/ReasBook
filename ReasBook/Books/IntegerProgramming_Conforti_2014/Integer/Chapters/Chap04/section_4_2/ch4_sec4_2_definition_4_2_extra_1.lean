@@ -7,13 +7,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import Mathlib
 
--- Declarations for this item will be appended below by the statement pipeline.
-
 open scoped Matrix
-
--- Semantic recall note: `tool_search` exposed no deferred Lean semantic search tools such as
--- `lean_leansearch`, so the canonical API was verified directly from mathlib's
--- `Matrix.Determinant.TotallyUnimodular` file and the local Chapter 4 usage in `Theorem 4.4`.
 
 /- Definition 4.2-extra-1 (1): a matrix is totally unimodular exactly when every square
 submatrix has determinant `0`, `1`, or `-1`. In mathlib this is the canonical predicate
@@ -36,23 +30,48 @@ private theorem exampleMatrix_minor_det_mem_range_fin_zero :
   refine ⟨1, ?_⟩
   simp [exampleMatrix]
 
-set_option linter.style.nativeDecide false in
+private lemma exampleMatrix_sign {x : ℤ} (h : x = 0 ∨ x = 1 ∨ x = -1) :
+    x ∈ Set.range SignType.cast := by
+  rcases h with rfl | rfl | rfl
+  · exact ⟨0, rfl⟩
+  · exact ⟨1, rfl⟩
+  · exact ⟨-1, rfl⟩
+
 private theorem exampleMatrix_minor_det_mem_range_fin_one :
     ∀ f : Fin 1 → Fin 3, ∀ g : Fin 1 → Fin 3, f.Injective → g.Injective →
       (exampleMatrix.submatrix f g).det ∈ Set.range SignType.cast := by
-  native_decide
+  intro f g _ _
+  rw [Matrix.det_fin_one, Matrix.submatrix_apply]
+  apply exampleMatrix_sign
+  have entries : ∀ i j, exampleMatrix i j = 0 ∨ exampleMatrix i j = 1 ∨
+      exampleMatrix i j = -1 := by decide
+  exact entries _ _
 
-set_option linter.style.nativeDecide false in
 private theorem exampleMatrix_minor_det_mem_range_fin_two :
     ∀ f : Fin 2 → Fin 3, ∀ g : Fin 2 → Fin 3, f.Injective → g.Injective →
       (exampleMatrix.submatrix f g).det ∈ Set.range SignType.cast := by
-  native_decide
+  intro f g _ _
+  rw [Matrix.det_fin_two]
+  simp only [Matrix.submatrix_apply]
+  apply exampleMatrix_sign
+  have minors : ∀ i j k l,
+      let d := exampleMatrix i k * exampleMatrix j l - exampleMatrix i l * exampleMatrix j k
+      d = 0 ∨ d = 1 ∨ d = -1 := by decide
+  exact minors (f 0) (f 1) (g 0) (g 1)
 
-set_option linter.style.nativeDecide false in
 private theorem exampleMatrix_minor_det_mem_range_fin_three :
     ∀ f : Fin 3 → Fin 3, ∀ g : Fin 3 → Fin 3, f.Injective → g.Injective →
       (exampleMatrix.submatrix f g).det ∈ Set.range SignType.cast := by
-  native_decide
+  intro f g hf hg
+  let e := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf)
+  let e' := Equiv.ofBijective g (Finite.injective_iff_bijective.mp hg)
+  have h : exampleMatrix.det = 0 := by
+    rw [Matrix.det_fin_three]
+    decide
+  have hminor : |(exampleMatrix.submatrix f g).det| = |exampleMatrix.det| :=
+    Matrix.abs_det_submatrix_equiv_equiv e e' exampleMatrix
+  rw [h, abs_zero, abs_eq_zero] at hminor
+  exact exampleMatrix_sign (.inl hminor)
 
 private theorem exampleMatrix_isTotallyUnimodular : exampleMatrix.IsTotallyUnimodular := by
   intro k f g hf hg

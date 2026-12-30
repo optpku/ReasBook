@@ -1384,4 +1384,77 @@ theorem exercise_4_16_longest_augmenting_path_iterations_exponential
   rw [Nat.log2_eq_log_two]
   exact (Nat.pow_log_le_self 2 hu.ne').trans (by omega)
 
+/-- On each preterminal flow, only one orientation of the middle arc has positive
+residual capacity. Consequently the longest simple path is unique. -/
+theorem exercise_4_16_longest_path_unique (u k : ℕ) (hk : k < 2*u)
+    {P : List (ResidualArc LongestPathCounterexampleArc)}
+    (hP : IsLongestSimpleResidualSTPath exercise_4_16_tail exercise_4_16_head
+      (exercise_4_16_capacity u) (exercise_4_16_flow_after k) s t P) :
+    P = exercise_4_16_paths k := by
+  have hlen := hP.2 _ (exercise_4_16_step_spec_of_lt u k hk).2.2.1.1
+  have hlen' : 3 ≤ P.length := by
+    unfold exercise_4_16_chosen_path at hlen
+    split at hlen <;> exact hlen
+  rcases exercise_4_16_simple_residual_st_path_cases u k hP.1 with h | h | h | h
+  · simp [h,exercise_4_16_path] at hlen'
+  · simp [h,exercise_4_16_path] at hlen'
+  · rcases Nat.even_or_odd' k with ⟨q, rfl | rfl⟩
+    · simpa [exercise_4_16_paths,exercise_4_16_chosen_path] using h
+    · have hpos := hP.1.1.2.1 ⟨.vw,.forward⟩ (by rw [h]; simp [exercise_4_16_path])
+      exact (lt_irrefl (0:ℝ) (by
+        simpa [IsActiveResidualArc,
+          (residual_arc_capacity_table_at_odd_stage u q (by omega)).2.2.1] using hpos)).elim
+  · rcases Nat.even_or_odd' k with ⟨q, rfl | rfl⟩
+    · have hpos := hP.1.1.2.1 ⟨.vw,.backward⟩ (by rw [h]; simp [exercise_4_16_path])
+      exact (lt_irrefl (0:ℝ) (by
+        simpa [IsActiveResidualArc,
+          (residual_arc_capacity_table_at_even_stage u q (by omega)).2.2.2.1] using hpos)).elim
+    · simpa [exercise_4_16_paths,exercise_4_16_chosen_path, Nat.add_mod] using h
+
+/-- Every run that chooses longest simple paths, with any tie breaking, first stops at 2u. -/
+theorem exercise_4_16_all_longest_runs (u : ℕ)
+    (flows : ℕ → LongestPathCounterexampleArc → ℝ)
+    (paths : ℕ → List (ResidualArc LongestPathCounterexampleArc))
+    (h : IsAugmentingPathsAlgorithm exercise_4_16_tail exercise_4_16_head s t
+      (exercise_4_16_capacity u) flows paths)
+    (hlong : ∀ k, ¬ AugmentingPathsAlgorithm.StopsAt exercise_4_16_tail exercise_4_16_head
+        s t (exercise_4_16_capacity u) flows k →
+      IsLongestSimpleResidualSTPath exercise_4_16_tail exercise_4_16_head
+        (exercise_4_16_capacity u) (flows k) s t (paths k)) :
+    (∀ k < 2*u, ¬ AugmentingPathsAlgorithm.StopsAt exercise_4_16_tail exercise_4_16_head
+      s t (exercise_4_16_capacity u) flows k) ∧
+    AugmentingPathsAlgorithm.StopsAt exercise_4_16_tail exercise_4_16_head
+      s t (exercise_4_16_capacity u) flows (2*u) := by
+  have hnot (k : ℕ) (hk : k < 2*u) (he : flows k = exercise_4_16_flow_after k) :
+      ¬ AugmentingPathsAlgorithm.StopsAt exercise_4_16_tail exercise_4_16_head
+        s t (exercise_4_16_capacity u) flows k := by
+    unfold AugmentingPathsAlgorithm.StopsAt
+    rw [he]
+    simpa [exercise_4_16_StopsAt, AugmentingPathsAlgorithm.StopsAt,
+      exercise_4_16_flows, min_eq_left hk.le] using exercise_4_16_not_stopsAt u k hk
+  have eq (k : ℕ) (hk : k ≤ 2*u) : flows k = exercise_4_16_flow_after k := by
+    induction k with
+    | zero => exact h.start_eq_zero.trans exercise_4_16_flow_after_zero.symm
+    | succ k ih =>
+      have hprev := ih (by omega)
+      have hn := hnot k hk hprev
+      have hp := hlong k hn
+      obtain ⟨a, ha, hflow⟩ := h.step k hn
+      rw [hprev] at hp ha hflow
+      have he := exercise_4_16_longest_path_unique u k hk hp
+      rw [he] at ha hflow
+      have hs := exercise_4_16_step_spec_of_lt u k hk
+      have hb := hs.2.1
+      have hab : a = exercise_4_16_path_residual_capacity u (exercise_4_16_flow_after k)
+          (exercise_4_16_chosen_path k) := by
+        obtain ⟨i,hi,hi'⟩ := ha.2.2
+        obtain ⟨j,hj,hj'⟩ := hb.2.2
+        exact le_antisymm ((ha.2.1 j hj).trans hj'.le) ((hb.2.1 i hi).trans hi'.le)
+      rw [hab] at hflow
+      exact hflow.trans hs.2.2.2
+  refine ⟨fun k hk ↦ hnot k hk (eq k hk.le), ?_⟩
+  unfold AugmentingPathsAlgorithm.StopsAt
+  rw [eq _ le_rfl]
+  exact no_residual_st_path_at_terminal_stage u
+
 end Exercise_4_16

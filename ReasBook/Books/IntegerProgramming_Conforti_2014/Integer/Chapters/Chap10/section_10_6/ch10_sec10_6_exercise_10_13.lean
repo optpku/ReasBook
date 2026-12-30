@@ -241,3 +241,41 @@ theorem lovasz_schrijver_N_face_eq_inter
       exact ⟨Y, isLovaszSchrijverMatrix_faceSet hvalid hface_nonempty hxFace hY hcol, hcol⟩
 
 end Exercise1013
+
+namespace Exercise1013
+variable {n : ℕ} (P : Set (Fin n → ℝ))
+
+/-- Section 3.8, p. 102. The normal need not be nonzero. -/
+def Face (F : Set (Fin n → ℝ)) : Prop :=
+  ∃ c : Fin n → ℝ, ∃ δ : ℝ, is_valid_inequality P c δ ∧ F = face_set P c δ
+
+theorem empty_face : Face P ∅ := by
+  refine ⟨0, 1, fun x _ => by simp, ?_⟩
+  ext x
+  simp [mem_face_set_iff]
+
+theorem whole_face : Face P P := by
+  refine ⟨0, 0, fun x _ => by simp, ?_⟩
+  ext x
+  simp [mem_face_set_iff]
+
+/-- The printed 0 ≤ -1 is invalid on every nonempty P. -/
+theorem invalid_empty_witness (hp : P.Nonempty) : ¬ is_valid_inequality P 0 (-1) := by
+  obtain ⟨x,hx⟩ := hp
+  intro h
+  have h' : (0 : ℝ) ≤ -1 := by simpa using h hx
+  norm_num at h'
+
+theorem face_iff_exposed (F : Set (Fin n → ℝ)) : Face P F ↔ IsExposed ℝ P F := by
+  rw [isExposed_iff_eq_empty_or_eq_face_set]
+  exact ⟨Or.inr,fun h => h.elim (fun e => e.symm ▸ empty_face P) id⟩
+
+theorem restriction (F : Set (Fin n → ℝ)) (hp : P.IsPolytope ℝ)
+    (hb : P ⊆ prefix_unit_box (Nat.le_refl n)) (hf : Face P F) :
+    N(F) = N(P) ∩ F :=
+  lovasz_schrijver_N_face_eq_inter P F hp hb ((face_iff_exposed P F).mp hf)
+
+theorem improper_faces (hp : P.IsPolytope ℝ) (hb : P ⊆ prefix_unit_box (Nat.le_refl n)) :
+    N((∅ : Set (Fin n → ℝ))) = ∅ ∧ N(P) = N(P) ∩ P := by
+  exact ⟨by simpa using restriction P ∅ hp hb (empty_face P), restriction P P hp hb (whole_face P)⟩
+end Exercise1013

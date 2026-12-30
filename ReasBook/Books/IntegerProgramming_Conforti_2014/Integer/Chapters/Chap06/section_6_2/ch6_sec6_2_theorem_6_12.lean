@@ -10,6 +10,8 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_1.ch6_
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_definition_3_8_extra_3
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_2.ch6_sec6_2_theorem_6_12.RaySeparation
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_1.ch6_sec6_1_lemma_6_4.Comparison
+
 open IntersectionCut
 open scoped BigOperators Matrix
 
@@ -266,6 +268,50 @@ private lemma cornerPolyhedron_addNatPeriodSingle
     rw [hcornerShift]
     simp [hz, hw]
 
+/-- Section 6.2 tests individual generators. A facet of the actual corner
+polyhedron is a facet of their convex hull. These four elementary properties
+allow the same rigidity argument for either convention. -/
+private structure CornerModel (hp : p ≤ n) (x : Fin n → ℝ)
+    (r : Fin k → Fin n → ℝ) (P : Set (Fin k → ℝ)) : Prop where
+  generators : corner_polyhedron hp x r ⊆ P
+  nonneg : ∀ ⦃s⦄, s ∈ P → ∀ j, 0 ≤ s j
+  extend : ∀ b : Fin k → ℝ, (∀ ⦃s⦄, s ∈ corner_polyhedron hp x r → 1 ≤ b ⬝ᵥ s) →
+    ∀ ⦃s⦄, s ∈ P → 1 ≤ b ⬝ᵥ s
+  shift : ∀ ⦃s⦄, s ∈ P → ∀ j t, 0 < t → t • r j ∈ mixed_integer_prefix_lattice hp →
+    ∀ m : ℕ, s + ((m : ℝ)*t) • Pi.single j (1:ℝ) ∈ P
+
+private theorem hullModel (hp : p ≤ n) (x : Fin n → ℝ) (r : Fin k → Fin n → ℝ) :
+    CornerModel hp x r (convexHull ℝ (corner_polyhedron hp x r)) := by
+  let S := corner_polyhedron hp x r
+  refine ⟨subset_convexHull ℝ S,?_,?_,?_⟩
+  · intro s hs
+    have sub : convexHull ℝ S ⊆ {y | ∀ j, 0 ≤ y j} := by
+      apply convexHull_min (fun _ h => h.1)
+      intro y hy z hz a b ha hb _ j
+      exact add_nonneg (mul_nonneg ha (hy j)) (mul_nonneg hb (hz j))
+    exact sub hs
+  · intro b hv s hs
+    have sub : convexHull ℝ S ⊆ {y | 1 ≤ b ⬝ᵥ y} := by
+      apply convexHull_min (fun _ h => hv h)
+      intro y hy z hz c d hc hd hcd
+      change 1 ≤ b ⬝ᵥ (c • y + d • z)
+      rw [dotProduct_add,dotProduct_smul,dotProduct_smul,smul_eq_mul,smul_eq_mul]
+      exact le_trans (by simpa using hcd.ge : 1 ≤ c*1+d*1)
+        (add_le_add (mul_le_mul_of_nonneg_left hy hc) (mul_le_mul_of_nonneg_left hz hd))
+    exact sub hs
+  intro s hs j t ht hl m
+  let v := ((m:ℝ)*t) • Pi.single j (1:ℝ)
+  have sub : convexHull ℝ S ⊆ {y | y+v ∈ convexHull ℝ S} := by
+    refine convexHull_min (fun y hy => subset_convexHull ℝ S
+      (cornerPolyhedron_addNatPeriodSingle hp x r hy j t ht hl m)) ?_
+    intro y hy z hz c d hc hd hcd
+    change c • y + d • z + v ∈ convexHull ℝ S
+    have eq : c • (y+v) + d • (z+v) = c • y + d • z + v := by
+      rw [smul_add,smul_add,add_add_add_comm,← add_smul,hcd,one_smul]
+    rw [← eq]
+    exact convex_convexHull ℝ S hy hz hc hd hcd
+  exact sub hs
+
 /-- Helper for remote integer-programming sorry cleanup
 Integer/Chapters/Chap06/section_6_2/ch6_sec6_2_theorem_6_12.lean: a nontrivial facet inequality
 with positive lattice periods has positive right-hand side and a nonnegative normalized valid
@@ -274,17 +320,18 @@ private lemma normalizedDataOfNontrivialFacetWithPeriods
     (hpn : p ≤ n)
     (xbar : Fin n → ℝ)
     (rays : Fin k → Fin n → ℝ)
+    {P : Set (Fin k → ℝ)} (model : CornerModel hpn xbar rays P)
     (γ : Fin k → ℝ)
     (δ : ℝ)
     (hperiods : HasPositiveLatticePeriods hpn rays)
     (hfacet :
-      IsNontrivialFacetDefiningGeInequality (corner_polyhedron hpn xbar rays) γ δ) :
+      IsNontrivialFacetDefiningGeInequality P γ δ) :
     0 < δ ∧
       (∀ j : Fin k, 0 ≤ (δ⁻¹ • γ) j) ∧
         ∀ ⦃s : Fin k → ℝ⦄,
-          s ∈ corner_polyhedron hpn xbar rays → 1 ≤ (δ⁻¹ • γ) ⬝ᵥ s := by
+          s ∈ P → 1 ≤ (δ⁻¹ • γ) ⬝ᵥ s := by
   classical
-  have hP_nonempty : (corner_polyhedron hpn xbar rays).Nonempty := by
+  have hP_nonempty : P.Nonempty := by
     -- A facet is a nonempty proper face, hence its ambient corner set is nonempty.
     rcases (is_proper_face_iff.mp (is_facet_to_is_proper_face hfacet.isFacet)).2.1 with
       ⟨s, hsface⟩
@@ -301,7 +348,7 @@ private lemma normalizedDataOfNontrivialFacetWithPeriods
     have hm_mul : γ ⬝ᵥ s - δ < (m : ℝ) * (-(t * γ j)) := by
       exact (div_lt_iff₀ hden_pos).mp hm
     have hshift_mem :=
-      cornerPolyhedron_addNatPeriodSingle hpn xbar rays hs j t ht htlattice m
+      model.shift hs j t ht htlattice m
     have hshift_valid := hfacet.nontrivialValid.valid hshift_mem
     have hshift_value :
         γ ⬝ᵥ (s + ((m : ℝ) * t) • Pi.single j (1 : ℝ)) =
@@ -443,20 +490,20 @@ private lemma normalizedFacet_eq_of_valid_le
     (hpn : p ≤ n)
     (xbar : Fin n → ℝ)
     (rays : Fin k → Fin n → ℝ)
+    {P : Set (Fin k → ℝ)} (model : CornerModel hpn xbar rays P)
     (hperiods : HasPositiveLatticePeriods hpn rays)
     (a b : Fin k → ℝ)
     (hb_nonneg : ∀ j : Fin k, 0 ≤ b j)
     (hb_valid :
       ∀ ⦃s : Fin k → ℝ⦄,
-        s ∈ corner_polyhedron hpn xbar rays → 1 ≤ b ⬝ᵥ s)
+        s ∈ P → 1 ≤ b ⬝ᵥ s)
     (ha_facet :
       is_facet
-        (corner_polyhedron hpn xbar rays)
-        (face_set (corner_polyhedron hpn xbar rays) a 1))
+        P
+        (face_set P a 1))
     (hba : ∀ j : Fin k, b j ≤ a j) :
     a = b := by
   classical
-  let P := corner_polyhedron hpn xbar rays
   let Fa := face_set P a 1
   let Fb := face_set P b 1
   have hFa_nonempty : Fa.Nonempty :=
@@ -467,7 +514,7 @@ private lemma normalizedFacet_eq_of_valid_le
     intro s hsFa
     rw [mem_face_set_iff] at hsFa ⊢
     have hs_nonneg : ∀ i : Fin k, 0 ≤ s i :=
-      (mem_corner_polyhedron_iff hpn xbar rays s).mp hsFa.1 |>.1
+      model.nonneg hsFa.1
     have hdot_le : b ⬝ᵥ s ≤ a ⬝ᵥ s :=
       dotProduct_le_dotProduct_of_nonneg_right hba hs_nonneg
     exact ⟨hsFa.1, le_antisymm (hsFa.2 ▸ hdot_le) (hb_valid hsFa.1)⟩
@@ -500,8 +547,8 @@ private lemma normalizedFacet_eq_of_valid_le
       rcases hexists_bpos with ⟨j, hbj_pos⟩
       rcases hperiods j with ⟨t, ht, htlattice⟩
       have hshiftP : s + t • Pi.single j (1 : ℝ) ∈ P := by
-        simpa [P] using
-          cornerPolyhedron_addNatPeriodSingle hpn xbar rays hsP j t ht htlattice 1
+        simpa using
+          model.shift hsP j t ht htlattice 1
       have hshiftFb : s + t • Pi.single j (1 : ℝ) ∈ Fb := by
         rw [hFb_eq]
         exact hshiftP
@@ -528,7 +575,7 @@ private lemma normalizedFacet_eq_of_valid_le
     have hsFb : s ∈ Fb := hFa_subset_Fb hsFa
     have hsP : s ∈ P := (mem_face_set_iff.mp hsFa).1
     have hs_nonneg : ∀ i : Fin k, 0 ≤ s i :=
-      (mem_corner_polyhedron_iff hpn xbar rays s).mp hsP |>.1
+      model.nonneg hsP
     have ha_dot : a ⬝ᵥ s = 1 := (mem_face_set_iff.mp hsFa).2
     have hb_dot : b ⬝ᵥ s = 1 := (mem_face_set_iff.mp hsFb).2
     have hgap_nonneg :
@@ -556,7 +603,7 @@ private lemma normalizedFacet_eq_of_valid_le
         ∀ ⦃s : Fin k → ℝ⦄, s ∈ P → 0 ≤ (Pi.single j (1 : ℝ)) ⬝ᵥ s := by
       intro s hsP
       have hs_nonneg : ∀ i : Fin k, 0 ≤ s i :=
-        (mem_corner_polyhedron_iff hpn xbar rays s).mp hsP |>.1
+        model.nonneg hsP
       simpa [dotProduct, Pi.single_apply] using hs_nonneg j
     have hcoordinate_valid_neg :
         is_valid_inequality P (-Pi.single j (1 : ℝ)) 0 := by
@@ -580,8 +627,8 @@ private lemma normalizedFacet_eq_of_valid_le
         simpa [dotProduct, Pi.single_apply] using this
       rcases hperiods j with ⟨t, ht, htlattice⟩
       have hshiftP : s + t • Pi.single j (1 : ℝ) ∈ P := by
-        simpa [P] using
-          cornerPolyhedron_addNatPeriodSingle hpn xbar rays hsP j t ht htlattice 1
+        simpa using
+          model.shift hsP j t ht htlattice 1
       have hshiftGj : s + t • Pi.single j (1 : ℝ) ∈ Gj := by
         rw [hGj_eq]
         exact hshiftP
@@ -601,8 +648,8 @@ private lemma normalizedFacet_eq_of_valid_le
     intro i hij
     rcases hperiods i with ⟨t, ht, htlattice⟩
     have hshiftP : s + t • Pi.single i (1 : ℝ) ∈ P := by
-      simpa [P] using
-        cornerPolyhedron_addNatPeriodSingle hpn xbar rays hsP i t ht htlattice 1
+      simpa using
+        model.shift hsP i t ht htlattice 1
     have hshiftGj : s + t • Pi.single i (1 : ℝ) ∈ Gj := by
       rw [mem_face_set_iff]
       refine ⟨hshiftP, ?_⟩
@@ -632,34 +679,35 @@ recorded in Lean by the premise `HasPositiveLatticePeriods hpn rays`, every nont
 facet-defining inequality is an intersection cut. Concretely, after normalizing the right-hand
 side to `1`, the coefficient vector comes from the intersection-cut coefficients of a closed
 convex `ℤ^p × ℝ^(n - p)`-free set containing the apex in its interior. -/
-theorem nontrivial_facet_defining_inequality_is_intersection_cut
+private theorem intersection_cut_of_model
     (hpn : p ≤ n)
     (xbar : Fin n → ℝ)
     (rays : Fin k → Fin n → ℝ)
+    {P : Set (Fin k → ℝ)} (model : CornerModel hpn xbar rays P)
     (γ : Fin k → ℝ)
     (δ : ℝ)
     (hperiods : HasPositiveLatticePeriods hpn rays)
     (hfacet :
-      IsNontrivialFacetDefiningGeInequality (corner_polyhedron hpn xbar rays) γ δ) :
+      IsNontrivialFacetDefiningGeInequality P γ δ) :
     IsIntersectionCutInequality hpn xbar rays γ δ := by
   classical
   -- Normalize the facet inequality, retaining positivity, nonnegativity, and validity.
   rcases normalizedDataOfNontrivialFacetWithPeriods
-      hpn xbar rays γ δ hperiods hfacet with
+      hpn xbar rays model γ δ hperiods hfacet with
     ⟨hδ_pos, ha_nonneg, ha_valid⟩
   let a : Fin k → ℝ := δ⁻¹ • γ
   have ha_nonneg' : 0 ≤ a := by
     simpa [a] using ha_nonneg
   have ha_valid' :
       ∀ ⦃s : Fin k → ℝ⦄,
-        s ∈ corner_polyhedron hpn xbar rays → 1 ≤ a ⬝ᵥ s := by
+        s ∈ P → 1 ≤ a ⬝ᵥ s := by
     intro s hs
     simpa [a] using ha_valid hs
   have hperiods_facet := hperiods
   choose t ht_pos ht_lattice using hperiods
   obtain ⟨κ, hκ_pos, hseparate⟩ :=
     existsPeriodicPrefixSlackBound
-      hpn xbar rays t ht_pos ht_lattice a ha_nonneg' ha_valid'
+      hpn xbar rays t ht_pos ht_lattice a ha_nonneg' (fun _ hs => ha_valid' (model.generators hs))
   let C : Set (Fin n → ℝ) := closure (periodicPrefixTube hpn xbar rays a κ)
   obtain ⟨hC_closed, hC_convex, hxbar_interior, hC_free, hsublevel⟩ :=
     closedPeriodicPrefixTubeWitness
@@ -670,10 +718,10 @@ theorem nontrivial_facet_defining_inequality_is_intersection_cut
     exact inv_nonneg.mpr ENNReal.toReal_nonneg
   have hb_valid :
       ∀ ⦃s : Fin k → ℝ⦄,
-        s ∈ corner_polyhedron hpn xbar rays →
+        s ∈ P →
           1 ≤ intersection_cut_coeff C xbar rays ⬝ᵥ s :=
-    intersection_cut_valid_for_corner_polyhedron
-      hpn C xbar rays hC_closed hC_convex hxbar_interior hC_free
+    model.extend _ (intersection_cut_valid_for_corner_polyhedron
+      hpn C xbar rays hC_closed hC_convex hxbar_interior hC_free)
   have hb_le_a : ∀ j : Fin k, intersection_cut_coeff C xbar rays j ≤ a j := by
     -- The tube closure contains the whole normalized coefficient sublevel, giving the reverse
     -- coefficient comparison needed for facet rigidity.
@@ -681,11 +729,11 @@ theorem nontrivial_facet_defining_inequality_is_intersection_cut
       C xbar rays a ha_nonneg' hsublevel
   have ha_facet :
       is_facet
-        (corner_polyhedron hpn xbar rays)
-        (face_set (corner_polyhedron hpn xbar rays) a 1) := by
+        P
+        (face_set P a 1) := by
     have hfaces :
-        face_set (corner_polyhedron hpn xbar rays) a 1 =
-          face_set (corner_polyhedron hpn xbar rays) γ δ := by
+        face_set P a 1 =
+          face_set P γ δ := by
       ext s
       simp only [mem_face_set_iff]
       apply and_congr_right
@@ -703,7 +751,7 @@ theorem nontrivial_facet_defining_inequality_is_intersection_cut
     exact hfacet.isFacet
   have ha_eq_cut : a = intersection_cut_coeff C xbar rays :=
     normalizedFacet_eq_of_valid_le
-      hpn xbar rays hperiods_facet a (intersection_cut_coeff C xbar rays)
+      hpn xbar rays model hperiods_facet a (intersection_cut_coeff C xbar rays)
       hb_nonneg hb_valid ha_facet hb_le_a
   -- Rescale the normalized coefficient identity and package the geometric witness.
   rw [isIntersectionCutInequality_iff]
@@ -715,6 +763,126 @@ theorem nontrivial_facet_defining_inequality_is_intersection_cut
     _ = δ • intersection_cut_coeff C xbar rays :=
       congrArg (fun b : Fin k → ℝ ↦ δ • b) ha_eq_cut
 
-#print axioms nontrivial_facet_defining_inequality_is_intersection_cut
+/-- Compatibility with the generator convention used by Theorem 6.5. -/
+theorem nontrivial_facet_defining_inequality_is_intersection_cut
+    (hpn : p ≤ n) (xbar : Fin n → ℝ) (rays : Fin k → Fin n → ℝ)
+    (γ : Fin k → ℝ) (δ : ℝ) (hperiods : HasPositiveLatticePeriods hpn rays)
+    (hfacet : IsNontrivialFacetDefiningGeInequality (corner_polyhedron hpn xbar rays) γ δ) :
+    IsIntersectionCutInequality hpn xbar rays γ δ :=
+  intersection_cut_of_model hpn xbar rays
+    ⟨Set.Subset.rfl, fun _ h => h.1,fun _ h => h,
+      fun _ hs => cornerPolyhedron_addNatPeriodSingle hpn xbar rays hs⟩ γ δ hperiods hfacet
 
+theorem intersection_cut_of_corner_hull_facet (hp : p ≤ n)
+    (x : Fin n → ℝ) (r : Fin k → Fin n → ℝ) (γ : Fin k → ℝ) (δ : ℝ)
+    (periods : HasPositiveLatticePeriods hp r)
+    (hfacet : IsNontrivialFacetDefiningGeInequality
+      (convexHull ℝ (corner_polyhedron hp x r)) γ δ) :
+    IsIntersectionCutInequality hp x r γ δ :=
+  intersection_cut_of_model hp x r (hullModel hp x r) γ δ periods hfacet
+
+end Theorem612
+
+namespace Theorem612
+variable {m k n p : ℕ}
+
+/-- Clearing one column works for any integer prefix, including integer
+nonbasic coordinates and zero columns. -/
+theorem rational_periods (hp : p ≤ n) (r : Fin k → Fin n → ℚ) :
+    HasPositiveLatticePeriods hp (fun j i => (r j i : ℝ)) := by
+  let M := fun i j => r j i
+  intro j
+  have h := Nat.pos_of_ne_zero (tableauColumnDenominator_ne_zero M j)
+  refine ⟨tableauColumnDenominator M j,by exact_mod_cast h,?_⟩
+  intro i
+  exact ⟨_,(tableauColumn_scaled_entry_eq_real M j (Fin.castLE hp i)).symm⟩
+
+theorem rational_rays (hp : p ≤ n) (x : Fin n → ℝ) (r : Fin k → Fin n → ℚ)
+    (γ : Fin k → ℝ) (δ : ℝ)
+    (hfacet : IsNontrivialFacetDefiningGeInequality
+      (convexHull ℝ (corner_polyhedron hp x (fun j i => (r j i : ℝ)))) γ δ) :
+    IsIntersectionCutInequality hp x (fun j i => (r j i : ℝ)) γ δ :=
+  intersection_cut_of_corner_hull_facet hp x _ γ δ (rational_periods hp r) hfacet
+
+/-- In basic then nonbasic order, (6.4) is the negative tableau column
+followed by the corresponding unit vector. -/
+def tableauRay (A : Fin m → Fin k → ℚ) (j : Fin k) : Fin (m+k) → ℚ :=
+  Fin.append (fun i => -A i j) (Pi.single j 1)
+
+def apex (k : ℕ) (b : Fin m → ℚ) : Fin (m+k) → ℝ :=
+  Fin.append (fun i => (b i : ℝ)) 0
+
+theorem tableau_periods (hp : p ≤ m+k) (A : Fin m → Fin k → ℚ) :
+    HasPositiveLatticePeriods hp (fun j i => (tableauRay A j i : ℝ)) :=
+  rational_periods hp (tableauRay A)
+
+theorem basic_coordinates (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ)
+    (y : Fin k → ℝ) (i : Fin m) :
+    corner_point (apex k b) (fun j s => (tableauRay A j s : ℝ)) y (Fin.castAdd k i) =
+      (b i : ℝ) - ∑ j, (A i j : ℝ) * y j := by
+  simp [corner_point,apex,tableauRay,Finset.sum_apply,mul_comm,sub_eq_add_neg]
+
+theorem nonbasic_coordinates (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ)
+    (y : Fin k → ℝ) (j : Fin k) :
+    corner_point (apex k b) (fun l s => (tableauRay A l s : ℝ)) y (Fin.natAdd m j) = y j := by
+  simp [corner_point,apex,tableauRay,Finset.sum_apply,Pi.single_apply,apply_ite Rat.cast,mul_ite]
+
+/-- The hull of (6.3) in nonbasic coordinates. All m retained basics and
+the first q nonbasics are integer. The other nonbasics are continuous. -/
+def tableauHull (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ) {q : ℕ} (hq : q ≤ k) :=
+  convexHull ℝ {y : Fin k → ℝ | (∀ j, 0 ≤ y j) ∧
+    (∀ i, ∃ z : ℤ, (b i : ℝ) - ∑ j, (A i j : ℝ)*y j = (z : ℝ)) ∧
+    ∀ j : Fin q, ∃ z : ℤ, y (Fin.castLE hq j) = (z : ℝ)}
+
+theorem tableauHull_eq (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ) {q : ℕ} (hq : q ≤ k) :
+    tableauHull A b hq = convexHull ℝ
+      (corner_polyhedron (Nat.add_le_add_left hq m) (apex k b) (fun j i => (tableauRay A j i : ℝ))) := by
+  unfold tableauHull
+  congr 1
+  ext y
+  rw [mem_corner_polyhedron_iff,mem_mixed_integer_prefix_lattice_iff,Set.mem_setOf_eq]
+  apply and_congr_right
+  intro _
+  constructor
+  · rintro ⟨hb,hn⟩ i
+    cases i using Fin.addCases with
+    | left i =>
+      rw [show Fin.castLE (Nat.add_le_add_left hq m) (Fin.castAdd q i) = Fin.castAdd k i from rfl,
+        basic_coordinates]
+      exact hb i
+    | right j =>
+      rw [show Fin.castLE (Nat.add_le_add_left hq m) (Fin.natAdd m j) =
+        Fin.natAdd m (Fin.castLE hq j) from rfl,nonbasic_coordinates]
+      exact hn j
+  intro h
+  constructor
+  · intro i
+    have w := h (Fin.castAdd q i)
+    rw [show Fin.castLE (Nat.add_le_add_left hq m) (Fin.castAdd q i) = Fin.castAdd k i from rfl,
+      basic_coordinates] at w
+    exact w
+  intro j
+  have w := h (Fin.natAdd m j)
+  rw [show Fin.castLE (Nat.add_le_add_left hq m) (Fin.natAdd m j) =
+    Fin.natAdd m (Fin.castLE hq j) from rfl,nonbasic_coordinates] at w
+  exact w
+
+/-- Theorem 6.12 for the actual rational tableau and its convex hull.
+No separate witness for periods, feasibility or dimension is needed. -/
+theorem tableau_facet (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ)
+    {q : ℕ} (hq : q ≤ k) (γ : Fin k → ℝ) (δ : ℝ)
+    (hfacet : IsNontrivialFacetDefiningGeInequality (tableauHull A b hq) γ δ) :
+    IsIntersectionCutInequality (Nat.add_le_add_left hq m)
+      (apex k b) (fun j i => (tableauRay A j i : ℝ)) γ δ := by
+  rw [tableauHull_eq] at hfacet
+  exact rational_rays _ _ (tableauRay A) _ _ hfacet
+
+/-- Compare with the Chapter 6.1 projection when all nonbasics are continuous. -/
+theorem continuous_nonbasics (A : Fin m → Fin k → ℚ) (b : Fin m → ℚ) :
+    tableauHull A b (Nat.zero_le k) = gomory_corner_nonbasic_polyhedron A b := by
+  unfold tableauHull gomory_corner_nonbasic_polyhedron
+  congr 1
+  ext y
+  simp [gomory_corner_nonbasic_generators,gomory_corner_nonbasic_point,tableauCornerBasePoint,
+    mul_comm,sub_eq_add_neg]
 end Theorem612

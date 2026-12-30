@@ -34,7 +34,7 @@ theorem isSequentialLiftingOrder_iff
 /-- Auxiliary recursion for `IsFeasibleSequentialLiftingOrder`: along the lifting order `σ`,
 each stage requires the corresponding `x_j = 1` slice with the still-unlifted variables fixed to
 `0` to be nonempty. -/
-private def feasibleSequentialLiftingOrderAux
+def feasibleSequentialLiftingOrderAux
     (S : Set (ι → ℝ))
     (C L : Finset ι)
     (σ : List ι) : Prop :=

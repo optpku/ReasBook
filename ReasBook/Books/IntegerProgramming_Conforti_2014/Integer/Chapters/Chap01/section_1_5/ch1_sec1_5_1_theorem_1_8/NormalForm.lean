@@ -8,6 +8,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Algebra.Group.Pi.Basic
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_5.ch1_sec1_5_1_theorem_1_8.CoefficientGcd
 
 @[expose] public section

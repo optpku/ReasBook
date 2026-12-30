@@ -1074,9 +1074,9 @@ private theorem transported_row_block_support_eq_unique_disjointness
     exact hNonzero ((unique_disjointness_matrix_eq_zero_iff).2 ((hBlockZero).1 hZero))
 
 /-- Theorem 4.57. Via the index shift in Lemma 4.55, every linear extended formulation of the cut
-polytope `P_{n+1}^{cut}` has at least `(3 / 2)^n` total constraints. -/
+polytope `P_{n+1}^{cut}` with at least two vertices in the underlying complete graph has at least `(3 / 2)^n` total constraints. -/
 theorem cut_polytope_extended_formulation_constraint_lower_bound
-    (n : ℕ)
+    (n : ℕ) (hn : 0 < n)
     {κ ρ σ : Type*}
     [Fintype κ] [Fintype ρ] [Fintype σ]
     (Aeq : Matrix ρ (complete_graph_edges (n + 1)) ℝ)
@@ -1193,6 +1193,10 @@ theorem cut_polytope_extended_formulation_constraint_lower_bound
     have hFinBound :
         rectangle_covering_number fullSlack ≤
           Fintype.card ρ + Fintype.card σ := by
+      have hpos : 0 < Fintype.card (complete_graph_edges (n + 1)) := by
+        let i : Fin (n+1) := ⟨0, by omega⟩
+        let j : Fin (n+1) := ⟨1, by omega⟩
+        exact Fintype.card_pos_iff.mpr ⟨⟨s(i, j), by simp [i, j]⟩⟩
       -- Lemma 4.53 applies to the finite reindexing of the augmented system.
       simpa using
         (rectangle_covering_number_le_extended_formulation_constraint_count
@@ -1206,7 +1210,7 @@ theorem cut_polytope_extended_formulation_constraint_lower_bound
             (Fintype.equivFin (complete_graph_edges (n + 1))) Aineq)
           (Matrix.reindex (Fintype.equivFin σ) (Fintype.equivFin κ) Bineq)
           (fun i ↦ bineq ((Fintype.equivFin σ).symm i))
-          hVerticesFin hAugSystem hEFfin)
+          hVerticesFin hAugSystem (Or.inl hpos) hEFfin)
     exact hFinBound
   have hUniqueToBlock :
       rectangle_covering_number (U^n) ≤
@@ -1250,3 +1254,71 @@ theorem cut_polytope_extended_formulation_constraint_lower_bound
     exact_mod_cast hUniqueNat
   -- Finish with the lower bound from Theorem 4.54 on the rectangle covering number of `U^n`.
   exact (unique_disjointness_matrix_rectangle_covering_number_lower_bound n).trans hUniqueQ
+
+/-- In the printed statement the exponent is the number of nodes. Already
+K₂ contradicts it: the segment [0,1] uses two rows, fewer than (3/2)². -/
+theorem cut_polytope_two_nodes_counterexample :
+    ∃ A : Matrix (Fin 2) (complete_graph_edges 2) ℝ, ∃ b : Fin 2 → ℝ,
+      cutPolytope 2 = Prod.fst '' linear_extended_system
+        (0 : Matrix (Fin 0) (complete_graph_edges 2) ℝ)
+        (0 : Matrix (Fin 0) (Fin 0) ℝ) 0 A 0 b ∧
+      (Fintype.card (Fin 0) + Fintype.card (Fin 2) : ℚ) < ((3 : ℚ) / 2)^2 := by
+  classical
+  let e : complete_graph_edges 2 := ⟨s(0, 1), by simp⟩
+  have he (f : complete_graph_edges 2) : f = e := by
+    obtain ⟨f, hf⟩ := f
+    induction f using Sym2.ind with
+    | h x y =>
+      apply Subtype.ext
+      fin_cases x <;> fin_cases y <;> simp [e] at hf ⊢
+  have hseg : cutPolytope 2 = {x | 0 ≤ x e ∧ x e ≤ 1} := by
+    ext x
+    constructor
+    · exact fun hx ↦ (Set.mem_univ_pi.mp (cutPolytope_subset_unit_box 2 hx)) e
+    · rintro ⟨h0, h1⟩
+      have hz : cutIncidenceVector (∅ : Finset (Fin 2)) ∈ cutPolytope 2 :=
+        subset_convexHull ℝ _ ⟨_, rfl⟩
+      have ho : cutIncidenceVector ({0} : Finset (Fin 2)) ∈ cutPolytope 2 :=
+        subset_convexHull ℝ _ ⟨_, rfl⟩
+      have h := convex_convexHull ℝ (cutVertices 2) hz ho (sub_nonneg.mpr h1) h0
+        (sub_add_cancel 1 (x e))
+      have heq : (1 - x e) • cutIncidenceVector (∅ : Finset (Fin 2)) +
+          x e • cutIncidenceVector ({0} : Finset (Fin 2)) = x := by
+        ext f
+        rw [he f]
+        simp [e, cutIncidenceVector]
+      exact heq ▸ h
+  let A : Matrix (Fin 2) (complete_graph_edges 2) ℝ :=
+    fun i ↦ if i = 0 then Pi.single e 1 else Pi.single e (-1)
+  let b : Fin 2 → ℝ := fun i ↦ if i = 0 then 1 else 0
+  refine ⟨A, b, ?_, by norm_num⟩
+  rw [hseg]
+  ext x
+  constructor
+  · rintro ⟨h0, h1⟩
+    refine ⟨(x, 0), mem_linear_extended_system_iff.mpr ⟨by simp, ?_⟩, rfl⟩
+    intro i
+    fin_cases i <;> simp [A, b, Matrix.mulVec, h0, h1]
+  · rintro ⟨⟨x, z⟩, h, rfl⟩
+    have hineq := (mem_linear_extended_system_iff.mp h).2
+    exact ⟨by simpa [A, b, Matrix.mulVec] using hineq 1,
+      by simpa [A, b, Matrix.mulVec] using hineq 0⟩
+
+/-- The index-shifted estimate also needs the graph to have at least two nodes.
+There are no edge coordinates for K₁ and no constraints are necessary. -/
+theorem cut_polytope_one_node_counterexample :
+    cutPolytope 1 = Prod.fst '' linear_extended_system
+      (0 : Matrix (Fin 0) (complete_graph_edges 1) ℝ)
+      (0 : Matrix (Fin 0) (Fin 0) ℝ) 0 (0 : Matrix (Fin 0) (complete_graph_edges 1) ℝ)
+      0 0 ∧ (Fintype.card (Fin 0) + Fintype.card (Fin 0) : ℚ) < ((3 : ℚ) / 2)^0 := by
+  haveI : IsEmpty (complete_graph_edges 1) := by
+    refine ⟨fun ⟨e, he⟩ ↦ ?_⟩
+    induction e using Sym2.ind with
+    | h x y => exact he (by simp [Subsingleton.elim x y])
+  refine ⟨?_, by norm_num⟩
+  ext x
+  constructor
+  · exact fun _ ↦ ⟨(x, 0), mem_linear_extended_system_iff.mpr ⟨by simp, by simp⟩, rfl⟩
+  · intro _
+    rw [Subsingleton.elim x (cutIncidenceVector (∅ : Finset (Fin 1)))]
+    exact subset_convexHull ℝ _ ⟨_, rfl⟩

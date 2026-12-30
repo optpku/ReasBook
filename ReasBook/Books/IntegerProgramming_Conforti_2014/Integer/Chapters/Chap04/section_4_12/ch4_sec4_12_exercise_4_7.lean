@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_2.ch4_sec4_2_theorem_4_6
 
 open scoped Matrix
 
@@ -356,7 +357,8 @@ lemma neg_two_not_mem_signType_range : (-2 : ℤ) ∉ Set.range SignType.cast :=
 /-- Helper for Exercise 4.7: the determinant of the displayed signed `5 × 5` matrix is `-1`. -/
 lemma exercise_4_7_right_signed_matrix_det :
     exercise_4_7_right_signed_matrix.det = (-1 : ℤ) := by
-  native_decide
+  simp only [Matrix.det_succ_row_zero, Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, Matrix.det_isEmpty]
+  decide
 
 /-- Helper for Exercise 4.7: multiplying `-1` by a permutation sign still gives a sign value. -/
 lemma permutation_sign_mul_neg_one_mem_sign_range (σ : Equiv.Perm (Fin 5)) :
@@ -367,35 +369,93 @@ lemma permutation_sign_mul_neg_one_mem_sign_range (σ : Equiv.Perm (Fin 5)) :
   · use SignType.pos
     simp [hσ]
 
+/-- A balancing color for each possible support of the five columns.
+The subsequent finite proof checks every row sum of every entry of the table. -/
+private def colors47 : Bool → Bool → Bool → Bool → Bool → Fin 5 → Bool
+  | false, false, false, false, false => ![false, false, false, false, false]
+  | false, false, false, false, true => ![false, false, false, false, false]
+  | false, false, false, true, false => ![false, false, false, false, false]
+  | false, false, false, true, true => ![false, false, false, false, true]
+  | false, false, true, false, false => ![false, false, false, false, false]
+  | false, false, true, false, true => ![false, false, false, false, true]
+  | false, false, true, true, false => ![false, false, false, true, false]
+  | false, false, true, true, true => ![false, false, false, true, false]
+  | false, true, false, false, false => ![false, false, false, false, false]
+  | false, true, false, false, true => ![false, false, false, false, false]
+  | false, true, false, true, false => ![false, false, false, true, false]
+  | false, true, false, true, true => ![false, false, false, true, false]
+  | false, true, true, false, false => ![false, false, true, false, false]
+  | false, true, true, false, true => ![false, false, true, false, false]
+  | false, true, true, true, false => ![false, false, true, false, false]
+  | false, true, true, true, true => ![false, false, true, true, false]
+  | true, false, false, false, false => ![false, false, false, false, false]
+  | true, false, false, false, true => ![false, false, false, false, true]
+  | true, false, false, true, false => ![false, false, false, true, false]
+  | true, false, false, true, true => ![false, false, false, false, true]
+  | true, false, true, false, false => ![false, false, false, false, false]
+  | true, false, true, false, true => ![false, false, false, false, true]
+  | true, false, true, true, false => ![false, false, false, true, false]
+  | true, false, true, true, true => ![false, false, false, true, true]
+  | true, true, false, false, false => ![false, false, false, false, false]
+  | true, true, false, false, true => ![false, false, false, false, true]
+  | true, true, false, true, false => ![false, false, false, true, false]
+  | true, true, false, true, true => ![false, false, false, true, false]
+  | true, true, true, false, false => ![false, false, true, false, false]
+  | true, true, true, false, true => ![false, true, false, false, true]
+  | true, true, true, true, false => ![false, false, false, true, false]
+  | true, true, true, true, true => ![false, false, false, true, false]
+
+private lemma balanced47 (a b c d e : Bool) :
+    ∀ i : Fin 5,
+    let t := ∑ j : Fin 5, if ![a,b,c,d,e] j then
+      (if colors47 a b c d e j then exercise_4_7_right_signed_matrix i j
+      else -exercise_4_7_right_signed_matrix i j) else 0
+    t = 0 ∨ t = 1 ∨ t = -1 := by
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> decide
+
+/-- Pull the five-column certificate back along an arbitrary column embedding,
+then apply the equitable bicoloring criterion of Theorem 4.6. -/
+private theorem rightTU47 : exercise_4_7_right_signed_matrix.IsTotallyUnimodular := by
+  classical
+  apply (totally_unimodular_iff_every_column_submatrix_admits_equitable_bicoloring.{0,0,0} _).mpr
+  intro ι _ _ col
+  let s := Finset.univ.image col
+  let a := fun j => decide (j ∈ s)
+  let red := colors47 (a 0) (a 1) (a 2) (a 3) (a 4)
+  have mask : ![a 0, a 1, a 2, a 3, a 4] = a := by funext i; fin_cases i <;> rfl
+  refine ⟨Finset.univ.filter (fun j => red (col j) = true),
+    Finset.univ.filter (fun j => ¬ red (col j) = true), ?_⟩
+  rw [is_equitable_bicoloring_iff]
+  refine ⟨Finset.disjoint_left.mpr (by simp),?_,?_⟩
+  · ext j; simp
+  intro i
+  let f := fun j => if red j then exercise_4_7_right_signed_matrix i j
+    else -exercise_4_7_right_signed_matrix i j
+  have h := balanced47 (a 0) (a 1) (a 2) (a 3) (a 4) i
+  rw [mask] at h
+  have he : (∑ j : Fin 5, if a j then f j else 0) = ∑ j : ι, f (col j) := by
+    rw [show (∑ j : Fin 5, if a j then f j else 0) = ∑ j ∈ s, f j by
+      rw [← Finset.sum_filter]; congr 1; ext; simp [a]]
+    exact Finset.sum_image col.injective.injOn
+  change (∑ j : Fin 5, if a j then f j else 0) = 0 ∨ _ at h
+  have hh : (∑ j, f (col j)) = 0 ∨ (∑ j, f (col j)) = 1 ∨ (∑ j, f (col j)) = -1 := by
+    rw [← he]
+    exact h
+  rw [column_bicoloring_difference_apply,Finset.sum_filter,Finset.sum_filter,← Finset.sum_sub_distrib]
+  have hrow (j : ι) :
+      (if red (col j) then exercise_4_7_right_signed_matrix i (col j) else 0) -
+      (if ¬ red (col j) = true then exercise_4_7_right_signed_matrix i (col j) else 0)
+        = f (col j) := by by_cases h' : red (col j) = true <;> simp [f,h']
+  simp only [Matrix.submatrix_apply,id_eq,hrow]
+  exact hh
+
 /-- Helper for Exercise 4.7: minors of sizes at most `3` in the signed right matrix have
 determinant in `{0, 1, -1}`. -/
 lemma exercise_4_7_right_signed_matrix_minor_sign_range_small_sizes
     (k : ℕ) (hk : k ≤ 3) (f : Fin k → Fin 5) (g : Fin k → Fin 5)
     (hf : Function.Injective f) (hg : Function.Injective g) :
     (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-  interval_cases k
-  · -- The empty minor has determinant `1`.
-    use 1
-    simp
-  · -- The remaining small sizes are finite enough for direct certification.
-    have h₁ :
-        ∀ f : Fin 1 → Fin 5, ∀ g : Fin 1 → Fin 5,
-          Function.Injective f → Function.Injective g →
-            (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-      native_decide
-    exact h₁ f g hf hg
-  · have h₂ :
-        ∀ f : Fin 2 → Fin 5, ∀ g : Fin 2 → Fin 5,
-          Function.Injective f → Function.Injective g →
-            (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-      native_decide
-    exact h₂ f g hf hg
-  · have h₃ :
-        ∀ f : Fin 3 → Fin 5, ∀ g : Fin 3 → Fin 5,
-          Function.Injective f → Function.Injective g →
-            (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-      native_decide
-    exact h₃ f g hf hg
+  interval_cases k <;> exact rightTU47 _ f g hf hg
 
 /-- Helper for Exercise 4.7: the `4 × 4` and `5 × 5` minors of the signed right matrix also have
 determinant in `{0, 1, -1}`. -/
@@ -403,29 +463,7 @@ lemma exercise_4_7_right_signed_matrix_minor_sign_range_large_sizes
     (k : ℕ) (hk : k = 4 ∨ k = 5) (f : Fin k → Fin 5) (g : Fin k → Fin 5)
     (hf : Function.Injective f) (hg : Function.Injective g) :
     (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-  rcases hk with rfl | rfl
-  · -- The `4 × 4` minors are still small enough for finite certification.
-    have h₄ :
-        ∀ f : Fin 4 → Fin 5, ∀ g : Fin 4 → Fin 5,
-          Function.Injective f → Function.Injective g →
-            (exercise_4_7_right_signed_matrix.submatrix f g).det ∈ Set.range SignType.cast := by
-      native_decide
-    exact h₄ f g hf hg
-  · -- Reindex a full-size minor by the permutations induced by the injective row and column maps.
-    let ef : Fin 5 ≃ Fin 5 := Equiv.ofBijective f (Finite.injective_iff_bijective.1 hf)
-    let eg : Fin 5 ≃ Fin 5 := Equiv.ofBijective g (Finite.injective_iff_bijective.1 hg)
-    let σ : Equiv.Perm (Fin 5) := eg.symm.trans ef
-    have hdet :
-        (exercise_4_7_right_signed_matrix.submatrix f g).det =
-          (Equiv.Perm.sign σ : ℤ) * (-1 : ℤ) := by
-      calc
-        (exercise_4_7_right_signed_matrix.submatrix f g).det
-            = (Equiv.Perm.sign σ : ℤ) * exercise_4_7_right_signed_matrix.det := by
-              simpa [ef, eg, σ] using
-                (Matrix.det_reindex ef.symm eg.symm exercise_4_7_right_signed_matrix)
-        _ = (Equiv.Perm.sign σ : ℤ) * (-1 : ℤ) := by
-              rw [exercise_4_7_right_signed_matrix_det]
-    simpa [hdet] using permutation_sign_mul_neg_one_mem_sign_range σ
+  rcases hk with rfl | rfl <;> exact rightTU47 _ f g hf hg
 
 /-- The explicit signed matrix for Exercise 4.7 is totally unimodular. -/
 theorem exercise_4_7_right_signed_matrix_is_totally_unimodular :

@@ -44,7 +44,7 @@ lemma splitDot_lineMap
           rw [← Finset.mul_sum, ← Finset.mul_sum, split_dot_eq_sum, split_dot_eq_sum]
 
 /-- Helper for Lemma 5.3: the lower split branch of a matrix polyhedron is convex. -/
-lemma splitBranchLowerConvex
+private lemma splitBranchLowerConvex
     (A : Matrix (Fin m) (Fin n) ℝ)
     (b : Fin m → ℝ)
     (s : Split I) :
@@ -74,7 +74,7 @@ lemma splitBranchLowerConvex
     exact hsplit.trans_eq hπ
 
 /-- Helper for Lemma 5.3: the upper split branch of a matrix polyhedron is convex. -/
-lemma splitBranchUpperConvex
+private lemma splitBranchUpperConvex
     (A : Matrix (Fin m) (Fin n) ℝ)
     (b : Fin m → ℝ)
     (s : Split I) :

@@ -67,7 +67,7 @@ structure ShortestVectorCertificate (B : RationalBasis n) where
   vector_ne_zero : B.vector coeffs ≠ 0
   minimal_norm :
     ∀ z : Fin n → ℤ, B.vector z ≠ 0 →
-      ‖B.vector coeffs‖ ≤ ‖B.vector z‖
+      ‖WithLp.toLp 2 (B.vector coeffs)‖ ≤ ‖WithLp.toLp 2 (B.vector z)‖
 
 namespace ShortestVectorCertificate
 
@@ -93,7 +93,7 @@ abbrev ShortestVectorAlgorithm (n : ℕ) :=
 /-- Helper for remote integer-programming sorry cleanup
 `Integer/Chapters/Chap09/section_9_5/ch9_sec9_5_exercise_9_11.lean`: a norm minimizer on a
 closed-ball slice already minimizes norm on the whole set. -/
-lemma normMinOnClosedBallSlice_global
+private lemma normMinOnClosedBallSlice_global
     {E : Type*} [NormedAddCommGroup E]
     {S : Set E} {r : ℝ} {u : E}
     (hu : u ∈ Metric.closedBall 0 r ∩ S)
@@ -138,7 +138,7 @@ lemma existsShortestEuclideanImageVector
     refine ⟨?_, ?_⟩
     · -- The distinguished basis vector lies on the boundary of the chosen closed ball.
       simpa [r, Metric.mem_closedBall, dist_zero_right]
-    · refine ⟨?_, Basis.ne_zero B.basis i0⟩
+    · refine ⟨?_, B.basis.ne_zero i0⟩
       rw [h_lattice_eq]
       exact Submodule.subset_span ⟨i0, rfl⟩
   have h_slice_finite : Set.Finite slice := by
@@ -170,10 +170,10 @@ lemma shortestVectorCertificate_ofShortestEuclideanImage
       v ∈ (EuclideanSpace.equiv (Fin n) ℝ).symm '' B.generatedLattice →
       v ≠ 0 →
       ‖u‖ ≤ ‖v‖) :
-    ShortestVectorCertificate B := by
+    Nonempty (ShortestVectorCertificate B) := by
   rcases hu with ⟨x, hx, rfl⟩
   rcases (B.mem_generatedLattice_iff x).1 hx with ⟨z, rfl⟩
-  refine ⟨z, ?_, ?_⟩
+  refine ⟨⟨z, ?_, ?_⟩⟩
   · -- Transport nonzeroness from Euclidean space back to the coordinate model.
     intro hz
     apply hu_ne
@@ -198,21 +198,11 @@ lemma shortestVectorCertificate_nonempty
     (B : RationalBasis n) (hn : 0 < n) :
     Nonempty (ShortestVectorCertificate B) := by
   rcases B.existsShortestEuclideanImageVector hn with ⟨u, hu, hu_ne, hu_min⟩
-  exact ⟨B.shortestVectorCertificate_ofShortestEuclideanImage hu hu_ne hu_min⟩
+  exact B.shortestVectorCertificate_ofShortestEuclideanImage hu hu_ne hu_min
 
 end RationalBasis
 
-/-- remote integer-programming sorry cleanup Integer/Chapters/Chap09/section_9_5/ch9_sec9_5_exercise_9_11.lean -/
-theorem rational_lattice_shortest_vector_has_polynomial_time_algorithm
-    (n : ℕ) (hn : 0 < n) :
-    Nonempty (ShortestVectorAlgorithm n) := by
-  classical
-  -- Package the chosen shortest-vector certificates into a constant-time query solver.
-  refine ⟨{
-    solve := fun B ↦ Classical.choice (RationalBasis.shortestVectorCertificate_nonempty B hn)
-    runtime := fun _ ↦ 0
-    time_bound := 0
-    runtime_le := zeroRuntimeLeZeroPolynomialEval RationalBasis.encodingSize
-  }⟩
+/- Only certificate existence is proved here. The original final argument
+assigned zero cost to classical selection and did not establish a time bound. -/
 
 end Exercise911

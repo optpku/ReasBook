@@ -2172,7 +2172,7 @@ theorem exercise715StageFace_isExposed_of_valid
           ((Fin n → ℝ) × (Fin n → ℝ)) →L[ℝ] ℝ).toExposed
             (convexHull ℝ (exercise715StageSet k b a S)) := by
     rw [hface_eq]
-    exact separatorEqualitySet_eq_toExposed_of_mem hvalid_linear hp0P hp0_eq
+    exact FlowCover79.separatorEqualitySet_eq_toExposed_of_mem hvalid_linear hp0P hp0_eq
   -- Rewriting the staged equality set as a `toExposed` set yields exposedness directly.
   rw [hface_toExposed]
   exact ContinuousLinearMap.toExposed.isExposed

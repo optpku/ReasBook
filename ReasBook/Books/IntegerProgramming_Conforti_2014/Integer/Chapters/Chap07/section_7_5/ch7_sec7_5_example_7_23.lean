@@ -9,24 +9,15 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4.ch4_
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.incident_edge_finset
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_5.ch7_sec7_5_theorem_7_26
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_5.ch7_sec7_5_example_7_23.Coordinates
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_5.ch7_sec7_5_example_7_23.MinimumCost
+
 open SimpleGraph
 open scoped BigOperators Matrix
 
 noncomputable section
 
 attribute [local instance] Classical.propDecidable
-
--- Domain-style sampling for this refine pass:
--- * primary domain: graph-defined polyhedra viewed through the Chapter 7.24/7.26
---   well-described-polyhedron and polynomial-time solver owners
--- * sampled declarations: mathlib `SimpleGraph.incidenceFinset`, Chapter 4.5's canonical
---   edge-coordinate reindexing pattern via `LinearEquiv.funCongrLeft`, Chapter 7.24
---   `WellDescribedPolyhedron`, and Chapter 7.26
---   `HasPolynomialTimeSeparationProblem` / `HasPolynomialTimeOptimizationProblem`
--- * owner abstraction: `subtourEliminationPolytope` is the source-facing owner; the `Fin`-indexed
---   chapter view is only the bridge/view obtained by the canonical finite coordinate reindexing
--- * primitive data: the subtour inequalities on native edge coordinates `G.edgeSet → ℝ`
--- * derived API: the reindexed Chapter 7.24 certificate and the Chapter 7.26 solver statements
 
 section Example_7_23
 
@@ -35,26 +26,82 @@ universe u
 variable {V : Type u} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- The undirected subtour-elimination polytope: nonnegative edge weights on `G` satisfying the
+/-- The undirected subtour-elimination polytope: edge weights in [0,1] on `G` satisfying the
 degree equations and every nontrivial subtour cut inequality. -/
 def subtourEliminationPolytope (G : SimpleGraph V) : Set (G.edgeSet → ℝ) :=
   {x |
-    (∀ e, 0 ≤ x e) ∧
+    (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧
       (∀ v : V, (incidentEdgeFinset G v).sum x = 2) ∧
         ∀ S : Finset V, S.Nonempty → S.card < Fintype.card V →
           2 ≤ (δ[G] (S : Set V)).sum x}
 
-/-- Membership in `subtourEliminationPolytope G` is exactly the conjunction of nonnegativity,
+/-- Membership in `subtourEliminationPolytope G` is exactly the conjunction of the edge bounds,
 degree equations, and all proper nonempty subtour cut inequalities. -/
 theorem mem_subtourEliminationPolytope_iff
     {G : SimpleGraph V}
     {x : G.edgeSet → ℝ} :
     x ∈ subtourEliminationPolytope G ↔
-      (∀ e, 0 ≤ x e) ∧
+      (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧
         (∀ v : V, (incidentEdgeFinset G v).sum x = 2) ∧
           (∀ S : Finset V, S.Nonempty → S.card < Fintype.card V →
             2 ≤ (δ[G] (S : Set V)).sum x) := by
   rfl
+
+/-- The two-point example shows why the upper bound of (7.21) may not
+simply be dropped when the vertex count is unrestricted. -/
+theorem Subtour723.two_vertex_box :
+    let E : Subtour723.Edges 2 1 := fun _ => (0,1)
+    let z : Fin 1 → ℝ := fun _ => 2
+    (∀ i, 0 ≤ z i) ∧ (∀ v, Subtour723.total (Subtour723.inc E v) z = 2) ∧
+    (∀ c, Subtour723.Proper (List.finRange 2) c → 2 ≤ Subtour723.total (Subtour723.cut E c) z) ∧
+    z ∉ Subtour723.poly E := by
+  dsimp only
+  refine ⟨by norm_num,?_,?_,?_⟩
+  · intro v
+    fin_cases v <;> simp [Subtour723.total_eq,Subtour723.inc]
+  · rintro c ⟨u,_,v,_,hne⟩
+    have h : c 0 ≠ c 1 := by fin_cases u <;> fin_cases v <;> simp_all [ne_comm]
+    simp [Subtour723.total_eq,Subtour723.cut,h]
+  · intro h
+    exact (by norm_num : ¬ (2:ℝ) ≤ 1) (h.1 0).2
+
+private theorem subtour_singleton (G : SimpleGraph V) (v : V) :
+    δ[G] (({v} : Finset V) : Set V) = incidentEdgeFinset G v := by
+  ext e
+  have eq : s(e.1.out.1,e.1.out.2) = (e : Sym2 V) := e.1.out_eq
+  have he : s(e.1.out.1,e.1.out.2) ∈ G.edgeSet := by rw [eq]; exact e.2
+  have hne := ((SimpleGraph.mem_edgeSet (G:=G) (v:=e.1.out.1) (w:=e.1.out.2)).mp he).ne
+  rw [Subtour723.mem_cross _ _ _ _ e.1.out_eq,mem_incidentEdgeFinset_iff,← e.1.out_eq,
+    Sym2.mem_iff]
+  simp only [Finset.mem_singleton]
+  grind
+
+/-- Literal form of (7.21), including the upper bound on every edge.
+Singletons and their complements contribute exactly a degree equation. -/
+theorem subtourEliminationPolytope_721 (G : SimpleGraph V) (x : G.edgeSet → ℝ) :
+    x ∈ subtourEliminationPolytope G ↔
+      (∀ e, 0 ≤ x e ∧ x e ≤ 1) ∧ (∀ v, (incidentEdgeFinset G v).sum x = 2) ∧
+      ∀ S : Finset V, 2 ≤ S.card → S.card ≤ Fintype.card V - 2 →
+        2 ≤ (δ[G] (S : Set V)).sum x := by
+  constructor
+  · rintro ⟨hb,hd,hc⟩
+    exact ⟨hb,hd,fun S h k => hc S (Finset.card_pos.mp (by omega)) (by omega)⟩
+  · rintro ⟨hb,hd,hc⟩
+    refine ⟨hb,hd,fun S h k => ?_⟩
+    have hs := Finset.card_pos.mpr h
+    by_cases ht : S.card = 1
+    · obtain ⟨v,rfl⟩ := Finset.card_eq_one.mp ht
+      rw [subtour_singleton,hd]
+    by_cases hu : S.card ≤ Fintype.card V - 2
+    · exact hc S (by omega) hu
+    have hv : Sᶜ.card = 1 := by rw [Finset.card_compl]; omega
+    obtain ⟨v,he⟩ := Finset.card_eq_one.mp hv
+    have eq : δ[G] (S : Set V) = δ[G] (↑(Sᶜ) : Set V) := by
+      ext e
+      rw [Subtour723.mem_cross _ _ _ _ e.1.out_eq,Subtour723.mem_cross _ _ _ _ e.1.out_eq]
+      simp only [Finset.mem_compl]
+      tauto
+    rw [eq,he,subtour_singleton,hd]
 
 private noncomputable abbrev graphEdgeCoordinateReindex (G : SimpleGraph V) :
     (Fin (Fintype.card G.edgeSet) → ℝ) ≃ₗ[ℝ] (G.edgeSet → ℝ) :=
@@ -99,7 +146,7 @@ private abbrev ProperSubtourSet (V : Type u) [Fintype V] :=
   {S : Finset V // S.Nonempty ∧ S.card < Fintype.card V}
 
 private abbrev SubtourConstraintRow (G : SimpleGraph V) :=
-  G.edgeSet ⊕ (V ⊕ (V ⊕ ProperSubtourSet V))
+  (G.edgeSet ⊕ G.edgeSet) ⊕ (V ⊕ (V ⊕ ProperSubtourSet V))
 
 private noncomputable abbrev subtourConstraintRows (G : SimpleGraph V) : ℕ :=
   Fintype.card (SubtourConstraintRow G)
@@ -111,7 +158,8 @@ private noncomputable def subtourConstraintMatrix
     let row := (Fintype.equivFin (SubtourConstraintRow G)).symm i
     let e := (Fintype.equivFin G.edgeSet).symm j
     match row with
-    | Sum.inl e₀ => if e = e₀ then -1 else 0
+    | Sum.inl (Sum.inl e₀) => if e = e₀ then -1 else 0
+    | Sum.inl (Sum.inr e₀) => if e = e₀ then 1 else 0
     | Sum.inr (Sum.inl v) => if (e : Sym2 V) ∈ G.incidenceSet v then 1 else 0
     | Sum.inr (Sum.inr (Sum.inl v)) => if (e : Sym2 V) ∈ G.incidenceSet v then -1 else 0
     | Sum.inr (Sum.inr (Sum.inr S)) =>
@@ -122,7 +170,8 @@ private noncomputable def subtourConstraintRhs
     Fin (subtourConstraintRows G) → ℚ :=
   fun i ↦
     match (Fintype.equivFin (SubtourConstraintRow G)).symm i with
-    | Sum.inl _ => 0
+    | Sum.inl (Sum.inl _) => 0
+    | Sum.inl (Sum.inr _) => 1
     | Sum.inr (Sum.inl _) => 2
     | Sum.inr (Sum.inr (Sum.inl _)) => -2
     | Sum.inr (Sum.inr (Sum.inr _)) => -2
@@ -132,7 +181,7 @@ private noncomputable def subtourConstraintRhs
 private abbrev subtourConstraintNonnegRow
     (G : SimpleGraph V)
     (e : G.edgeSet) : SubtourConstraintRow G :=
-  Sum.inl e
+  Sum.inl (Sum.inl e)
 
 /-- Helper for Example 7.23: the row encoding of the degree upper bound
 `∑_{e incident to v} x_e ≤ 2`. -/
@@ -204,6 +253,16 @@ private theorem subtourConstraintNonnegRowEval
           · simp
           · intro e' he'
             simp [he']
+
+private theorem subtourConstraintUpperRowEval (G : SimpleGraph V)
+    (y : Fin (Fintype.card G.edgeSet) → ℝ) (e : G.edgeSet) :
+    (((subtourConstraintMatrix G).map (Rat.castHom ℝ)) *ᵥ y)
+        ((Fintype.equivFin (SubtourConstraintRow G)) (.inl (.inr e))) =
+      graphEdgeCoordinateReindex G y e := by
+  rw [subtourConstraintRowEvalNative,Fintype.sum_eq_single e]
+  · simp [subtourConstraintMatrix]
+  · intro j hj
+    simp [subtourConstraintMatrix,hj]
 
 /-- Helper for Example 7.23: the positive degree row at `v` evaluates to the incident-edge sum. -/
 private theorem subtourConstraintDegreeUpperRowEval
@@ -315,7 +374,13 @@ private theorem graphEdgeCoordinateReindex_mem_subtourConstraintPresentation_iff
     intro i
     let row : SubtourConstraintRow G := (Fintype.equivFin (SubtourConstraintRow G)).symm i
     match hrow : row with
-    | Sum.inl e =>
+    | Sum.inl (Sum.inr e) =>
+        have hi : (Fintype.equivFin (SubtourConstraintRow G)) (.inl (.inr e)) = i :=
+          (congrArg (Fintype.equivFin (SubtourConstraintRow G)) hrow).symm.trans
+            (Equiv.apply_symm_apply _ _)
+        rw [← hi,subtourConstraintUpperRowEval]
+        simpa [subtourConstraintRhs] using (hy_nonneg e).2
+    | Sum.inl (Sum.inl e) =>
         have hrow' :
             (Fintype.equivFin (SubtourConstraintRow G)).symm i =
               subtourConstraintNonnegRow G e := by
@@ -339,7 +404,7 @@ private theorem graphEdgeCoordinateReindex_mem_subtourConstraintPresentation_iff
         calc
           (((subtourConstraintMatrix G).map (Rat.castHom ℝ)) *ᵥ y) i
               = -graphEdgeCoordinateReindex G y e := hrowEval
-          _ ≤ 0 := by linarith [hy_nonneg e]
+          _ ≤ 0 := by linarith [(hy_nonneg e).1]
           _ = ((subtourConstraintRhs G i : ℚ) : ℝ) := hrhs.symm
           _ = (fun i ↦ ((subtourConstraintRhs G i : ℚ) : ℝ)) i := rfl
           _ ≤ (fun i ↦ ((subtourConstraintRhs G i : ℚ) : ℝ)) i := le_rfl
@@ -441,8 +506,10 @@ private theorem graphEdgeCoordinateReindex_mem_subtourConstraintPresentation_iff
               ((Fintype.equivFin (SubtourConstraintRow G))
                 (subtourConstraintNonnegRow G e)) : ℚ) : ℝ) = 0 := by
         simp [subtourConstraintRhs, subtourConstraintNonnegRow]
-      -- A violated nonnegativity row would force a negative coordinate.
-      linarith
+      refine ⟨by linarith,?_⟩
+      have hu := hy ((Fintype.equivFin (SubtourConstraintRow G)) (.inl (.inr e)))
+      rw [subtourConstraintUpperRowEval] at hu
+      simpa [subtourConstraintRhs] using hu
     constructor
     · intro v
       have hupper :=
@@ -491,7 +558,11 @@ private theorem subtourConstraintMatrixEntryEncodingBound
   let e : G.edgeSet := (Fintype.equivFin G.edgeSet).symm j
   -- Every coefficient is one of `-1`, `0`, or `1`.
   match hrow : row with
-  | Sum.inl e₀ =>
+  | Sum.inl (Sum.inl e₀) =>
+      by_cases he : e = e₀
+      · norm_num [subtourConstraintMatrix, row, e, hrow, he, EncodingSize.rational]
+      · norm_num [subtourConstraintMatrix, row, e, hrow, he, EncodingSize.rational]
+  | Sum.inl (Sum.inr e₀) =>
       by_cases he : e = e₀
       · norm_num [subtourConstraintMatrix, row, e, hrow, he, EncodingSize.rational]
       · norm_num [subtourConstraintMatrix, row, e, hrow, he, EncodingSize.rational]
@@ -517,9 +588,11 @@ private theorem subtourConstraintRhsEncodingBound
         (Polynomial.C 8).eval (Fintype.card G.edgeSet) := by
   intro i
   let row : SubtourConstraintRow G := (Fintype.equivFin (SubtourConstraintRow G)).symm i
-  -- Every right-hand side is one of `0`, `2`, or `-2`.
+  -- Every right-hand side is one of `0`, `1`, `2`, or `-2`.
   match hrow : row with
-  | Sum.inl e =>
+  | Sum.inl (Sum.inl e) =>
+      norm_num [subtourConstraintRhs, row, hrow, EncodingSize.rational]
+  | Sum.inl (Sum.inr e) =>
       norm_num [subtourConstraintRhs, row, hrow, EncodingSize.rational]
   | Sum.inr (Sum.inl v) =>
       norm_num [subtourConstraintRhs, row, hrow, EncodingSize.rational]
@@ -558,72 +631,129 @@ private noncomputable def subtourEliminationPolytope_reindexedWellDescribed
   · -- The same constant polynomial bounds every right-hand-side entry.
     exact subtourConstraintRhsEncodingBound G
 
-/-- Example 7.23 (1). After canonically reindexing the edge coordinates of `G` by
-`Fin (|E(G)|)`, the subtour-elimination polytope has a polynomial-time separation problem: the
-subtour-cut constraints are separated by a minimum-cut computation, while degree and
-nonnegativity violations are checked directly. -/
-theorem subtourEliminationPolytope_hasPolynomialTimeSeparation
-    (G : SimpleGraph V) :
-    HasPolynomialTimeSeparationProblem (subtourEliminationPolytopeReindexed G) := by
-  classical
-  let hP := subtourEliminationPolytope_reindexedWellDescribed G
-  -- Route correction: use the stored well-described presentation directly, instead of trying to
-  -- call Theorem 7.26 through the optimization theorem and creating a circular dependency.
-  refine ⟨{
-    solve := ?_
-    runtime := fun _ ↦ 0
-    time_bound := 0
-    runtime_le := zeroRuntimeLeZeroPolynomialEval EncodingSize.rationalVector
-  }⟩
-  intro y
-  by_cases hy : (fun i ↦ (y i : ℝ)) ∈ subtourEliminationPolytopeReindexed G
-  · -- The easy branch packages direct membership of the rational query point.
-    exact LinearSeparationAnswer.inside hy
-  · let yR : Fin (Fintype.card G.edgeSet) → ℝ := fun j ↦ (y j : ℝ)
-    let rowVals : Fin hP.rows → ℝ := Matrix.mulVec (hP.matrix.map (Rat.castHom ℝ)) yR
-    have hyRows :
-        ¬ (rowVals ≤ fun i ↦ (hP.rhs i : ℝ)) := by
-      intro hrows
-      apply hy
-      have hrows' : rowVals ≤ fun i ↦ (hP.rhs i : ℝ) := by
-        simpa [yR, rowVals] using hrows
-      exact (WellDescribedPolyhedron.mem_iff hP yR).2 hrows'
-    have hviolExists :
-        ∃ i : Fin hP.rows,
-          (hP.rhs i : ℝ) < rowVals i := by
-      by_contra hviol
-      apply hyRows
-      intro i
-      exact le_of_not_gt (fun hi ↦ hviol ⟨i, hi⟩)
-    let i : Fin hP.rows := Classical.choose hviolExists
-    have hi :
-        (hP.rhs i : ℝ) < rowVals i :=
-      Classical.choose_spec hviolExists
-    have hviolation :
-        (hP.rhs i : ℝ) <
-          ∑ j, (hP.matrix i j : ℝ) * (y j : ℝ) := by
-      -- Expand the stored row evaluation into the linear form used by the certificate owner.
-      simpa [yR, rowVals, Matrix.mulVec, dotProduct] using hi
-    refine LinearSeparationAnswer.separated ?_
-    refine
-      { normal := hP.matrix i
-        offset := hP.rhs i
-        valid := ?_
-        separates := hviolation }
-    intro x hx
-    -- Feasibility of `x` supplies the chosen row inequality.
-    have hxRows := (WellDescribedPolyhedron.mem_iff hP x).mp hx
-    simpa [Matrix.mulVec, dotProduct] using hxRows i
+open Subtour723
 
-/-- Example 7.23 (2). The canonically reindexed subtour-elimination polytope of `G` is a
-well-described polyhedron with a polynomial-time separation problem by Example 7.23 (1), so
-Theorem 7.26 yields a polynomial-time optimization problem for linear objectives over that
-polytope. -/
+/-- Edge table of an abstract graph in the coordinates used by this example.
+The executable input is the table itself, not a quotient representative or
+a proof of representation. See also Subtour723.native for arbitrary numberings. -/
+noncomputable def subtourEdgeTable (G : SimpleGraph V) :
+    Edges (Fintype.card V) (Fintype.card G.edgeSet) :=
+  encode (Fintype.equivFin V) (Fintype.equivFin G.edgeSet)
+
+theorem subtourEliminationPolytope_table (G : SimpleGraph V) :
+    subtourEliminationPolytopeReindexed G = poly (subtourEdgeTable G) := by
+  ext z
+  rw [mem_subtourEliminationPolytopeReindexed_iff,mem_subtourEliminationPolytope_iff,
+    subtourEdgeTable,native _ _ _ (encode_represents (Fintype.equivFin V) (Fintype.equivFin G.edgeSet)) z]
+  have eq : graphEdgeCoordinateReindex G z =
+      fun e => z ((Fintype.equivFin G.edgeSet) e) :=
+    funext (graphEdgeCoordinateReindex_apply G z)
+  rw [eq]
+
+/-- Example 7.23, separation. One polynomial precedes *all* finite graphs
+and queries. The very same program is executable directly on an edge table. -/
+theorem subtourEliminationPolytope_hasPolynomialTimeSeparation :
+    ∃ π : Polynomial ℕ, ∀ {W : Type u} [Fintype W] [DecidableEq W]
+      (H : SimpleGraph W) (q : Fin (Fintype.card H.edgeSet) → ℚ),
+      FixedQuery.Separates (subtourEliminationPolytopeReindexed H) q
+        (Subtour723.separate (subtourEdgeTable H) q).1 ∧
+      (Subtour723.separate (subtourEdgeTable H) q).2 ≤ π.eval
+        (graphBits (Fintype.card W) (Fintype.card H.edgeSet) + EncodingSize.rationalVector q) := by
+  obtain ⟨π,hπ⟩ := Subtour723.uniform
+  refine ⟨π,?_⟩
+  intro W _ _ H q
+  rw [subtourEliminationPolytope_table]
+  exact hπ (subtourEdgeTable H) q
+
+/-- The exponential presentation is a description certificate only. Its
+coefficient bound is the same constant for every input graph. -/
+theorem subtourEliminationPolytope_wellDescribedFamily
+    {ι : Type*} {W : ι → Type u} [∀ i, Fintype (W i)] [∀ i, DecidableEq (W i)]
+    (H : ∀ i, SimpleGraph (W i)) :
+    IsWellDescribedFamily
+      (fun i => graphBits (Fintype.card (W i)) (Fintype.card (H i).edgeSet))
+      (fun i => Fintype.card (H i).edgeSet)
+      (fun i => subtourEliminationPolytopeReindexed (H i)) := by
+  apply (isWellDescribedFamily_iff _ _ _).mpr
+  refine ⟨Polynomial.C 8,fun i => ?_⟩
+  let w := subtourEliminationPolytope_reindexedWellDescribed (H i)
+  refine ⟨by dsimp [graphBits]; omega,w.rows,w.matrix,w.rhs,w.eq_polyhedron,?_,?_⟩
+  · intro j k
+    rw [Polynomial.eval_C]
+    exact (subtourConstraintMatrixEntryEncodingBound (H i) j k).trans (by simp)
+  · intro j
+    rw [Polynomial.eval_C]
+    exact (subtourConstraintRhsEncodingBound (H i) j).trans (by simp)
+
+/-- The explicit box makes this family bounded, including empty instances. -/
+theorem subtourEliminationPolytope_compact (G : SimpleGraph V) :
+    IsCompact (subtourEliminationPolytopeReindexed G) := by
+  let w := subtourEliminationPolytope_reindexedWellDescribed G
+  have h : subtourEliminationPolytopeReindexed G =
+      ⋂ i, {z | FixedQuery.realVec (w.matrix i) ⬝ᵥ z ≤ (w.rhs i : ℝ)} := by
+    ext z
+    rw [WellDescribedPolyhedron.mem_iff w,Set.mem_iInter]
+    rfl
+  have hc : IsClosed (subtourEliminationPolytopeReindexed G) := by
+    rw [h]
+    exact isClosed_iInter fun i => isClosed_le (by unfold dotProduct; fun_prop) continuous_const
+  apply isCompact_Icc (a:=0) (b:=fun _ => (1:ℝ)) |>.of_isClosed_subset hc
+  rw [subtourEliminationPolytope_table]
+  exact fun _ hz => ⟨fun i => (hz.1 i).1,fun i => (hz.1 i).2⟩
+
+/-- For every graph with a vertex, scaling a feasible point by any scalar
+greater than one violates a degree equation. Full-dimensional optimization
+therefore cannot be applied to the unmodified description. -/
+theorem subtourEliminationPolytope_emptyInterior (G : SimpleGraph V) [Nonempty V] :
+    interior (subtourEliminationPolytopeReindexed G) = ∅ := by
+  rw [subtourEliminationPolytope_table]
+  obtain ⟨v⟩ := ‹Nonempty V›
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro z hz
+  let f := fun t : ℝ => t • z
+  have hf : Continuous f := continuous_id.smul continuous_const
+  have ho : IsOpen (f ⁻¹' interior (poly (subtourEdgeTable G))) := isOpen_interior.preimage hf
+  obtain ⟨ε,hε,he⟩ := Metric.isOpen_iff.mp ho (1:ℝ)
+    (show f 1 ∈ interior (poly (subtourEdgeTable G)) by simpa [f] using hz)
+  have hm : 1 + ε/2 ∈ Metric.ball (1:ℝ) ε := by
+    rw [Metric.mem_ball,Real.dist_eq,add_sub_cancel_left,abs_of_pos (by positivity : 0 < ε/2)]
+    linarith
+  have h₁ := (show z ∈ poly (subtourEdgeTable G) from interior_subset hz).2.1 (Fintype.equivFin V v)
+  have h₂ := (show f (1+ε/2) ∈ poly (subtourEdgeTable G) from interior_subset (he hm)).2.1
+    (Fintype.equivFin V v)
+  unfold total at h₁ h₂
+  rw [show f (1+ε/2) = (1+ε/2) • z from rfl,dotProduct_smul,smul_eq_mul,h₁] at h₂
+  linarith
+
+/-- Compatibility with the old fixed-graph plan interface. The tree can
+have exponentially many tests. It is unused in the uniform result above. -/
+theorem subtourEliminationPolytope_fixedSeparation (G : SimpleGraph V) :
+    HasPolynomialTimeSeparationProblem (subtourEliminationPolytopeReindexed G) :=
+  fixed_separation (subtourEliminationPolytope_reindexedWellDescribed G)
+
+/-- Retain the original fixed-graph interface separately from the
+uniform executable cost minimizer below. -/
 theorem subtourEliminationPolytope_hasPolynomialTimeOptimization
     (G : SimpleGraph V) :
-    HasPolynomialTimeOptimizationProblem (subtourEliminationPolytopeReindexed G) := by
-  exact polynomial_time_optimization_of_polynomial_time_separation
-    (subtourEliminationPolytope_reindexedWellDescribed G)
-    (subtourEliminationPolytope_hasPolynomialTimeSeparation G)
+    HasPolynomialTimeOptimizationProblem (subtourEliminationPolytopeReindexed G) :=
+  fixed_optimization (subtourEliminationPolytope_reindexedWellDescribed G)
+
+/-- Example 7.23, the optimization direction of (7.21).
+For every graph and every rational cost vector the same program returns
+either infeasibility or an exact optimal rational vector and its value.
+The polynomial precedes all graphs. It includes the oracle, phase-I
+penalty, ellipsoid updates, exact recovery and output. -/
+theorem subtourEliminationPolytope_hasUniformPolynomialTimeOptimization :
+    ∃ π : Polynomial ℕ, ∀ {W : Type u} [Fintype W] [DecidableEq W]
+      (H : SimpleGraph W) (c : Fin (Fintype.card H.edgeSet) → ℚ),
+      Subtour723.MinimumCost (subtourEliminationPolytopeReindexed H) c
+        (Subtour723.minimize (subtourEdgeTable H) c).1 ∧
+      (Subtour723.minimize (subtourEdgeTable H) c).2 ≤ π.eval
+        (graphBits (Fintype.card W) (Fintype.card H.edgeSet) + EncodingSize.rationalVector c) := by
+  obtain ⟨π,hπ⟩ := Subtour723.uniform_minimum_cost
+  refine ⟨π,?_⟩
+  intro W _ _ H c
+  rw [subtourEliminationPolytope_table]
+  exact hπ (subtourEdgeTable H) c
 
 end Example_7_23

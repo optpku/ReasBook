@@ -88,3 +88,63 @@ theorem full_dimensional_minimal_representation_unique_up_to_permutation_and_pos
     _ = (lam • A j, lam * b j) := zero_equality_certificate_vanishes u lam A b j
 
 end Corollary_3_31
+
+/-- In full dimension a row tight everywhere on P would be tight everywhere in the
+ambient space, contradicting its deletion witness. -/
+lemma textbookMinimal_of_full_dimensional331
+    {n m : ℕ} {P : Set (Fin n → ℝ)}
+    {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+    (hfull : affineSpan ℝ P = ⊤) (hP : P = polyhedron_le_set A b)
+    (hirr : ∀ i, is_irredundant_row A b i) :
+    TextbookMinimal330 P (0 : Matrix (Fin 0) (Fin n) ℝ) 0 A b := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [hP]
+    ext x
+    change A *ᵥ x ≤ b ↔ A *ᵥ x ≤ b ∧ (0 : Matrix (Fin 0) _ ℝ) *ᵥ x = 0
+    simp
+  · intro i
+    obtain ⟨y,_,hy⟩ := hirr i
+    by_contra! hn
+    have ht : P ⊆ {x | A i ⬝ᵥ x = b i} := by
+      intro x hx
+      have hx' : x ∈ polyhedron_le_set A b := hP ▸ hx
+      exact le_antisymm (hx' i) (hn x hx)
+    have he := affineSpan_subset_hyperplane_of_subset ht
+    rw [hfull] at he
+    exact hy.ne' (he (show y ∈ (⊤ : AffineSubspace ℝ (Fin n → ℝ)) by simp))
+  · refine ⟨fun i => Fin.elim0 i, fun i => ?_⟩
+    obtain ⟨x,hx,h⟩ := hirr i
+    exact ⟨x,by simp,hx,h⟩
+
+/-- Corollary 3.31 with ordinary row deletion as the sole minimality test. -/
+theorem textbook_uniqueness331
+    {n m k : ℕ} {P : Set (Fin n → ℝ)}
+    {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+    {C : Matrix (Fin k) (Fin n) ℝ} {d : Fin k → ℝ}
+    (hfull : affineSpan ℝ P = ⊤) (hA : P = polyhedron_le_set A b)
+    (hC : P = polyhedron_le_set C d)
+    (ha : ∀ i, is_irredundant_row A b i) (hc : ∀ i, is_irredundant_row C d i) :
+    ∃ σ : Fin m ≃ Fin k, ∀ j, ∃ t : ℝ, 0 < t ∧
+      (C (σ j), d (σ j)) = (t • A j, t * b j) := by
+  have hn : P.Nonempty := by
+    by_contra h
+    simp [Set.not_nonempty_iff_eq_empty.mp h] at hfull
+  exact full_dimensional_minimal_representation_unique_up_to_permutation_and_positive_scaling
+    P A b C d ((textbookMinimal_of_full_dimensional331 hfull hA ha).to_structural hn)
+    ((textbookMinimal_of_full_dimensional331 hfull hC hc).to_structural hn)
+
+/-- In full dimension there is no difference between the former structural
+premise and the row-deletion definition for a pure inequality system. -/
+theorem row_deletion_iff_structural331
+    {n m : ℕ} {P : Set (Fin n → ℝ)}
+    {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+    (hfull : affineSpan ℝ P = ⊤) (hP : P = polyhedron_le_set A b) :
+    (∀ i, is_irredundant_row A b i) ↔
+      is_minimal_representation P (0 : Matrix (Fin 0) (Fin n) ℝ) 0 A b := by
+  have hn : P.Nonempty := by
+    by_contra h
+    simp [Set.not_nonempty_iff_eq_empty.mp h] at hfull
+  rw [← textbook_minimal_iff_structural330 hn]
+  refine ⟨textbookMinimal_of_full_dimensional331 hfull hP,fun h i => ?_⟩
+  obtain ⟨x,_,hx,hi⟩ := h.irredundant.inequalities i
+  exact ⟨x,hx,hi⟩

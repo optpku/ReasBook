@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_25
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_14.ch2_sec2_14_exercise_2_7
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_2.ch4_sec4_2_corollary_4_7
 
@@ -24,11 +25,6 @@ section Exercise49
 universe u
 
 variable {V : Type} [DecidableEq V]
-
-/-- A finite family of subsets of `V` is laminar when any two members with nonempty intersection
-are nested. -/
-def IsLaminarSubsetFamily (𝒮 : Finset (Finset V)) : Prop :=
-  ∀ ⦃S T : Finset V⦄, S ∈ 𝒮 → T ∈ 𝒮 → (S ∩ T).Nonempty → S ⊆ T ∨ T ⊆ S
 
 /-- Helper for Exercise 4.9: the maximal nonempty members of a finite family. -/
 private def maximal_nonempty_members (𝒮 : Finset (Finset V)) : Finset (Finset V) :=

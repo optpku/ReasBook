@@ -136,7 +136,7 @@ private lemma fixedFirstBlockRows_mulVec_upper
         (Fin.natAdd m (Fin.castAdd n i)) =
       u (Fin.castAdd p i) := by
   rw [Matrix.mulVec, dotProduct, Fin.append_right, Fin.append_left]
-  simp [Pi.single_apply]
+  simp
 
 /-- Helper for Remark 4.32: adjoining a fixed leading block adds the lower coordinate rows for
 that block. -/
@@ -154,7 +154,7 @@ private lemma fixedFirstBlockRows_mulVec_lower
         (Fin.natAdd m (Fin.natAdd n i)) =
       -u (Fin.castAdd p i) := by
   rw [Matrix.mulVec, dotProduct, Fin.append_right, Fin.append_right]
-  simp [Pi.single_apply]
+  simp
 
 /-- Helper for Remark 4.32: the right-hand sides inherited from the original system are unchanged
 after adjoining the fixed-leading-block inequalities. -/
@@ -220,7 +220,7 @@ private lemma isPolyhedron_fixedFirstBlock
         have hi : u (Fin.castAdd p i) = z i := huFix i
         rw [fixedFirstBlockRows_mulVec_upper, hi]
         have hc : c (Fin.natAdd m (Fin.castAdd n i)) = z i := by
-          simpa [c] using fixedFirstBlockRhs_upper (n := n) (m := m) b z i
+          simp [c]
         rw [hc]
       · intro i
         have hi : u (Fin.castAdd p i) = z i := huFix i
@@ -240,7 +240,7 @@ private lemma isPolyhedron_fixedFirstBlock
       have hUpper' : u (Fin.castAdd p i) ≤ z i := by
         rw [fixedFirstBlockRows_mulVec_upper] at hUpper
         have hc : c (Fin.natAdd m (Fin.castAdd n i)) = z i := by
-          simpa [c] using fixedFirstBlockRhs_upper (n := n) (m := m) b z i
+          simp [c]
         rw [hc] at hUpper
         exact hUpper
       have hLower' : -u (Fin.castAdd p i) ≤ -z i := by
@@ -667,7 +667,7 @@ private lemma firstBlock_mem_integerVectors_of_mem_integralIntcone
   refine (mem_integerVectors_iff).2
     ⟨fun i : Fin n ↦ ∑ j : Fin q, (a j : ℤ) * rays j (Fin.castAdd p i), ?_⟩
   funext i
-  simp [Pi.smul_apply, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
+  simp [Pi.smul_apply, smul_eq_mul, mul_comm]
 
 /-- Helper for Remark 4.32: cutting out finitely many first-block fibers of a bounded mixed set
 leaves a base whose convex hull is a polytope. -/
@@ -1397,5 +1397,83 @@ theorem exists_nonrational_rhs_counterexample_to_rational_mixed_integer_hull :
       -- does not change it.
       rw [hMixedIntegerSingleton, convexHull_singleton]
     simpa [hHullSingleton] using sqrtTwoMixedPoint_not_rationalMixedPolyhedron
+
+end Remark432
+
+namespace Remark432
+variable {m n p : ℕ}
+
+/-- Extending the universal formula of §3.6 to an empty set gives every direction.
+The book itself introduces recession cones only for nonempty polyhedra. -/
+theorem empty_directions (P : Set (MixedRealPoint n p)) (h : mixed_integer_points P = ∅) :
+    convexHull ℝ (mixed_integer_points P) = ∅ ∧
+    recessionCone (convexHull ℝ (mixed_integer_points P)) = Set.univ := by
+  rw [h,convexHull_empty]
+  refine ⟨rfl,Set.eq_univ_of_forall fun r => ?_⟩
+  rw [mem_recessionCone_iff]
+  exact fun _ hx => hx.elim
+
+theorem extended_iff (A : Matrix (Fin m) (Fin n) ℚ) (G : Matrix (Fin m) (Fin p) ℚ)
+    (b : Fin m → ℝ) :
+    let P := rational_matrices_real_rhs_mixed_polyhedron A G b
+    recessionCone (convexHull ℝ (mixed_integer_points P)) = recessionCone P ↔
+      (mixed_integer_points P).Nonempty ∨ P = ∅ := by
+  intro P
+  constructor
+  · intro he
+    rcases P.eq_empty_or_nonempty with hp|⟨x,hx⟩
+    · exact .inr hp
+    left
+    by_contra h
+    have hu := (empty_directions P (Set.not_nonempty_iff_eq_empty.mp h)).2
+    rw [he] at hu
+    have hr : -x ∈ recessionCone P := by rw [hu]; trivial
+    rw [mem_recessionCone_iff] at hr
+    apply h
+    refine ⟨0,mem_mixed_integer_points_iff.mpr ⟨?_,?_⟩⟩
+    · simpa using hr hx 1 zero_le_one
+    · rw [mem_mixed_integer_lattice_iff,mem_integerVectors_iff]
+      exact ⟨0,by ext i; simp⟩
+  · rintro (hs|hp)
+    · exact rational_matrices_real_rhs_mixed_integer_hull_recessionCone_eq A G b hs
+    · have hs : mixed_integer_points P = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x hx =>
+        (Set.notMem_empty x) (hp ▸ (mem_mixed_integer_points_iff.mp hx).1)
+      rw [hs,convexHull_empty,hp]
+
+/-- The irrational equality x = √2 in the integer coordinate leaves a free
+continuous coordinate. Its relaxation is nonempty but its mixed hull is empty. -/
+theorem empty_counterexample :
+    ∃ (A G : Matrix (Fin 2) (Fin 1) ℚ) (b : Fin 2 → ℝ),
+      let P := rational_matrices_real_rhs_mixed_polyhedron A G b
+      ¬ vector_has_rational_entries b ∧ P.Nonempty ∧ mixed_integer_points P = ∅ ∧
+      recessionCone (convexHull ℝ (mixed_integer_points P)) ≠ recessionCone P := by
+  let A : Matrix (Fin 2) (Fin 1) ℚ := !![1; -1]
+  let G : Matrix (Fin 2) (Fin 1) ℚ := 0
+  let b : Fin 2 → ℝ := ![Real.sqrt 2, -Real.sqrt 2]
+  let P := rational_matrices_real_rhs_mixed_polyhedron A G b
+  have hp : P.Nonempty := by
+    refine ⟨(![Real.sqrt 2],0),?_⟩
+    unfold P rational_matrices_real_rhs_mixed_polyhedron
+    rw [mem_real_mixed_polyhedron_iff]
+    intro i
+    fin_cases i <;> simp [A,G,b,Matrix.mulVec,dotProduct]
+  have hs : mixed_integer_points P = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    rintro ⟨x,y⟩ hx
+    obtain ⟨hr,hi⟩ := mem_mixed_integer_points_iff.mp hx
+    rw [mem_mixed_integer_lattice_iff,mem_integerVectors_iff] at hi
+    obtain ⟨z,rfl⟩ := hi
+    unfold P rational_matrices_real_rhs_mixed_polyhedron at hr
+    rw [mem_real_mixed_polyhedron_iff] at hr
+    have hu : (z 0 : ℝ) ≤ Real.sqrt 2 := by
+      simpa [A,G,b,Matrix.mulVec,dotProduct] using hr 0
+    have hl : Real.sqrt 2 ≤ (z 0 : ℝ) := by
+      simpa [A,G,b,Matrix.mulVec,dotProduct] using hr 1
+    exact irrational_sqrt_two.ne_rat (z 0) (by simpa using le_antisymm hl hu)
+  refine ⟨A,G,b,?_,hp,hs,fun he => ?_⟩
+  · intro h
+    obtain ⟨q,hq⟩ := h 0
+    exact irrational_sqrt_two.ne_rat q (by simpa [b] using hq)
+  · exact ((extended_iff A G b).mp he).elim (fun h => h.ne_empty hs) hp.ne_empty
 
 end Remark432

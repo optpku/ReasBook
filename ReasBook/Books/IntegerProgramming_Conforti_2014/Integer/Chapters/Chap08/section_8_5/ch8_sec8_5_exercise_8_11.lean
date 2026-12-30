@@ -396,3 +396,72 @@ theorem exercise_8_11_counterexample_limit_not_optimal :
   norm_num at hzero
 
 end Exercise811
+
+/-- Exercise 8.11, projected update with bounded directions. Comparing the
+nearest point to the previous iterate suffices, even without uniqueness. -/
+theorem projected_steps_converge_of_summable {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (P : Set E) (α : ℕ → ℝ) (x g : ℕ → E)
+    (S : ℝ) (ha : Summable α) (hx : ∀ t, x t ∈ P) (hb : ∀ t, ‖g t‖ ≤ S)
+    (hproj : ∀ t, ∀ y ∈ P, dist (x t - α t • g t) (x (t+1)) ≤ dist (x t - α t • g t) y) :
+    ∃ z, Filter.Tendsto x Filter.atTop (nhds z) := by
+  apply cauchySeq_tendsto_of_complete
+  refine cauchySeq_of_dist_le_of_summable (fun t => ‖α t‖ * S + ‖α t‖ * S)
+    (fun t => ?_) ((ha.norm.mul_right S).add (ha.norm.mul_right S))
+  have hdist : dist (x t) (x t - α t • g t) ≤ ‖α t‖ * S := by
+    rw [dist_eq_norm, sub_sub_cancel,norm_smul]
+    exact mul_le_mul_of_nonneg_left (hb t) (norm_nonneg _)
+  refine (dist_triangle (x t) (x t - α t • g t) (x (t+1))).trans
+    (add_le_add hdist ((hproj t _ (hx t)).trans ?_))
+  rw [dist_comm]; exact hdist
+
+namespace Exercise811Quartic
+
+private lemma support (x y : ℝ) : x^4 + 4*x^3*(y-x) ≤ y^4 := by
+  have h := mul_nonneg (sq_nonneg (y-x))
+    (add_nonneg (sq_nonneg (y+x)) (mul_nonneg (show (0:ℝ) ≤ 2 by norm_num) (sq_nonneg x)))
+  linarith
+
+/-- A summable positive stepsize sequence alone need not give convergence.
+For the quartic, x_t = (-3)^t and α_t = 9^(-t) make each step triple
+the magnitude and change the sign. Projection onto the whole line is identity. -/
+theorem divergent_run :
+    let f := fun x : Fin 1 → ℝ => x 0 ^ 4
+    let α := fun t : ℕ => (1/9 : ℝ)^t
+    let x := fun t : ℕ => fun _ : Fin 1 => (-3 : ℝ)^t
+    let g := fun t : ℕ => fun _ : Fin 1 => 4 * ((-3 : ℝ)^t)^3
+    ConvexOn ℝ Set.univ f ∧ (∀ t, 0 < α t) ∧ Summable α ∧
+      IsSubgradientMethodSequence f α x g ∧ (∀ t, g t ≠ 0) ∧
+      ¬ ∃ z, Filter.Tendsto x Filter.atTop (nhds z) := by
+  intro f α x g
+  refine ⟨⟨convex_univ,?_⟩, fun t => by dsimp [α]; positivity,
+    summable_geometric_of_lt_one (by norm_num) (by norm_num), ?_, ?_, ?_⟩
+  · intro y _ z _ a b ha hb hab
+    let w := a*y 0 + b*z 0
+    change w ^ 4 ≤ a * y 0 ^ 4 + b * z 0 ^ 4
+    calc
+      w^4 = a * (w^4 + 4*w^3*(y 0-w)) + b * (w^4 + 4*w^3*(z 0-w)) := by
+        have hw : w - (a*y 0 + b*z 0) = 0 := sub_self _
+        linear_combination (3*w^4) * hab + (4*w^3) * hw
+      _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left (support _ _) ha)
+        (mul_le_mul_of_nonneg_left (support _ _) hb)
+  · intro t
+    constructor
+    · apply isSubgradientAt_of_ineq
+      intro y
+      simpa [f,x,g] using support ((-3:ℝ)^t) (y 0)
+    · funext i
+      have hh : (1/9:ℝ)^t * ((-3:ℝ)^t)^2 = 1 := by
+        rw [← pow_mul, Nat.mul_comm, pow_mul, ← mul_pow]
+        norm_num
+      simp only [x,g,α,subgradient_step,pow_succ]
+      linear_combination (4 * (-3:ℝ)^t) * hh
+  · intro t h
+    have hh := congrFun h 0
+    simp [g] at hh
+  · rintro ⟨z,hz⟩
+    have h := (tendsto_pi_nhds.mp hz 0).abs
+    apply not_tendsto_nhds_of_tendsto_atTop
+      (tendsto_pow_atTop_atTop_of_one_lt (show (1:ℝ) < 3 by norm_num)) |z 0|
+    simpa [x,abs_pow] using h
+
+end Exercise811Quartic

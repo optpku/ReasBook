@@ -9,11 +9,56 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_1.ch6_
 
 open scoped BigOperators
 
--- This file is a bridge/view: Exercise 6.2 reads the Example 6.3 corner polyhedron in the
--- nonbasic coordinates `(x₄, x₆, x₈)`, so the owner remains the specialized Example 6.3 corner
--- polyhedron and this file records its projected coordinate description.
-
+-- Use the alternative basis of Exercise 6.2, in scaled slacks
+-- (x₄, 2x₆, x₈). The coordinates for x₅ and x₇ are doubled as well.
 section Exercise62
+
+/-- The tableau right-hand side for the alternative basis of Exercise 6.2, using the
+coordinate order `(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)` so that the basic variables occupy the
+first five coordinates and the nonbasic variables are `(x₄, x₆, x₈)`. -/
+def exercise_6_2_barb : Fin 5 → ℚ :=
+  fun i ↦
+    match i.1 with
+    | 0 => 1 / 2
+    | 1 => 1 / 2
+    | 2 => 1
+    | _ => 0
+
+/-- The tableau matrix for the alternative basis of Exercise 6.2, again ordered as
+`(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)`. Only the nonbasic columns `(x₄, x₆, x₈)` are nonzero. -/
+def exercise_6_2_barA : Matrix (Fin 5) (Fin 8) ℚ :=
+  fun i j ↦
+    match i.1, j.1 with
+    | 0, 5 => 1 / 2
+    | 0, 7 => -(1 / 2 : ℚ)
+    | 1, 5 => 1 / 6
+    | 1, 6 => -(1 / 3 : ℚ)
+    | 1, 7 => 1 / 6
+    | 2, 5 => 1 / 3
+    | 2, 6 => 1 / 3
+    | 2, 7 => 1 / 3
+    | 3, 5 => 2 / 3
+    | 3, 6 => -(1 / 3 : ℚ)
+    | 3, 7 => -(4 / 3 : ℚ)
+    | 4, 5 => -(4 / 3 : ℚ)
+    | 4, 6 => -(1 / 3 : ℚ)
+    | 4, 7 => 2 / 3
+    | _, _ => 0
+
+/-- The Chapter 6 corner polyhedron attached to the alternative basis of Exercise 6.2,
+written in the ordered tableau coordinates `(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)`. -/
+def exercise_6_2_tableau_corner : Set (Fin 8 → ℝ) :=
+  corner_polyhedron (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA exercise_6_2_barb
+
+/-- The projection from the ordered tableau coordinates
+`(x₁, x₂, x₃, x₅, x₇, x₄, x₆, x₈)` to the nonbasic variables `(x₄, x₆, x₈)`. -/
+def exercise_6_2_nonbasic_projection : (Fin 8 → ℝ) → Fin 3 → ℝ :=
+  fun x ↦ ![x 5, x 6, x 7]
+
+@[simp] theorem exercise_6_2_nonbasic_projection_apply (x : Fin 8 → ℝ) :
+    exercise_6_2_nonbasic_projection x = ![x 5, x 6, x 7] := rfl
+
+
 
 /-- The displayed corner polyhedron for Exercise 6.2. In the nonbasic coordinates
 `(x₄, x₆, x₈)` corresponding to the basis `(x₁, x₂, x₃, x₅, x₇)`, the corner polyhedron of
@@ -87,7 +132,7 @@ lemma exercise_6_2_mem_projectedLattice_of_witness
 /-- Helper for Exercise 6.2: the tableau point attached to `(a, b, c)` projects to the expected
 nonbasic coordinate triple `(x₄, x₆, x₈)`. -/
 lemma exercise_6_2_nonbasic_projection_tableauPoint (a b c : ℤ) :
-    example_6_3_nonbasic_projection (exercise_6_2_tableauPoint a b c) =
+    exercise_6_2_nonbasic_projection (exercise_6_2_tableauPoint a b c) =
       ![
         ((2 - a - b - c : ℤ) : ℝ),
         ((2 * b - c : ℤ) : ℝ),
@@ -95,7 +140,7 @@ lemma exercise_6_2_nonbasic_projection_tableauPoint (a b c : ℤ) :
       ] := by
   -- The nonbasic projection just reads off coordinates `5`, `6`, and `7`.
   ext i
-  fin_cases i <;> simp [exercise_6_2_tableauPoint, example_6_3_nonbasic_projection]
+  fin_cases i <;> simp [exercise_6_2_tableauPoint, exercise_6_2_nonbasic_projection]
 
 /-- Helper for Exercise 6.2: whenever the nonbasic coordinates are nonnegative, the explicit
 tableau point lies in Gomory's relaxation for Example 6.3. -/
@@ -106,7 +151,7 @@ lemma exercise_6_2_tableauPoint_mem_gomoryCornerRelaxation
     (hy2 : 0 ≤ (1 + a - b - c : ℤ)) :
     exercise_6_2_tableauPoint a b c ∈
       gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ
-        example_6_3_barA example_6_3_barb := by
+        exercise_6_2_barA exercise_6_2_barb := by
   -- Expand the relaxation membership into the tableau equations, integrality, and nonbasic
   -- nonnegativity obligations.
   have hN :
@@ -116,11 +161,11 @@ lemma exercise_6_2_tableauPoint_mem_gomoryCornerRelaxation
     fin_cases j <;> decide
   rw [mem_gomory_corner_relaxation_iff]
   refine ⟨?_, ?_, ?_⟩
-  · -- Each tableau row is a direct computation in the explicit Example 6.3 matrix.
+  · -- Each tableau row is a direct computation in the explicit Exercise 6.2 matrix.
     intro i hi
     rw [hN]
     fin_cases i <;>
-      simp [exercise_6_2_tableauPoint, example_6_3_barA, example_6_3_barb] <;>
+      simp [exercise_6_2_tableauPoint, exercise_6_2_barA, exercise_6_2_barb] <;>
       linarith
   · -- The first five coordinates are integer by construction.
     intro i
@@ -149,9 +194,9 @@ lemma exercise_6_2_tableauPoint_mem_gomoryCornerRelaxation
 /-- Helper for Exercise 6.2: the nonbasic image of Gomory's relaxation is exactly the explicit
 projected lattice set determined by the integer basic coordinates. -/
 lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
-    example_6_3_nonbasic_projection ''
-        gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ example_6_3_barA
-          example_6_3_barb =
+    exercise_6_2_nonbasic_projection ''
+        gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA
+          exercise_6_2_barb =
       exercise_6_2_projectedLattice := by
   ext y
   constructor
@@ -177,7 +222,7 @@ lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
     have hy2 : 0 ≤ x 7 := hx_nonneg 7 (by decide)
     have hrow0 :
         x 0 = (1 / 2 : ℝ) - ((1 / 2 : ℝ) * x 5 + -((1 / 2 : ℝ) * x 7)) := by
-      simpa [hN, example_6_3_barA, example_6_3_barb] using hx_eq 0 (by simp)
+      simpa [hN, exercise_6_2_barA, exercise_6_2_barb] using hx_eq 0 (by simp)
     have hrow0' :
         x 0 = (1 / 2 : ℝ) - (1 / 2 : ℝ) * x 5 + (1 / 2 : ℝ) * x 7 := by
       linarith
@@ -185,7 +230,7 @@ lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
         x 1 =
           (1 / 2 : ℝ) -
             ((1 / 6 : ℝ) * x 5 + (-((1 / 3 : ℝ) * x 6) + (1 / 6 : ℝ) * x 7)) := by
-      simpa [hN, example_6_3_barA, example_6_3_barb] using hx_eq 1 (by simp)
+      simpa [hN, exercise_6_2_barA, exercise_6_2_barb] using hx_eq 1 (by simp)
     have hrow1' :
         x 1 =
           (1 / 2 : ℝ) - (1 / 6 : ℝ) * x 5 + (1 / 3 : ℝ) * x 6 - (1 / 6 : ℝ) * x 7 := by
@@ -193,7 +238,7 @@ lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
     have hrow2 :
         x 2 =
           (1 : ℝ) - ((1 / 3 : ℝ) * x 5 + ((1 / 3 : ℝ) * x 6 + (1 / 3 : ℝ) * x 7)) := by
-      simpa [hN, example_6_3_barA, example_6_3_barb] using hx_eq 2 (by simp)
+      simpa [hN, exercise_6_2_barA, exercise_6_2_barb] using hx_eq 2 (by simp)
     have hrow2' :
         x 2 =
           (1 : ℝ) - (1 / 3 : ℝ) * x 5 - (1 / 3 : ℝ) * x 6 - (1 / 3 : ℝ) * x 7 := by
@@ -226,11 +271,11 @@ lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
         _ = ((1 + a - b - c : ℤ) : ℝ) := by
               norm_num
     refine ⟨?_, ?_, ?_, a, b, c, ?_⟩
-    · simpa [example_6_3_nonbasic_projection] using hy0
-    · simpa [example_6_3_nonbasic_projection] using hy1
-    · simpa [example_6_3_nonbasic_projection] using hy2
+    · simpa [exercise_6_2_nonbasic_projection] using hy0
+    · simpa [exercise_6_2_nonbasic_projection] using hy1
+    · simpa [exercise_6_2_nonbasic_projection] using hy2
     · ext i
-      fin_cases i <;> simp [example_6_3_nonbasic_projection, hx5, hx6, hx7]
+      fin_cases i <;> simp [exercise_6_2_nonbasic_projection, hx5, hx6, hx7]
   · intro hy
     rcases hy with ⟨hy0, hy1, hy2, a, b, c, rfl⟩
     have hy0R : (0 : ℝ) ≤ ((2 - a - b - c : ℤ) : ℝ) := by
@@ -252,38 +297,38 @@ lemma exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice :
 /-- Helper for Exercise 6.2: moving the convex-hull definition of the tableau corner through the
 nonbasic projection leaves the convex hull of the projected lattice set. -/
 lemma exercise_6_2_nonbasicProjection_image_tableauCorner_eq_convexHull_projectedLattice :
-    example_6_3_nonbasic_projection '' example_6_3_tableau_corner =
+    exercise_6_2_nonbasic_projection '' exercise_6_2_tableau_corner =
       convexHull ℝ exercise_6_2_projectedLattice := by
   -- Repackage the coordinate projection as a linear map so the image passes through `convexHull`.
   let proj : (Fin 8 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) :=
-    { toFun := example_6_3_nonbasic_projection
+    { toFun := exercise_6_2_nonbasic_projection
       map_add' := by
         intro x z
         ext i
-        fin_cases i <;> simp [example_6_3_nonbasic_projection]
+        fin_cases i <;> simp [exercise_6_2_nonbasic_projection]
       map_smul' := by
         intro t x
         ext i
-        fin_cases i <;> simp [example_6_3_nonbasic_projection] }
+        fin_cases i <;> simp [exercise_6_2_nonbasic_projection] }
   calc
-    example_6_3_nonbasic_projection '' example_6_3_tableau_corner
+    exercise_6_2_nonbasic_projection '' exercise_6_2_tableau_corner
         = proj '' convexHull ℝ
-            (gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ example_6_3_barA
-              example_6_3_barb) := by
-              simp [example_6_3_tableau_corner, proj, corner_polyhedron_eq_convexHull]
+            (gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA
+              exercise_6_2_barb) := by
+              simp [exercise_6_2_tableau_corner, proj, corner_polyhedron_eq_convexHull]
     _ = convexHull ℝ
           (proj ''
-            gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ example_6_3_barA
-              example_6_3_barb) := by
+            gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA
+              exercise_6_2_barb) := by
               simpa using
                 (LinearMap.image_convexHull proj
-                  (gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ example_6_3_barA
-                    example_6_3_barb))
+                  (gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA
+                    exercise_6_2_barb))
     _ = convexHull ℝ exercise_6_2_projectedLattice := by
           have himage :
               proj ''
-                  gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ example_6_3_barA
-                    example_6_3_barb =
+                  gomory_corner_relaxation (by decide : 5 ≤ 8) Finset.univ exercise_6_2_barA
+                    exercise_6_2_barb =
                 exercise_6_2_projectedLattice := by
             simpa [proj] using exercise_6_2_nonbasicImage_gomoryRelaxation_eq_projectedLattice
           rw [himage]
@@ -851,10 +896,10 @@ lemma exercise_6_2_corner_subset_convexHull_projectedLattice :
   exact (convexHull_min hsliceSubset (convex_convexHull ℝ exercise_6_2_projectedLattice)) hySlice
 
 /-- Exercise 6.2. The source-facing inequality description is the nonbasic-coordinate view of
-Example 6.3's tableau corner polyhedron. -/
+the alternative tableau corner polyhedron. -/
 theorem exercise_6_2_corner_eq_nonbasic_projection_image :
     exercise_6_2_corner =
-      example_6_3_nonbasic_projection '' example_6_3_tableau_corner := by
+      exercise_6_2_nonbasic_projection '' exercise_6_2_tableau_corner := by
   -- Route correction: the remaining work is to identify the displayed inequality polyhedron with
   -- the convex hull of the projected lattice, then transport across the projection theorem.
   rw [exercise_6_2_nonbasicProjection_image_tableauCorner_eq_convexHull_projectedLattice]
@@ -864,3 +909,73 @@ theorem exercise_6_2_corner_eq_nonbasic_projection_image :
   exact convexHull_min exercise_6_2_projectedLattice_subset_corner exercise_6_2_corner_convex
 
 end Exercise62
+
+namespace Exercise62Minimal
+
+/-- Unscale the middle coordinate. The textbook surplus x₆ is x₂ - x₃/2. -/
+noncomputable def unscale : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) where
+  toFun v := ![v 0,v 1 / 2,v 2]
+  map_add' x y := by ext i; fin_cases i <;> simp; ring
+  map_smul' a x := by ext i; fin_cases i <;> simp; ring
+
+def raw : Set (Fin 3 → ℝ) :=
+  {v | (∀ i, 0 ≤ v i) ∧ ∃ a b c : ℤ,
+    v = ![2-(a:ℝ)-b-c,(b:ℝ)-c/2,1+(a:ℝ)-b-c]}
+
+lemma raw_eq : raw = unscale '' exercise_6_2_projectedLattice := by
+  ext v
+  constructor
+  · rintro ⟨h,a,b,c,rfl⟩
+    have h0 := h 0
+    have h1 := h 1
+    have h2 := h 2
+    simp at h0 h1 h2
+    refine ⟨_,exercise_6_2_mem_projectedLattice_of_witness (a:=a) (b:=b) (c:=c) ?_ ?_ ?_,?_⟩
+    · exact_mod_cast (sub_nonneg.mpr h0)
+    · exact_mod_cast (show 0 ≤ 2*(b:ℝ)-c by linarith)
+    · exact_mod_cast (sub_nonneg.mpr h2)
+    ext i; fin_cases i <;> simp [unscale]; ring
+  rintro ⟨v,⟨h0,h1,h2,a,b,c,hv⟩,rfl⟩
+  refine ⟨?_,a,b,c,?_⟩
+  · intro i; fin_cases i <;> simp [unscale,h0,h2]; positivity
+  rw [hv]
+  ext i; fin_cases i <;> simp [unscale]; ring
+
+def rows (v : Fin 3 → ℝ) : Fin 5 → ℝ :=
+  ![v 0,v 1,v 2,v 0 + v 2 - 1,v 0 + 2*v 1 + v 2 - 3]
+
+theorem exercise_6_2_unscaled_system :
+    convexHull ℝ raw = {v | ∀ i, 0 ≤ rows v i} := by
+  rw [raw_eq,← LinearMap.image_convexHull,
+    ← exercise_6_2_nonbasicProjection_image_tableauCorner_eq_convexHull_projectedLattice,
+    ← exercise_6_2_corner_eq_nonbasic_projection_image]
+  ext v
+  constructor
+  · rintro ⟨x,⟨a,b,c,d,e⟩,rfl⟩ i
+    fin_cases i <;> simp [rows,unscale] <;> linarith
+  intro h
+  have a := h 0
+  have b := h 1
+  have c := h 2
+  have d := h 3
+  have e := h 4
+  simp [rows] at a b c d e
+  refine ⟨![v 0,2*v 1,v 2],?_,?_⟩
+  · simp [exercise_6_2_corner]; grind
+  ext i; fin_cases i <;> simp [unscale]
+
+def witnesses : Fin 5 → Fin 3 → ℝ :=
+  ![![-1,2,2],![3,-1,3],![2,2,-1],![0,2,0],![1,0,0]]
+
+theorem exercise_6_2_irredundant (i : Fin 5) :
+    (∀ j, j ≠ i → 0 ≤ rows (witnesses i) j) ∧ rows (witnesses i) i < 0 ∧
+    witnesses i ∉ convexHull ℝ raw := by
+  have get2 (a b c : ℝ) : ![a,b,c] 2 = c := rfl
+  have bad : rows (witnesses i) i < 0 := by fin_cases i <;> norm_num [rows,witnesses,get2]
+  refine ⟨?_,bad,?_⟩
+  · intro j
+    fin_cases i <;> fin_cases j <;> norm_num [rows,witnesses,get2]
+  rw [exercise_6_2_unscaled_system]
+  exact fun h => bad.not_ge (h i)
+
+end Exercise62Minimal

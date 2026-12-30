@@ -74,7 +74,7 @@ private lemma exists_residual_arc_of_step
 
 /-- Helper for Theorem 4.16: a residual `TransGen` witness can be realized as a concrete nonempty
 list of active residual arc witnesses with matching consecutive endpoints. -/
-private lemma realized_residual_path_of_transgen
+lemma realized_residual_path_of_transgen
     (tail head : A → V) (c x : A → ℝ) {s t : V}
     (hpath : Relation.TransGen (ResidualStep tail head c x) s t) :
     ∃ P : List (ResidualArc A), IsResidualSTPath tail head c x s t P := by
@@ -583,26 +583,14 @@ private lemma residual_path_incidence_eq_endpoints
               rw [ih htail_path]
               ring
 
-/-- Helper for Theorem 4.16: an active realized residual path should support the bottleneck
-augmentation that increases the flow value while preserving feasibility. -/
-private lemma exists_strictly_larger_feasible_flow_of_residual_path
+/-- Internal conservation does not depend on the size of the augmentation. -/
+lemma residual_path_augment_conservation
     (tail head : A → V) (c x : A → ℝ) (s t : V)
     (hx : IsFeasibleSTFlow tail head s t c x)
-    (hst : s ≠ t)
-    {P : List (ResidualArc A)}
-    (hP : IsResidualSTPath tail head c x s t P) :
-    ∃ y : A → ℝ, IsFeasibleSTFlow tail head s t c y ∧
-      st_flow_value tail head s x < st_flow_value tail head s y := by
-  -- Route correction: the old helper statement omitted `s ≠ t`, but the source-value increase is
-  -- only true for genuine source/sink pairs, so we augment under that necessary hypothesis.
-  rcases scaled_bottleneck_exists_of_residual_path tail head c x s t hP with ⟨ε, hε_pos, hε⟩
-  let y : A → ℝ := augment_flow x ε P
-  have hε_nonneg : 0 ≤ ε := le_of_lt hε_pos
-  have hbounds :
-      ∀ e, 0 ≤ y e ∧ y e ≤ c e := by
-    intro e
-    simpa [y] using
-      augment_flow_bounds_of_scaled_bottleneck tail head c x s t hx hε_nonneg hε e
+    {P : List (ResidualArc A)} (hP : IsResidualSTPath tail head c x s t P) (ε : ℝ) :
+    ∀ v, v ≠ s → v ≠ t → incoming_flow head (augment_flow x ε P) v =
+      outgoing_flow tail (augment_flow x ε P) v := by
+  let y := augment_flow x ε P
   have hy_conservation :
       ∀ v, v ≠ s → v ≠ t → incoming_flow head y v = outgoing_flow tail y v := by
     intro v hs ht
@@ -626,6 +614,29 @@ private lemma exists_strictly_larger_feasible_flow_of_residual_path
         simpa [y] using hnet_y
       linarith
     linarith
+  exact hy_conservation
+
+/-- Helper for Theorem 4.16: an active realized residual path should support the bottleneck
+augmentation that increases the flow value while preserving feasibility. -/
+private lemma exists_strictly_larger_feasible_flow_of_residual_path
+    (tail head : A → V) (c x : A → ℝ) (s t : V)
+    (hx : IsFeasibleSTFlow tail head s t c x)
+    (hst : s ≠ t)
+    {P : List (ResidualArc A)}
+    (hP : IsResidualSTPath tail head c x s t P) :
+    ∃ y : A → ℝ, IsFeasibleSTFlow tail head s t c y ∧
+      st_flow_value tail head s x < st_flow_value tail head s y := by
+  -- Route correction: the old helper statement omitted `s ≠ t`, but the source-value increase is
+  -- only true for genuine source/sink pairs, so we augment under that necessary hypothesis.
+  rcases scaled_bottleneck_exists_of_residual_path tail head c x s t hP with ⟨ε, hε_pos, hε⟩
+  let y : A → ℝ := augment_flow x ε P
+  have hε_nonneg : 0 ≤ ε := le_of_lt hε_pos
+  have hbounds :
+      ∀ e, 0 ≤ y e ∧ y e ≤ c e := by
+    intro e
+    simpa [y] using
+      augment_flow_bounds_of_scaled_bottleneck tail head c x s t hx hε_nonneg hε e
+  have hy_conservation := residual_path_augment_conservation tail head c x s t hx hP ε
   have hy_feasible : IsFeasibleSTFlow tail head s t c y := by
     -- Assemble feasibility from the edge bounds and the preserved conservation equations.
     refine

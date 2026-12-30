@@ -7,18 +7,33 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_corollary_3_23
 
--- Domain sampling for this exercise:
--- * primary domain: valid inequalities of mixed equality/inequality polyhedra
--- * source-facing owner: `mixed_constraint_polyhedron`
--- * core/canonical owner: `is_valid_inequality`
--- * supporting chapter theorem: `valid_inequality_iff_exists_mixed_row_multiplier`
--- * primitive data: the mixed system matrices/right-hand sides and the inequality coefficients
--- * derived API: `mem_mixed_constraint_polyhedron` and the theorem's direct multiplier system
+open scoped Matrix
 
-/- Exercise 3.17. This exercise asks for a reproving of Corollary 3.23. The public mathematical
-content is already owned by `valid_inequality_iff_exists_mixed_row_multiplier`, together with the
-source-facing mixed-system owners from the corollary file, so this exercise should recall those
-declarations rather than duplicate them locally. -/
-recall mixed_constraint_polyhedron
-recall mem_mixed_constraint_polyhedron
-recall valid_inequality_iff_exists_mixed_row_multiplier
+namespace Exercise317
+
+variable {m p n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
+    (C : Matrix (Fin p) (Fin n) ℝ) (d : Fin p → ℝ) (c : Fin n → ℝ) (δ : ℝ)
+
+/-- Evaluation of a mixed row certificate needs no global feasibility assumption.
+The sign of the equality multiplier v is unrestricted. -/
+theorem evaluate (u : Fin m → ℝ) (v : Fin p → ℝ)
+    (hrow : u ᵥ* A + v ᵥ* C = c) (hrhs : u ⬝ᵥ b + v ⬝ᵥ d ≤ δ) (hu : 0 ≤ u)
+    (x : Fin n → ℝ) (hx : A *ᵥ x ≤ b) (he : C *ᵥ x = d) : c ⬝ᵥ x ≤ δ := by
+  rw [← hrow,add_dotProduct,← Matrix.dotProduct_mulVec,← Matrix.dotProduct_mulVec,he]
+  exact (add_le_add_left (dotProduct_le_dotProduct_of_nonneg_left hx hu) _).trans hrhs
+
+/-- Exercise 3.17 / Corollary 3.23, directly in the variables of the system. -/
+theorem valid_iff (hP : ∃ x, A *ᵥ x ≤ b ∧ C *ᵥ x = d) :
+    (∀ x, A *ᵥ x ≤ b → C *ᵥ x = d → c ⬝ᵥ x ≤ δ) ↔
+    ∃ u : Fin m → ℝ, ∃ v : Fin p → ℝ,
+      u ᵥ* A + v ᵥ* C = c ∧ u ⬝ᵥ b + v ⬝ᵥ d ≤ δ ∧ 0 ≤ u := by
+  constructor
+  · intro h
+    obtain ⟨u,v,hu,hrow,hrhs⟩ :=
+      (valid_inequality_iff_exists_mixed_row_multiplier A b C d c δ hP).mp
+        (fun x hx => h x hx.1 hx.2)
+    exact ⟨u,v,hrow,hrhs,hu⟩
+  · rintro ⟨u,v,hrow,hrhs,hu⟩
+    exact evaluate A b C d c δ u v hrow hrhs hu
+
+end Exercise317

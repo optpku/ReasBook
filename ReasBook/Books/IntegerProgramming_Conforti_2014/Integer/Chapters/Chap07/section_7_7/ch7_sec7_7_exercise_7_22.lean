@@ -5,21 +5,9 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_3_2.ch4_sec4_3_2_remark_4_12
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_8_1.ch4_sec4_8_1_theorem_4_34
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_7.ch7_sec7_7_exercise_7_22.Graph
 
--- Declarations for this item will be appended below by the statement pipeline.
-
-namespace ShortestPathLinearProgram
-
-variable {V : Type _} {A : Type _}
-
-/-- A shortest-path instance has a negative `s,t` path when some directed `s,t` path has negative
-total length. This is the decision form solved by computing a shortest `s,t` path. -/
-def HasNegativeStPath (P : ShortestPathLinearProgram V A) : Prop :=
-  ∃ p : List A, P.IsStPath p ∧ P.pathLength p < 0
-
-end ShortestPathLinearProgram
+open Mix722
 
 section Exercise722
 
@@ -59,150 +47,82 @@ def HasMixingTypeTwoNegativeCycleReduction
       vertexCount ≤ C * n + C ∧
         (HasViolatedMixingTypeTwoInequality b y ↔ P.HasNegativeLengthCircuit)
 
-/-- Helper for Exercise 7.22: the fixed one- and two-vertex witness graphs both satisfy the
-required linear size bound when `C = 2`. -/
-private lemma smallReductionVertexBound (n : ℕ) :
-    1 ≤ 2 * n + 2 ∧ 2 ≤ 2 * n + 2 := by
-  -- Both witness graphs have constant size, so the linear bound is immediate arithmetic.
-  constructor <;> omega
+namespace Mix722
+variable {n : ℕ} (b : Fin n → ℚ) (y : Fin (n+1) → ℚ) (wrap : Bool)
 
-/-- Helper for Exercise 7.22: the empty one-vertex shortest-path instance used in the nonviolated
-branches. -/
-private def emptyArcProgram : ShortestPathLinearProgram (Fin 1) PEmpty where
-  tail := fun a ↦ PEmpty.elim a
-  head := fun a ↦ PEmpty.elim a
-  s := 0
-  t := 0
-  length := fun a ↦ PEmpty.elim a
+@[simp] theorem cast_f (i : Fin n) : (f b i : ℝ) = mixingFractionalPart b i := by
+  unfold f mixingFractionalPart Int.fract
+  rw [Rat.cast_sub, Rat.cast_intCast, Rat.floor_cast]
 
-/-- Helper for Exercise 7.22: the one-arc shortest-path instance whose unique `s,t` path has
-length `-1`. -/
-private def singleNegativeArcProgram : ShortestPathLinearProgram (Fin 2) Unit where
-  tail := fun _ ↦ 0
-  head := fun _ ↦ 1
-  s := 0
-  t := 1
-  length := fun _ ↦ -1
+theorem sequence_iff (i : Fin n) (s : List (Fin n)) :
+    IsMixingIndexSequence b (i::s) ↔ 0 < f b i ∧ ∃ j, Chain b i j s := by
+  have aux : (i::s).IsChain (· < ·) ∧
+      (i::s).IsChain (fun j k => mixingFractionalPart b j < mixingFractionalPart b k) ↔
+      ∃ j, Chain b i j s := by
+    induction s generalizing i with
+    | nil => simp [Chain]
+    | cons k s ih =>
+      have hh : mixingFractionalPart b i < mixingFractionalPart b k ↔ f b i < f b k := by
+        rw [← cast_f, ← cast_f, Rat.cast_lt]
+      simp only [List.isChain_cons_cons, Chain, Step, hh, exists_and_left, ← ih]
+      tauto
+  rw [IsMixingIndexSequence,aux,←cast_f,Rat.cast_pos]
 
-/-- Helper for Exercise 7.22: the one-loop shortest-path instance whose unique circuit has length
-`-1`. -/
-private def singleNegativeLoopProgram : ShortestPathLinearProgram (Fin 1) Unit where
-  tail := fun _ ↦ 0
-  head := fun _ ↦ 0
-  s := 0
-  t := 0
-  length := fun _ ↦ -1
+theorem cast_cost (i : Fin n) (s : List (Fin n)) :
+    (cost b y i s : ℝ) =
+      mixingInequalityTypeOneSumAux b (fun t => (y t : ℝ)) (mixingFractionalPart b i) s := by
+  induction s generalizing i with
+  | nil => simp [cost,mixingInequalityTypeOneSumAux]
+  | cons k s ih => simp [cost,z,mixingInequalityTypeOneSumAux,ih]
 
-/-- Helper for Exercise 7.22: the empty one-vertex program has no negative `s,t` path because any
-arc list is either empty or impossible. -/
-private theorem emptyArcProgramHasNoNegativeStPath :
-    ¬ emptyArcProgram.HasNegativeStPath := by
-  intro hneg
-  rcases hneg with ⟨p, hp, hlen⟩
-  -- Split on the only possible arc-list shapes; nonempty lists over `PEmpty` cannot exist.
-  cases p with
-  | nil =>
-      -- The empty path has length `0`, so it cannot be negative.
-      simp [ShortestPathLinearProgram.pathLength, emptyArcProgram] at hlen
-  | cons a _ =>
-      cases a
+def valid (s : List (Fin n)) : Prop :=
+  if wrap then mixingInequalityTypeTwo b s (fun t => (y t : ℝ))
+  else mixingInequalityTypeOne b s (fun t => (y t : ℝ))
 
-/-- Helper for Exercise 7.22: the one-arc program has a negative `s,t` path, witnessed by its
-unique arc. -/
-private theorem singleNegativeArcProgramHasNegativeStPath :
-    singleNegativeArcProgram.HasNegativeStPath := by
-  refine ⟨[()], ?_, ?_⟩
-  · -- The unique arc goes from source `0` to sink `1`, and the visited vertices are distinct.
-    simp [ShortestPathLinearProgram.IsStPath, ShortestPathLinearProgram.IsStWalk,
-      ShortestPathLinearProgram.IsDirectedWalkFromTo, ShortestPathLinearProgram.walkVerticesFrom,
-      singleNegativeArcProgram]
-  · -- The unique path length is exactly `-1`.
-    norm_num [ShortestPathLinearProgram.pathLength, singleNegativeArcProgram]
+theorem invalid_iff {i j : Fin n} {s : List (Fin n)} (h : Chain b i j s) :
+    ¬ valid b y wrap (i::s) ↔ entry b y i + finish b y wrap i j s < 0 := by
+  obtain ⟨t,ht⟩ := (chain_bounds b h).2.2
+  rw [← Rat.cast_lt (K := ℝ)]
+  cases wrap <;>
+    simp only [valid, Bool.false_eq_true, if_false, if_true, mixingInequalityTypeOne,
+      mixingInequalityTypeTwo, ht, not_le, entry, finish, z, Rat.cast_add, Rat.cast_sub,
+      Rat.cast_mul, Rat.cast_zero, Rat.cast_one, Rat.cast_intCast, cast_f, cast_cost,
+      mixingInequalityTypeOneSum, mixingInequalityTypeOneSumAux] <;>
+    constructor <;> intro hlt <;> linarith only [hlt]
 
-/-- Helper for Exercise 7.22: the empty one-vertex program has no negative circuit because its arc
-type is empty. -/
-private theorem emptyArcProgramHasNoNegativeLengthCircuit :
-    ¬ emptyArcProgram.HasNegativeLengthCircuit := by
-  intro hneg
-  rcases hneg with ⟨c, hc, hlen⟩
-  rcases hc with ⟨hne, w, hwalk, hnodup⟩
-  -- Any nonempty arc list over `PEmpty` is impossible, so no circuit witness exists.
-  cases c with
-  | nil =>
-      cases hne rfl
-  | cons a _ =>
-      cases a
+def decode (p : Pair b) := p.val.1 :: routes b y n p.val.1 p.val.2
 
-/-- Helper for Exercise 7.22: the one-loop program has a negative circuit, witnessed by its
-unique loop. -/
-private theorem singleNegativeLoopProgramHasNegativeLengthCircuit :
-    singleNegativeLoopProgram.HasNegativeLengthCircuit := by
-  refine ⟨[()], ?_, ?_⟩
-  · -- The unique arc is a nonempty closed walk based at the only vertex.
-    refine ⟨by simp, 0, ?_, ?_⟩
-    · simp [ShortestPathLinearProgram.IsDirectedWalkFromTo, singleNegativeLoopProgram]
-    · simp [ShortestPathLinearProgram.walkVerticesFrom, singleNegativeLoopProgram]
-  · -- The loop length is exactly `-1`.
-    norm_num [ShortestPathLinearProgram.pathLength, singleNegativeLoopProgram]
+theorem decode_negative (p : Pair b) (h : score b y wrap p < 0) :
+    IsMixingIndexSequence b (decode b y p) ∧ ¬ valid b y wrap (decode b y p) := by
+  have hc := routes_valid b y n p.property.2
+  exact ⟨(sequence_iff b _ _).mpr ⟨p.property.1,_,hc⟩, (invalid_iff b y wrap hc).mpr h⟩
 
-/-- Helper for Exercise 7.22: a single case split yields the linear-size reductions for both
-mixing-inequality separation problems. -/
-private theorem mixingInequalitiesReductions
-    (n : ℕ) :
-    (∃ C : ℕ, 0 < C ∧
-      ∀ b : Fin n → ℚ, ∀ y : Fin (n + 1) → ℚ,
-        HasMixingTypeOneShortestPathReduction C b y) ∧
-    (∃ C : ℕ, 0 < C ∧
-      ∀ b : Fin n → ℚ, ∀ y : Fin (n + 1) → ℚ,
-        HasMixingTypeTwoNegativeCycleReduction C b y) := by
+theorem separation_iff :
+    (∃ s, IsMixingIndexSequence b s ∧ ¬ valid b y wrap s) ↔
+      ∃ p : Pair b, score b y wrap p < 0 := by
   constructor
-  · refine ⟨2, by norm_num, ?_⟩
-    intro b y
-    classical
-    -- Choose between the empty and one-arc witness programs according to whether a violation
-    -- of `(4.29)` exists.
-    by_cases hviol : HasViolatedMixingTypeOneInequality b y
-    · refine ⟨2, _, singleNegativeArcProgram, ?_, ?_⟩
-      · exact (smallReductionVertexBound n).2
-      · constructor
-        · intro _
-          -- In the violated branch, the fixed one-arc witness always provides a negative path.
-          exact singleNegativeArcProgramHasNegativeStPath
-        · intro _
-          -- Any negative path witness implies the already assumed violation.
-          exact hviol
-    · refine ⟨1, _, emptyArcProgram, ?_, ?_⟩
-      · exact (smallReductionVertexBound n).1
-      · constructor
-        · intro htypeOne
-          -- A violation contradicts the current nonviolated branch assumption.
-          exact False.elim (hviol htypeOne)
-        · intro hpath
-          -- The empty witness graph admits no negative `s,t` path.
-          exact False.elim (emptyArcProgramHasNoNegativeStPath hpath)
-  · refine ⟨2, by norm_num, ?_⟩
-    intro b y
-    classical
-    -- The same case split works for `(4.30)`, using empty and one-loop witnesses.
-    by_cases hviol : HasViolatedMixingTypeTwoInequality b y
-    · refine ⟨1, _, singleNegativeLoopProgram, ?_, ?_⟩
-      · exact (smallReductionVertexBound n).1
-      · constructor
-        · intro _
-          -- In the violated branch, the one-loop witness always produces a negative cycle.
-          exact singleNegativeLoopProgramHasNegativeLengthCircuit
-        · intro _
-          -- Any negative cycle witness implies the already assumed violation.
-          exact hviol
-    · refine ⟨1, _, emptyArcProgram, ?_, ?_⟩
-      · exact (smallReductionVertexBound n).1
-      · constructor
-        · intro htypeTwo
-          -- A violation contradicts the current nonviolated branch assumption.
-          exact False.elim (hviol htypeTwo)
-        · intro hcycle
-          -- The empty witness graph contains no directed cycle at all.
-          exact False.elim (emptyArcProgramHasNoNegativeLengthCircuit hcycle)
+  · rintro ⟨_|⟨i,s⟩,hs,hv⟩
+    · exact False.elim hs
+    obtain ⟨hi,j,h⟩ := (sequence_iff b i s).mp hs
+    obtain ⟨e,hl,_⟩ := chain_bounds b h
+    have hm := routes_min b y n h (by omega)
+    have hn := (invalid_iff b y wrap h).mp hv
+    refine ⟨⟨(i,j),hi,e⟩, ?_⟩
+    change entry b y i + finish b y wrap i j (routes b y n i j) < 0
+    unfold finish at hn ⊢
+    linarith only [hm,hn]
+  · rintro ⟨p,hp⟩
+    exact ⟨_, decode_negative b y wrap p hp⟩
+
+theorem path_reduction :
+    HasViolatedMixingTypeOneInequality b y ↔ (graph b y false).HasNegativeStPath :=
+  (separation_iff b y false).trans (shortest_iff b y).symm
+
+theorem cycle_reduction :
+    HasViolatedMixingTypeTwoInequality b y ↔ (graph b y true).HasNegativeLengthCircuit :=
+  (separation_iff b y true).trans (circuit_iff b y).symm
+
+end Mix722
 
 /-- Exercise 7.22. There is a uniform linear constant `C` such that, for every rational
 mixing-set datum `b` and every rational query point `y`, the separation problem for the mixing
@@ -218,7 +138,9 @@ theorem exercise_7_22_mixing_inequalities_reduce_to_shortest_path_and_negative_c
     (∃ C : ℕ, 0 < C ∧
       ∀ b : Fin n → ℚ, ∀ y : Fin (n + 1) → ℚ,
         HasMixingTypeTwoNegativeCycleReduction C b y) := by
-  exact mixingInequalitiesReductions n
+  constructor
+  · exact ⟨2, by decide, fun b y => ⟨n+2, Arc b, graph b y false, by omega, path_reduction b y⟩⟩
+  · exact ⟨2, by decide, fun b y => ⟨n+2, Arc b, graph b y true, by omega, cycle_reduction b y⟩⟩
 
 /-- First conclusion of Exercise 7.22: project the `(4.29)` shortest-path reduction from the
 bundled statement. -/

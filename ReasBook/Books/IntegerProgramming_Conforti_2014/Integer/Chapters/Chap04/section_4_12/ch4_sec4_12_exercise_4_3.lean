@@ -151,8 +151,6 @@ lemma point_top_mem_counterexample_polyhedron :
 lemma point_zero_mem_mixed_integer_lattice (y : ℝ) :
     point 0 y ∈ mixed_integer_lattice 1 1 := by
   -- Witness the integral first coordinate by the constant integer vector `0`.
-  change (fun _ : Fin 1 ↦ (0 : ℝ)) ∈
-    Set.range (fun z : Fin 1 → ℤ ↦ fun i : Fin 1 ↦ (z i : ℝ))
   refine ⟨fun _ ↦ (0 : ℤ), ?_⟩
   ext i
   fin_cases i
@@ -162,8 +160,6 @@ lemma point_zero_mem_mixed_integer_lattice (y : ℝ) :
 lemma point_one_mem_mixed_integer_lattice (y : ℝ) :
     point 1 y ∈ mixed_integer_lattice 1 1 := by
   -- Witness the integral first coordinate by the constant integer vector `1`.
-  change (fun _ : Fin 1 ↦ (1 : ℝ)) ∈
-    Set.range (fun z : Fin 1 → ℤ ↦ fun i : Fin 1 ↦ (z i : ℝ))
   refine ⟨fun _ ↦ (1 : ℤ), ?_⟩
   ext i
   fin_cases i
@@ -247,7 +243,7 @@ lemma mixed_integer_points_subset_zero_height_slice :
   rcases hxy_lattice with ⟨z, hz⟩
   -- Convert the integral representation of the `x`-coordinate into scalar bounds on `z 0`.
   have hx_cast : xy.1 0 = (z 0 : ℝ) := by
-    simpa using (congrFun hz 0).symm
+    simpa using congrFun hz 0
   have hz_nonneg_real : (0 : ℝ) ≤ (z 0 : ℝ) := by
     simpa [hx_cast] using hx_nonneg
   have hz_le_one_real : (z 0 : ℝ) ≤ 1 := by

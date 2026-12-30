@@ -18,6 +18,8 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_18.ch3
 
 open scoped Matrix Pointwise
 
+namespace Exercise327
+
 -- Declarations for this item will be appended below by the statement pipeline.
 
 -- Semantic search tool `lean_leansearch` was unavailable in this environment; the exercise below
@@ -150,18 +152,6 @@ lemma polyhedron_le_set_convex
     a₁ * (A *ᵥ x) i + a₂ * (A *ᵥ y) i ≤ a₁ * b i + a₂ * b i := hle
     _ = (a₁ + a₂) * b i := by ring
     _ = b i := by rw [ha_sum, one_mul]
-
-/-- Helper for Exercise 3.27: the homogeneous system `A *ᵥ x ≤ 0` written as a polyhedron. -/
-abbrev matrix_polyhedral_cone
-    {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) : Set (Fin n → ℝ) :=
-  polyhedron_le_set A 0
-
-/-- Helper for Exercise 3.27: membership in `matrix_polyhedral_cone A` is the rowwise inequality
-`A *ᵥ x ≤ 0`. -/
-theorem mem_matrix_polyhedral_cone
-    {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (x : Fin n → ℝ) :
-    x ∈ matrix_polyhedral_cone A ↔ A *ᵥ x ≤ 0 := by
-  rfl
 
 /-- Helper for Exercise 3.27: the recession cone of `polyhedron_le_set A b` is exactly the
 homogeneous matrix cone with the same coefficient matrix. -/
@@ -2285,7 +2275,11 @@ lemma minimalRayFace_direction_eq_span_singleton
   -- The minimal face is one-dimensional, so the nonzero recession generator spans its direction.
   exact submodule_eq_span_singleton_of_finrank_eq_one hr_dir hr_ne_zero hfinrank_eq_one
 
-/-- Exercise 3.27. If `P` is a nonempty pointed polyhedron and `r` generates an extreme ray of
+end Exercise327
+
+open Exercise327
+
+/-- Exercise 3.27. If `P` is a pointed polyhedron and `r` generates an extreme ray of
 `P`, then some vertex `x̄` of `P` determines an edge of `P` whose carrier is the translated ray
 `x̄ + cone(r)`. The source-facing owner layer is the chapter API
 `is_polyhedron`/`is_pointed`/`IsExtremeRayOfPolyhedron`/`IsEdgeOf`; the explicit translated-ray
@@ -2293,13 +2287,19 @@ set is the bridge/view identified by `translated_ray_eq_singleton_add_ray_hull`.
 theorem pointed_polyhedron_extreme_ray_has_incident_edge
     {n : ℕ} {P : Set (Fin n → ℝ)} {r : Fin n → ℝ}
     (hP_polyhedron : is_polyhedron P)
-    (hP_nonempty : P.Nonempty)
     (hP_pointed : is_pointed P)
     (hr : IsExtremeRayOfPolyhedron P r) :
     ∃ xbar : Fin n → ℝ,
       xbar ∈ P.extremePoints ℝ ∧
         IsEdgeOf P
           ({xbar} + (PointedCone.hull ℝ ({r} : Set (Fin n → ℝ)) : Set (Fin n → ℝ))) := by
+  have hP_nonempty : P.Nonempty := by
+    by_contra h
+    have hrLin : r ∈ linealitySpace P := by
+      rw [mem_linealitySpace_iff]
+      intro x hx
+      exact False.elim (h ⟨x,hx⟩)
+    exact extreme_ray_ne_zero hr (is_pointed_iff_eq_zero_of_mem_linealitySpace.mp hP_pointed r hrLin)
   rcases hP_polyhedron with ⟨m, A, b, rfl⟩
   -- Route correction: an arbitrary vertex need not be incident to the chosen extreme ray.
   -- The stable verified prefix is that the given generator is a nonzero recession direction.

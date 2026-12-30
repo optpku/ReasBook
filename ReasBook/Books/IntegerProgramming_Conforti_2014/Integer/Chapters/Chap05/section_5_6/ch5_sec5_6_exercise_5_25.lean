@@ -1750,4 +1750,103 @@ theorem kth_lift_project_closure_subset_iInter_convexHull_binary_on_k_subsets
       exact coordinateHull_kSubsetIntersection_subset_binaryPrefixHull
         hp P hP_subset L.2 hi hxIntersection
 
+/-- Plane section of the unit cube. -/
+def exercise525Plane : Set (Fin 3 → ℝ) :=
+  {x | (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧ x 0 + x 1 + x 2 = 3 / 2}
+
+private theorem exercise525Plane_polyhedron : is_polyhedron exercise525Plane := by
+  refine ⟨8, ![![-1,0,0], ![0,-1,0], ![0,0,-1], ![1,0,0], ![0,1,0], ![0,0,1],
+      ![1,1,1], ![-1,-1,-1]], ![0,0,0,1,1,1,3/2,-3/2], ?_⟩
+  ext x
+  rw [mem_polyhedron_le_set_iff]
+  change ((∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧ x 0 + x 1 + x 2 = 3 / 2) ↔ _
+  simp [Pi.le_def, Fin.forall_fin_succ, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+  constructor <;> intro h <;> repeat' first | constructor | linarith
+
+/-- A point in the first closure cannot have its first coordinate zero. Indeed,
+on that face, imposing either other coordinate to be binary forces it to be one. -/
+private theorem exercise525Plane_no_zero
+    {x : Fin 3 → ℝ} (hx : x ∈ prefix_lift_project_closure (le_refl 3) exercise525Plane)
+    (hzero : x 0 = 0) : False := by
+  have hall : ∀ j : Fin 3, x ∈ coordinate_lift_project_hull exercise525Plane j :=
+    (mem_prefix_lift_project_closure_iff _ _ _).mp hx
+  have hP : x ∈ exercise525Plane := by
+    have h := hall 0
+    rw [coordinate_lift_project_hull_def] at h
+    exact convexHull_min (Set.union_subset Set.inter_subset_left Set.inter_subset_left)
+      (convex_of_is_polyhedron exercise525Plane_polyhedron) h
+  have aux (j : Fin 3)
+      (hj : ∀ y ∈ exercise525Plane, y 0 = 0 → y j ≠ 0) : x j = 1 := by
+    have h : x ∈ coordinate_lift_project_hull exercise525Plane j ∩
+        {y : Fin 3 → ℝ | y 0 = 0} := ⟨hall j, hzero⟩
+    rw [coordinate_lift_project_hull_def] at h
+    let U := (exercise525Plane ∩ {y | y j = 0}) ∪ (exercise525Plane ∩ {y | y j = 1})
+    let l : (Fin 3 → ℝ) →ₗ[ℝ] ℝ := -(LinearMap.proj 0)
+    have hub : U ⊆ l ⁻¹' Set.Iic 0 := by
+      intro y hy
+      have hyP : y ∈ exercise525Plane := hy.elim And.left And.left
+      exact neg_nonpos.mpr (hyP.1 0).1
+    have he : l ⁻¹' ({0} : Set ℝ) = {y | y 0 = 0} := by ext; simp [l]
+    rw [← he, convexHull_inter_hyperplane_eq U l 0 hub] at h
+    have hconv : Convex ℝ {y : Fin 3 → ℝ | y j = 1} := by
+      exact (convex_singleton (1 : ℝ)).linear_preimage (LinearMap.proj j : (Fin 3 → ℝ) →ₗ[ℝ] ℝ)
+    apply convexHull_min _ hconv h
+    rintro y ⟨hy, hy0⟩
+    have hyzero : y 0 = 0 := by simpa [l] using hy0
+    exact hy.elim (fun a => (hj y a.1 hyzero a.2).elim) And.right
+  have h1 := aux 1 (by intro y hy h0 h1; linarith [hy.2, (hy.1 2).2])
+  have h2 := aux 2 (by intro y hy h0 h2; linarith [hy.2, (hy.1 1).2])
+  linarith [hP.2]
+
+/-- The centre survives every two-coordinate hull, but not two successive closures.
+Thus the inclusion of Exercise 5.25 can be strict even inside the unit cube. -/
+theorem exercise_5_25_strict_counterexample :
+    ∃ P : Set (Fin 3 → ℝ), is_polyhedron P ∧ P ⊆ prefix_unit_box (le_refl 3) ∧
+      kth_lift_project_closure (le_refl 3) P 2 ⊂
+        ⋂ J : {J : Finset (Fin 3) // J.card = 2},
+          convexHull ℝ (binary_prefix_points_on_subset (le_refl 3) P J.1) := by
+  have hb : exercise525Plane ⊆ prefix_unit_box (le_refl 3) := fun _ hx => hx.1
+  refine ⟨exercise525Plane, exercise525Plane_polyhedron, hb,
+    kth_lift_project_closure_subset_iInter_convexHull_binary_on_k_subsets
+      _ _ exercise525Plane_polyhedron hb 2 (by decide), ?_⟩
+  let c : Fin 3 → ℝ := fun _ => 1 / 2
+  intro hsub
+  have hcent : c ∈ kth_lift_project_closure (le_refl 3) exercise525Plane 2 := by
+    apply hsub
+    rw [Set.mem_iInter]
+    rintro ⟨J, hJ⟩
+    have midpoint (a b : Fin 3 → ℝ)
+        (ha : a ∈ binary_prefix_points_on_subset (le_refl 3) exercise525Plane J)
+        (hb' : b ∈ binary_prefix_points_on_subset (le_refl 3) exercise525Plane J)
+        (he : c = (1/2 : ℝ) • a + (1/2 : ℝ) • b) :
+        c ∈ convexHull ℝ (binary_prefix_points_on_subset (le_refl 3) exercise525Plane J) := by
+      rw [he]
+      exact (convex_convexHull ℝ _) (subset_convexHull ℝ _ ha) (subset_convexHull ℝ _ hb')
+        (by norm_num) (by norm_num) (by norm_num)
+    have casesJ : ∀ S : Finset (Fin 3), S.card = 2 →
+        S = {0,1} ∨ S = {0,2} ∨ S = {1,2} := by decide
+    rcases casesJ J hJ with rfl | rfl | rfl
+    · apply midpoint ![0,1,1/2] ![1,0,1/2]
+      all_goals norm_num [binary_prefix_points_on_subset, exercise525Plane, c, funext_iff,
+        Fin.forall_fin_succ, Fin.castLE, Matrix.cons_val_two]
+    · apply midpoint ![0,1/2,1] ![1,1/2,0]
+      all_goals norm_num [binary_prefix_points_on_subset, exercise525Plane, c, funext_iff,
+        Fin.forall_fin_succ, Fin.castLE, Matrix.cons_val_two]
+    · apply midpoint ![1/2,0,1] ![1/2,1,0]
+      all_goals norm_num [binary_prefix_points_on_subset, exercise525Plane, c, funext_iff,
+        Fin.forall_fin_succ, Fin.castLE, Matrix.cons_val_two]
+  rw [kth_lift_project_closure_succ, kth_lift_project_closure_succ,
+    kth_lift_project_closure_zero] at hcent
+  have hh : c ∈ coordinate_lift_project_hull
+      (prefix_lift_project_closure (le_refl 3) exercise525Plane) 0 :=
+    (mem_prefix_lift_project_closure_iff _ _ _).mp hcent 0
+  rw [coordinate_lift_project_hull_def] at hh
+  have hconv : Convex ℝ {y : Fin 3 → ℝ | y 0 = 1} :=
+    (convex_singleton (1 : ℝ)).linear_preimage (LinearMap.proj 0 : (Fin 3 → ℝ) →ₗ[ℝ] ℝ)
+  have hc : c 0 = 1 := convexHull_min (by
+    rintro y (h | h)
+    · exact (exercise525Plane_no_zero h.1 h.2).elim
+    · exact h.2) hconv hh
+  norm_num [c] at hc
+
 end Exercise525

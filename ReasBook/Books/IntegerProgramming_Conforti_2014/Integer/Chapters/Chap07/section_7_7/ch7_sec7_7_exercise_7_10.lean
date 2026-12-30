@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_2.ch7_sec7_2_1_theorem_7_4
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_2.ch7_sec7_2_2_theorem_7_7
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_2.ch2_sec2_2_definition_2_4.KnapsackSet
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_1.ch7_sec7_1_proposition_7_1_part2
@@ -359,3 +360,34 @@ theorem exercise_7_10_lifted_cover_inequality_is_not_chvatal :
   simp [hrhs] at hthree_le_floor
 
 end Exercise710
+
+/-- Apply Theorem 7.4 at h=1. Here μ₂−λ=11 < 12 < μ₂=13. The upper
+endpoint is attained by a facet lifting and bounds even the merely valid liftings. -/
+theorem exercise_7_10_maximum_via_theorem_7_4 :
+    IsGreatest ((fun α : Fin 4 → ℝ => α 3) ''
+      valid_liftings_of_minimal_cover_inequality exercise_7_10_weights 14 exercise_7_10_cover) 2 ∧
+    ∃ α ∈ theorem_7_4_facet_defining_liftings exercise_7_10_weights 14 3, α 3 = 2 := by
+  have hc : exercise_7_10_cover = theorem_7_4_cover (n := 4) 3 := by
+    ext j
+    exact (mem_exercise_7_10_cover_iff j).trans theorem_7_4_cover_mem_iff.symm
+  rw [hc]
+  have hm := exercise_7_10_cover_is_minimal
+  rw [hc] at hm
+  have hp : ∀ i, 0 < exercise_7_10_weights i := by decide
+  have hb : ∀ i, exercise_7_10_weights i ≤ 14 := by decide
+  have ho : theorem_7_4_cover_weights_descending exercise_7_10_weights (show 3 ≤ 4 by decide) := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> first | decide | contradiction
+  have hj : (3 : Fin 4) ∉ theorem_7_4_cover 3 := by decide
+  have hi : theorem_7_4_boundary_interval_condition exercise_7_10_weights 14 3 (by decide) 3 1 := by
+    unfold theorem_7_4_boundary_interval_condition
+    decide
+  obtain ⟨α,hα,he⟩ := theorem_7_4_boundary_interval_realizes_upper_lifting_coefficient
+    exercise_7_10_weights 14 3 (by decide) hp hb hm ho hj (by decide : 1 < 3) hi
+  norm_num at he
+  refine ⟨⟨⟨α,hα.1,he⟩,?_⟩,α,hα,he⟩
+  rintro _ ⟨v,hv,rfl⟩
+  have hf := theorem_7_4_boundary_interval_upper_bound exercise_7_10_weights 14 3
+    (by decide) hb hm hv hj (by decide : 1 < 3) hi
+  norm_num at hf
+  exact hf

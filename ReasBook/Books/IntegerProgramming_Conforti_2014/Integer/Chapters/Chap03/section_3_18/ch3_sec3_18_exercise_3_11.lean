@@ -345,3 +345,97 @@ theorem polyhedron_add_recession_neg_eq_subsystem
                     r ∈ recessionCone (polyhedron_le_set A b) → (A *ᵥ r) i = 0}} →
                 Fin m)} := by
   simpa [recessionFixedRows] using polyhedron_add_recession_neg_eq_subsystem_aux A b h_nonempty
+
+namespace Exercise311
+
+variable {m n : ℕ}
+
+theorem rec_neg (P : Set (Fin n → ℝ)) : recessionCone (-P) = -recessionCone P := by
+  ext r
+  rw [Set.mem_neg,mem_recessionCone_iff,mem_recessionCone_iff]
+  constructor
+  · intro h x hx t ht
+    have h' := Set.mem_neg.mp (h (Set.neg_mem_neg.mpr hx) t ht)
+    simpa [smul_neg,sub_eq_add_neg,add_comm] using h'
+  · intro h x hx t ht
+    apply Set.mem_neg.mpr
+    simpa [smul_neg,sub_eq_add_neg,add_comm] using h (Set.mem_neg.mp hx) t ht
+
+/-- The retained subsystem in Exercise 3.11, using the original row indices. -/
+def kept (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) :=
+  {y | ∀ i, (∀ r ∈ recessionCone (polyhedron_le_set A b), (A *ᵥ r) i = 0) →
+    (A *ᵥ y) i ≤ b i}
+
+/-- Section 3.6 defines recession directions for nonempty polyhedra. -/
+theorem textbook (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
+    (h : (polyhedron_le_set A b).Nonempty) :
+    polyhedron_le_set A b + recessionCone (-(polyhedron_le_set A b)) = kept A b := by
+  rw [rec_neg,polyhedron_add_recession_neg_eq_subsystem_aux A b h]
+  ext y
+  exact mem_restricted_rows_mulVec_le_iff A b (recessionFixedRows A b) y
+
+/-- Extending the universal definition to the empty set makes every vector
+a recession direction. Consequently exactly the zero rows survive. -/
+theorem empty_rows (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
+    (h : polyhedron_le_set A b = ∅) :
+    kept A b = {_y | ∀ i, A i = 0 → (0 : ℝ) ≤ b i} := by
+  ext y
+  unfold kept
+  rw [h]
+  constructor
+  · intro hy i hi
+    have h0 (r : Fin n → ℝ) : (A *ᵥ r) i = 0 := by
+      change A i ⬝ᵥ r = 0
+      simp [hi]
+    simpa only [h0] using hy i (fun r _ => h0 r)
+  · intro hy i hi
+    have hi' (r : Fin n → ℝ) : A i ⬝ᵥ r = 0 := hi r (by simp [mem_recessionCone_iff])
+    have hz : A i = 0 := by
+      funext j
+      simpa using hi' (Pi.single j 1)
+    change A i ⬝ᵥ y ≤ b i
+    rw [hi']
+    exact hy i hz
+
+/-- Exact domain of validity if the universal definition is used even on ∅. -/
+theorem exact_scope (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) :
+    polyhedron_le_set A b + recessionCone (-(polyhedron_le_set A b)) = kept A b ↔
+      (polyhedron_le_set A b).Nonempty ∨ ∃ i, A i = 0 ∧ b i < 0 := by
+  by_cases h : (polyhedron_le_set A b).Nonempty
+  · exact iff_of_true (textbook A b h) (.inl h)
+  have he := Set.not_nonempty_iff_eq_empty.mp h
+  rw [empty_rows _ _ he, he, Set.empty_add]
+  constructor
+  · intro heq
+    right
+    by_contra! hn
+    have hz : (0 : Fin n → ℝ) ∈ {y : Fin n → ℝ | ∀ i, A i = 0 → (0 : ℝ) ≤ b i} := hn
+    rw [← heq] at hz
+    exact hz
+  · rintro (hem|⟨i,hi,hb⟩)
+    · exact (Set.not_nonempty_empty hem).elim
+    · symm
+      exact Set.eq_empty_iff_forall_notMem.mpr (fun _ hy => hb.not_ge (hy i hi))
+
+/-- The infeasible system x ≤ 0, -x ≤ -1 has no zero row. The proposed
+subsystem is the entire line whereas the Minkowski sum is empty. -/
+theorem counterexample :
+    ∃ A : Matrix (Fin 2) (Fin 1) ℝ, ∃ b : Fin 2 → ℝ,
+      polyhedron_le_set A b = ∅ ∧ kept A b = Set.univ ∧
+      polyhedron_le_set A b + recessionCone (-(polyhedron_le_set A b)) ≠ kept A b := by
+  let A : Matrix (Fin 2) (Fin 1) ℝ := !![1; -1]
+  let b : Fin 2 → ℝ := ![0,-1]
+  have he : polyhedron_le_set A b = ∅ := by
+    refine Set.eq_empty_iff_forall_notMem.mpr fun x hx => ?_
+    have h := hx 0
+    have k := hx 1
+    norm_num [Matrix.mulVec,dotProduct,A,b] at h k
+    linarith
+  have hu : kept A b = Set.univ := by
+    rw [empty_rows _ _ he]
+    refine Set.eq_univ_of_forall fun y i hi => ?_
+    have hh := congrFun hi 0
+    fin_cases i <;> norm_num [A] at hh
+  exact ⟨A,b,he,hu,by rw [hu,he,Set.empty_add]; exact Set.univ_nonempty.ne_empty.symm⟩
+
+end Exercise311

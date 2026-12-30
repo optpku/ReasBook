@@ -12,7 +12,6 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_18.ch3
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_4.ch2_sec2_4_4_proposition_2_12
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4.ch4_sec4_4_corollary_4_19
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4_4.ch4_sec4_4_4_theorem_4_24
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_28
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_38.FacetTransport
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.incident_edge_finset
 
@@ -31,8 +30,8 @@ open SimpleGraph
 variable {V : Type} [Fintype V]
 variable (G : SimpleGraph V)
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance exercise74VertexEq : DecidableEq V := Classical.decEq V
+noncomputable local instance exercise74Adj : DecidableRel G.Adj := Classical.decRel G.Adj
 
 /-- The degree-system relaxation
 `{x ∈ ℝ^E | ∑_{e ∈ δ(v)} x_e ≤ 1 for all v, x ≥ 0}` of the matching polytope. -/
@@ -1112,8 +1111,7 @@ edge coordinate. -/
     (e : G.edgeSet) :
     graphEdgeCoordinateReindex (G := G) y e = y ((Fintype.equivFin G.edgeSet) e) := by
   -- This is the defining formula of `LinearEquiv.funCongrLeft`.
-  rw [graphEdgeCoordinateReindex, ContinuousLinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
-    LinearMap.funLeft_apply]
+  rfl
 
 /-- Helper for Exercise 7.4: the canonical `Fin`-indexed view of `matchingPolytope G`. -/
 private noncomputable def matchingPolytopeReindexed :
@@ -1310,7 +1308,7 @@ private theorem matchingConstraintOddRowEval
           · simp [matchingConstraintMatrix, matchingConstraintOddRow, hU]
           · simp [matchingConstraintMatrix, matchingConstraintOddRow, hU]
     _ = blossom_vector G U.1 ⬝ᵥ graphEdgeCoordinateReindex (G := G) y := by
-          rw [← blossomVector_dot_eq_inducedEdgeSum (G := G) U.1
+          rw [blossomVector_dot_eq_inducedEdgeSum (G := G) U.1
             (graphEdgeCoordinateReindex (G := G) y)]
           rw [← Finset.sum_filter]
           simp
@@ -1337,7 +1335,7 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
             (Fintype.equivFin (MatchingConstraintRow (G := G)))
               (matchingConstraintNonnegRow (G := G) e) = i := by
           simpa [row, matchingConstraintNonnegRow] using
-            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow
+            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow.symm
         have hrowEval :
             (matchingConstraintMatrix (G := G) *ᵥ y) i =
               -graphEdgeCoordinateReindex (G := G) y e := by
@@ -1358,7 +1356,7 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
             (Fintype.equivFin (MatchingConstraintRow (G := G)))
               (matchingConstraintDegreeRow (G := G) v) = i := by
           simpa [row, matchingConstraintDegreeRow] using
-            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow
+            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow.symm
         have hrowEval :
             (matchingConstraintMatrix (G := G) *ᵥ y) i =
               (incidentEdgeFinset G v).sum
@@ -1374,14 +1372,14 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
           (matchingConstraintMatrix (G := G) *ᵥ y) i
               = (incidentEdgeFinset G v).sum
                   (fun e ↦ graphEdgeCoordinateReindex (G := G) y e) := hrowEval
-          _ ≤ 1 := hy_deg v
+          _ ≤ 1 := by rw [← incidenceFilter_sum_eq_incidentEdgeFinset_sum]; exact hy_deg v
           _ = matchingConstraintRhs (G := G) i := hrhs.symm
     | Sum.inr (Sum.inr U) =>
         have hi :
             (Fintype.equivFin (MatchingConstraintRow (G := G)))
               (matchingConstraintOddRow (G := G) U) = i := by
           simpa [row, matchingConstraintOddRow] using
-            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow
+            congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hrow.symm
         have hrowEval :
             (matchingConstraintMatrix (G := G) *ᵥ y) i =
               blossom_vector G U.1 ⬝ᵥ graphEdgeCoordinateReindex (G := G) y := by
@@ -1395,7 +1393,7 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
         calc
           (matchingConstraintMatrix (G := G) *ᵥ y) i
               = blossom_vector G U.1 ⬝ᵥ graphEdgeCoordinateReindex (G := G) y := hrowEval
-          _ ≤ blossom_rhs U.1 := hy_odd U.1 U.2
+          _ ≤ blossom_rhs U.1 := by rw [blossomVector_dot_eq_inducedEdgeSum]; exact hy_odd U.1 U.2
           _ = matchingConstraintRhs (G := G) i := hrhs.symm
   · intro hy
     rw [mem_polyhedron_le_set_iff] at hy
@@ -1414,6 +1412,7 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
         hy ((Fintype.equivFin (MatchingConstraintRow (G := G)))
           (matchingConstraintDegreeRow (G := G) v))
       -- Read the stored degree row back as the native incident-edge inequality.
+      rw [incidenceFilter_sum_eq_incidentEdgeFinset_sum]
       simpa [matchingConstraintDegreeRowEval (G := G) y v, matchingConstraintRhs,
         matchingConstraintDegreeRow] using hyRow
     · intro U hUodd
@@ -1421,6 +1420,7 @@ private theorem graphEdgeCoordinateReindex_mem_matchingConstraintSet_iff
         hy ((Fintype.equivFin (MatchingConstraintRow (G := G)))
           (matchingConstraintOddRow (G := G) ⟨U, hUodd⟩))
       -- Read the stored odd-set row back as the native blossom inequality.
+      rw [← blossomVector_dot_eq_inducedEdgeSum]
       simpa [matchingConstraintOddRowEval (G := G) y ⟨U, hUodd⟩, matchingConstraintRhs,
         matchingConstraintOddRow] using hyRow
 
@@ -1502,6 +1502,85 @@ private theorem oddRowActiveFace_eq_reindexedBlossomFace
     · intro i hi
       exact hyPoly i
 
+-- Local incidence and walk arguments from Exercise 4.28, independent of perfect matchings.
+private lemma card_incident_edge_filter_eq_degree (v : V) :
+    (Finset.univ.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)).card = G.degree v := by
+  classical
+  let incidentEquiv : {e : G.edgeSet // v ∈ (e : Sym2 V)} ≃ G.incidenceSet v :=
+    { toFun := fun e ↦ ⟨e.1, ⟨e.1.2, e.2⟩⟩
+      invFun := fun e ↦ ⟨⟨e.1, e.2.1⟩, e.2.2⟩
+      left_inv := fun e ↦ by cases e; rfl
+      right_inv := fun e ↦ by cases e; rfl }
+  -- Reinterpret the filtered finset as the subtype of incident edge-coordinates.
+  calc
+    (Finset.univ.filter fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)).card
+        = Fintype.card {e : G.edgeSet // v ∈ (e : Sym2 V)} := by
+            symm
+            exact Fintype.card_subtype (fun e : G.edgeSet ↦ v ∈ (e : Sym2 V))
+    _ = Fintype.card (G.incidenceSet v) := Fintype.card_congr incidentEquiv
+    _ = G.degree v := G.card_incidenceSet_eq_degree v
+
+private lemma mem_cutEdgeFinset_endpoints_iff (S : Set V) (e : G.edgeSet) :
+    e ∈ δ[G] S ↔
+      (e.1.out.1 ∈ S ∧ e.1.out.2 ∉ S) ∨ (e.1.out.2 ∈ S ∧ e.1.out.1 ∉ S) := by
+  constructor
+  · intro he
+    rcases (mem_cutEdgeFinset_iff G).1 he with ⟨u, huS, v, hvS, huv⟩
+    have huv' : s(u, v) = s(e.1.out.1, e.1.out.2) := huv.trans e.1.out_eq.symm
+    rw [Sym2.eq_iff] at huv'
+    rcases huv' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Or.inl ⟨huS, hvS⟩
+    · exact Or.inr ⟨huS, hvS⟩
+  · intro he
+    rcases he with ⟨huS, hvS⟩ | ⟨hvS, huS⟩
+    · exact (mem_cutEdgeFinset_iff G).2 ⟨e.1.out.1, huS, e.1.out.2, hvS, e.1.out_eq⟩
+    · refine (mem_cutEdgeFinset_iff G).2 ?_
+      exact ⟨e.1.out.2, hvS, e.1.out.1, huS, Sym2.eq_swap.trans e.1.out_eq⟩
+
+private lemma walk_meets_cut_of_endpoints_separated {S : Set V} {u v : V} (p : G.Walk u v)
+    (huS : u ∈ S) (hvS : v ∉ S) :
+    ∃ f : G.edgeSet, f ∈ δ[G] S ∧ (f : Sym2 V) ∈ p.edges := by
+  induction p with
+  | nil =>
+      exact (hvS huS).elim
+  | @cons u w v huw p ih =>
+      by_cases hwS : w ∈ S
+      · -- If the first step stays inside `S`, the crossing must occur later in the walk.
+        rcases ih hwS hvS with ⟨f, hfCut, hfEdges⟩
+        exact ⟨f, hfCut, by simp [hfEdges]⟩
+      · -- Otherwise the first edge already crosses the cut.
+        let f : G.edgeSet := ⟨s(u, w), huw⟩
+        refine ⟨f, ?_, ?_⟩
+        · exact (mem_cutEdgeFinset_iff G).2 ⟨u, huS, w, hwS, rfl⟩
+        · simp [f]
+
+private lemma sum_degrees_on_set_eq_twice_induced_edges_add_cut_card (S : Set V) :
+    Finset.sum S.toFinset (fun v ↦ G.degree v) = 2 * (E[G] S).card + (δ[G] S).card := by
+  classical
+  have hdeg (v : V) : G.degree v = ∑ e : G.edgeSet, if v ∈ (e : Sym2 V) then 1 else 0 := by
+    rw [← card_incident_edge_filter_eq_degree,← Finset.sum_filter,Finset.card_eq_sum_ones]
+  simp_rw [hdeg]
+  rw [Finset.sum_comm]
+  have hcount (e : G.edgeSet) :
+      (∑ v ∈ S.toFinset, if v ∈ (e : Sym2 V) then 1 else 0 : ℕ) =
+      (if e ∈ E[G] S then 2 else 0) + (if e ∈ δ[G] S then 1 else 0) := by
+    have hne : e.1.out.1 ≠ e.1.out.2 := by
+      intro he
+      apply G.not_isDiag_of_mem_edgeSet e.2
+      rw [← e.1.out_eq,Sym2.mk_isDiag_iff]
+      exact he
+    have heq : S.toFinset.filter (fun v => v ∈ (e : Sym2 V)) =
+        (e : Sym2 V).toFinset.filter (fun v => v ∈ S) := by
+      ext; simp [Sym2.mem_toFinset,and_comm]
+    rw [← Finset.sum_filter,heq,edgeToFinset_eq_pair]
+    simp only [memInducedEdgeFinsetEndpointsIff,mem_cutEdgeFinset_endpoints_iff]
+
+    by_cases h : e.1.out.1 ∈ S <;> by_cases k : e.1.out.2 ∈ S <;>
+      simp [Finset.filter_insert,Finset.filter_singleton,h,k,hne]
+  simp_rw [hcount]
+  rw [Finset.sum_add_distrib,← Finset.sum_filter,← Finset.sum_filter]
+  simp [Nat.mul_comm]
+
 /-- Helper for Exercise 7.4: a nonempty proper vertex subset of the support of an odd cycle spans
 at most one fewer cycle edge than vertices. -/
 private lemma properCycleSubset_edgeCountBound
@@ -1518,20 +1597,18 @@ private lemma properCycleSubset_edgeCountBound
   have hcomp_nonempty : (p.toSubgraph.verts \ T).Nonempty := by
     by_contra hEmpty
     apply hT_ne
-    ext v
-    constructor
-    · intro hv
-      by_cases hvT : v ∈ T
-      · exact hvT
-      · exfalso
-        exact hEmpty ⟨v, hv, hvT⟩
-    · exact hT_subset
+    apply Set.Subset.antisymm hT_subset
+    intro v hv
+    by_contra h
+    exact hEmpty ⟨v,hv,h⟩
+
   obtain ⟨vOut, hvOut, hvOutNot⟩ := hcomp_nonempty
   have hConn : p.toSubgraph.Connected := p.toSubgraph_connected
   obtain ⟨-, hwalk⟩ :=
     (SimpleGraph.Subgraph.connected_iff_forall_exists_walk_subgraph (H := p.toSubgraph)).1 hConn
   obtain ⟨q, hq_le⟩ := hwalk (hT_subset hvIn) hvOut
-  let qC : C.Walk vIn vOut := q.map (SimpleGraph.Subgraph.hom hq_le)
+  let qC : C.Walk vIn vOut := q.transfer C (fun e he =>
+    SimpleGraph.Subgraph.edgeSet_mono hq_le ((q.mem_edges_toSubgraph).mpr he))
   have hcut_nonempty : (δ[C] T).Nonempty := by
     rcases walk_meets_cut_of_endpoints_separated (G := C) qC hvIn hvOutNot with
       ⟨e, heCut, -⟩
@@ -1577,7 +1654,8 @@ private lemma properCycleSubset_edgeCountBound
     have hedgeSetEq :
         (((⊤ : C.Subgraph).induce T).edgeSet) = (p.toSubgraph.induce T).edgeSet := by
       ext e
-      simp [C, SimpleGraph.Subgraph.induce, Set.mem_inter_iff, SimpleGraph.Subgraph.mem_edgeSet]
+      induction e using Sym2.ind with
+      | h i j => rfl
     calc
       (E[C] T).card = Fintype.card (((⊤ : C.Subgraph).induce T).edgeSet) := by
         simpa using hsumCard
@@ -1585,9 +1663,10 @@ private lemma properCycleSubset_edgeCountBound
         rw [hedgeSetEq]
   have hbound_nat :
       Fintype.card ((p.toSubgraph.induce T).edgeSet) ≤ T.toFinset.card - 1 := by
-    rw [← hedge_eq] at hcount
+    rw [hedge_eq] at hcount
     omega
-  simpa [Set.ncard_eq_toFinset_card] using hbound_nat
+  rw [Set.ncard_eq_toFinset_card' T]
+  exact hbound_nat
 
 /-- Helper for Exercise 7.4: the half-incidence witness for an odd cycle satisfies every odd-set
 row except the blossom row indexed by the full cycle support. -/
@@ -1599,8 +1678,8 @@ private lemma halfOddCycleWitness_satisfiesOtherOddSetRows
     ∀ S : Set V, Odd S.ncard → S ≠ U →
       (E[G] S).sum x ≤ blossom_rhs S := by
   classical
-  let U : Set V := p.toSubgraph.verts
-  let x : G.edgeSet → ℝ := fun e ↦ (1 / 2 : ℝ) * G.subgraphIncidenceVector ℝ p.toSubgraph e
+  intro U x
+
   intro S hSodd hS_ne
   let T : Set V := S ∩ U
   have hsumT :
@@ -1608,21 +1687,21 @@ private lemma halfOddCycleWitness_satisfiesOtherOddSetRows
     have hInduceEq :
         (p.toSubgraph.induce S).edgeSet = (p.toSubgraph.induce T).edgeSet := by
       ext e
-      constructor
-      · intro he
-        rcases (SimpleGraph.Subgraph.mem_edgeSet).1 he with ⟨hS₁, hS₂, hedge⟩
-        have hU₁ : e.1.out.1 ∈ U := p.toSubgraph.edge_vert hedge Sym2.out_fst_mem
-        have hU₂ : e.1.out.2 ∈ U := p.toSubgraph.edge_vert hedge Sym2.out_snd_mem
-        exact (SimpleGraph.Subgraph.mem_edgeSet).2 ⟨⟨hS₁, hU₁⟩, ⟨hS₂, hU₂⟩, hedge⟩
-      · intro he
-        rcases (SimpleGraph.Subgraph.mem_edgeSet).1 he with ⟨hT₁, hT₂, hedge⟩
-        exact (SimpleGraph.Subgraph.mem_edgeSet).2 ⟨hT₁.1, hT₂.1, hedge⟩
+      induction e using Sym2.ind with
+      | h i j =>
+        simp only [SimpleGraph.Subgraph.mem_edgeSet,SimpleGraph.Subgraph.induce]
+        constructor
+        · rintro ⟨hi,hj,he⟩
+          exact ⟨⟨hi,he.fst_mem⟩,⟨hj,he.snd_mem⟩,he⟩
+        · rintro ⟨hi,hj,he⟩
+          exact ⟨hi.1,hj.1,he⟩
+
     calc
       (E[G] S).sum x =
           (1 / 2 : ℝ) * (E[G] S).sum (G.subgraphIncidenceVector ℝ p.toSubgraph) := by
             simp [x, Finset.mul_sum]
       _ = (1 / 2 : ℝ) * Fintype.card ((p.toSubgraph.induce S).edgeSet) := by
-            simpa [S] using
+            simpa using
               inducedIncidenceSumEqCardInducedEdges (G := G) p.toSubgraph S.toFinset
       _ = (Fintype.card ((p.toSubgraph.induce T).edgeSet) : ℝ) / 2 := by
             rw [hInduceEq]
@@ -1630,7 +1709,7 @@ private lemma halfOddCycleWitness_satisfiesOtherOddSetRows
   by_cases hT_empty : T = ∅
   · have hcard_zero :
         Fintype.card ((p.toSubgraph.induce T).edgeSet) = 0 := by
-      subst hT_empty
+      rw [hT_empty]
       simp
     have hrhs_nonneg : 0 ≤ blossom_rhs S := by
       rcases hSodd with ⟨k, hk⟩
@@ -1642,17 +1721,22 @@ private lemma halfOddCycleWitness_satisfiesOtherOddSetRows
   · by_cases hT_full : T = U
     · have hUSubset : U ⊆ S := by
         intro v hv
-        have : v ∈ T := by simpa [T, hT_full] using hv
+        have : v ∈ T := hT_full.symm ▸ hv
         exact this.1
-      have hlt : U.ncard < S.ncard := Set.ncard_lt_ncard hUSubset hS_ne
+      have hlt : U.ncard < S.ncard := Set.ncard_lt_ncard (show U ⊂ S from ⟨hUSubset,fun h => hS_ne (Set.Subset.antisymm h hUSubset)⟩) (Set.toFinite _)
       have hsumU :
           Fintype.card ((p.toSubgraph.induce T).edgeSet) = U.ncard := by
-        subst hT_full
-        simpa [U] using
-          cycleSupport_ncard_eq_card_edgeSet (G := G) (p := p) hpCycle
+        rw [hT_full]
+        change Fintype.card ((p.toSubgraph.induce p.toSubgraph.verts).edgeSet) = _
+        rw [Subgraph.induce_self_verts]
+        exact (cycleSupport_ncard_eq_card_edgeSet (G := G) (p := p) hpCycle).symm
+
       rw [hsumT, hsumU, blossom_rhs]
       have hnat : U.ncard ≤ S.ncard - 1 := by omega
-      exact (div_le_div_right (by norm_num : (0 : ℝ) < 2)).2 (by exact_mod_cast hnat)
+      have hk : 1 ≤ S.ncard := by obtain ⟨k,hk⟩ := hSodd; omega
+      have hu := (Nat.cast_le (α := ℝ)).mpr hnat
+      rw [Nat.cast_sub hk,Nat.cast_one] at hu
+      linarith
     · have hT_nonempty : T.Nonempty := by
         refine Set.nonempty_iff_ne_empty.mpr ?_
         exact hT_empty
@@ -1667,7 +1751,10 @@ private lemma halfOddCycleWitness_satisfiesOtherOddSetRows
       have hnat :
           Fintype.card ((p.toSubgraph.induce T).edgeSet) ≤ S.ncard - 1 := by
         exact le_trans hproper (by omega)
-      exact (div_le_div_right (by norm_num : (0 : ℝ) < 2)).2 (by exact_mod_cast hnat)
+      have hk : 1 ≤ S.ncard := by obtain ⟨k,hk⟩ := hSodd; omega
+      have hu := (Nat.cast_le (α := ℝ)).mpr hnat
+      rw [Nat.cast_sub hk,Nat.cast_one] at hu
+      linarith
 
 /-- Helper for Exercise 7.4: the odd-cycle blossom row is irredundant in the finite matching
 constraint presentation. -/
@@ -1691,45 +1778,47 @@ private lemma oddCycleBlossomRow_isIrredundant
   let j :=
     (Fintype.equivFin (MatchingConstraintRow (G := G)))
       (matchingConstraintOddRow (G := G) ⟨U, hUodd⟩)
+  have hyx : graphEdgeCoordinateReindex G y = x := ContinuousLinearEquiv.apply_symm_apply _ _
   refine ⟨y, ?_, ?_⟩
   · intro i hi
-    let row : MatchingConstraintRow (G := G) :=
-      (Fintype.equivFin (MatchingConstraintRow (G := G))).symm i
-    match hrow : row with
+    let row := (Fintype.equivFin (MatchingConstraintRow G)).symm i
+    have hi' : Fintype.equivFin (MatchingConstraintRow G) row = i := Equiv.apply_symm_apply _ _
+    rw [← hi'] at hi ⊢
+    change Fintype.equivFin (MatchingConstraintRow G) row ≠ j at hi
+    generalize row = R at hi ⊢
+    match R with
     | Sum.inl e =>
         have hx_nonneg := (mem_matching_degree_constraint_set_iff (G := G) (x := x)).1 hx_deg |>.2 e
         -- The nonnegativity rows are inherited directly from `hx_deg`.
-        simpa [y, matchingConstraintNonnegRowEval (G := G) y e, matchingConstraintRhs,
-          matchingConstraintNonnegRow] using (show -x e ≤ 0 by linarith)
+        rw [matchingConstraintNonnegRowEval G y e,hyx]
+        simpa [matchingConstraintRhs,matchingConstraintNonnegRow] using neg_nonpos.mpr hx_nonneg
+
     | Sum.inr (Sum.inl v) =>
         have hx_row := (mem_matching_degree_constraint_set_iff (G := G) (x := x)).1 hx_deg |>.1 v
         -- The degree rows are inherited directly from `hx_deg`.
-        simpa [y, matchingConstraintDegreeRowEval (G := G) y v, matchingConstraintRhs,
-          matchingConstraintDegreeRow] using hx_row
+        rw [matchingConstraintDegreeRowEval G y v,hyx]
+        simpa [matchingConstraintRhs,matchingConstraintDegreeRow] using hx_row
+
     | Sum.inr (Sum.inr Sodd) =>
-        have hrow_ne :
-            row ≠ matchingConstraintOddRow (G := G) ⟨U, hUodd⟩ := by
-          intro hEq
+        have hS_ne : Sodd.val ≠ U := by
+          intro h
+          have eq : Sodd = ⟨U,hUodd⟩ := Subtype.ext h
           apply hi
-          simpa [j, row] using congrArg (Fintype.equivFin (MatchingConstraintRow (G := G))) hEq
-        have hS_ne : Sodd.1 ≠ U := by
-          intro hEq
-          apply hrow_ne
-          cases Sodd
-          simp [matchingConstraintOddRow, hEq]
+          rw [eq]
+
         have hx_odd :
             (E[G] Sodd.1).sum x ≤ blossom_rhs Sodd.1 :=
           halfOddCycleWitness_satisfiesOtherOddSetRows (G := G) (p := p) hpCycle hpOdd
             Sodd.1 Sodd.2 hS_ne
         -- Every other odd-set row remains valid on the half-cycle witness.
-        simpa [y, matchingConstraintOddRowEval (G := G) y Sodd, matchingConstraintRhs,
-          matchingConstraintOddRow, blossomVector_dot_eq_inducedEdgeSum (G := G) Sodd.1 x] using
-          hx_odd
+        rw [matchingConstraintOddRowEval G y Sodd,hyx,blossomVector_dot_eq_inducedEdgeSum]
+        simpa [matchingConstraintRhs,matchingConstraintOddRow] using hx_odd
+
   · -- The chosen odd row is violated strictly by the half-cycle witness.
     have hrowEval :
         (matchingConstraintMatrix (G := G) *ᵥ y) j =
           blossom_vector G U ⬝ᵥ x := by
-      simpa [j, y] using matchingConstraintOddRowEval (G := G) y ⟨U, hUodd⟩
+      rw [matchingConstraintOddRowEval G y ⟨U,hUodd⟩,hyx]
     have hrhs :
         matchingConstraintRhs (G := G) j = blossom_rhs U := by
       simp [j, matchingConstraintRhs, matchingConstraintOddRow]
@@ -1774,15 +1863,16 @@ theorem exercise_7_4_exists_facet_defining_blossom_of_not_isBipartite
         simp
       · intro S hSodd
         rcases hSodd with ⟨k, hk⟩
-        rw [blossom_rhs, hk]
+        rw [hk]
         norm_num
     have hrow_not_implicit : ¬ is_implicit_equality A b j := by
       intro hj_implicit
       have hz_eq : (A *ᵥ (0 : Fin (Fintype.card G.edgeSet) → ℝ)) j = b j :=
         hj_implicit hzero_poly
       have hUthree : 3 ≤ U.ncard := by
-        simpa [U, cycleSupport_ncard_eq_length (G := G) (p := p) hpCycle] using
-          hpCycle.three_le_length
+        rw [show U.ncard = p.length from cycleSupport_ncard_eq_length G hpCycle]
+        exact hpCycle.three_le_length
+
       have hblossom_pos : 0 < blossom_rhs U := by
         rw [blossom_rhs]
         have hreal : (3 : ℝ) ≤ U.ncard := by exact_mod_cast hUthree
@@ -1812,11 +1902,10 @@ theorem exercise_7_4_exists_facet_defining_blossom_of_not_isBipartite
       exact (isFacetOf_iff).2
         ⟨hflat_nonempty, active_constraint_face_isExposed A b ({j} : Set _), hflat_codim⟩
     -- Transport the codimension-one singleton face back to the native edge coordinates.
-    simpa [A, b, Fflat, matchingPolytopeReindexed_eq_polyhedron (G := G),
-      oddRowActiveFace_eq_reindexedBlossomFace (G := G) U hUodd,
-      matchingPolytopeReindexed, matchingPolytopeReindexedBlossomFace]
-      using (isFacetOf_image_continuousLinearEquiv
-        (graphEdgeCoordinateReindex (G := G))).2 hflat_facet
+    apply (isFacetOf_image_continuousLinearEquiv (graphEdgeCoordinateReindex G).symm).2
+    change IsFacetOf (matchingPolytopeReindexed G) (matchingPolytopeReindexedBlossomFace G U)
+    rw [matchingPolytopeReindexed_eq_polyhedron,← oddRowActiveFace_eq_reindexedBlossomFace G U hUodd]
+    exact hflat_facet
 
 /-- Exercise 7.4 (3). The matching polytope has Chvátal rank zero or one with respect to the
 degree-system relaxation `∑_{e ∈ δ(v)} x_e ≤ 1, x ≥ 0`. -/

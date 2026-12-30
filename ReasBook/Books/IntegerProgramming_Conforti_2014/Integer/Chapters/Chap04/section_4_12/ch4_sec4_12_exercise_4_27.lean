@@ -5,6 +5,8 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_11.ch3_sec3_11_definition_3_11_extra_2
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4.ch4_sec4_4_corollary_4_19
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_2.ch3_sec3_5_2_corollary_3_14
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_4_1.ch3_sec3_4_1_definition_3_4_1_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_18.ch3_sec3_18_exercise_3_25
@@ -29,17 +31,6 @@ universe u
 
 namespace SimpleGraph
 
-/-- The `0,1` incidence vector of a subgraph of `G`, viewed in the edge coordinates of `G` with
-values in `R`. -/
-def subgraphIncidenceVector {V : Type u} (G : SimpleGraph V) (R : Type*) [Zero R] [One R]
-    (M : G.Subgraph) : G.edgeSet → R :=
-  fun e ↦ if e.1 ∈ M.edgeSet then 1 else 0
-
-/-- The matching polytope of `G`, defined as the convex hull of the incidence vectors of the
-matchings of `G`. -/
-def matchingPolytope {V : Type u} (G : SimpleGraph V) : Set (G.edgeSet → ℝ) :=
-  convexHull ℝ {x | ∃ M : G.Subgraph, M.IsMatching ∧ x = G.subgraphIncidenceVector ℝ M}
-
 /-- A graph is a cycle or a path when it is exactly the spanning coercion of the subgraph traced by
 some cycle walk, or exactly the spanning coercion of the subgraph traced by some nontrivial path
 walk. -/
@@ -48,61 +39,6 @@ def IsCycleOrPath {V : Type u} (H : SimpleGraph V) : Prop :=
     ∃ u v, u ≠ v ∧ ∃ p : H.Walk u v, p.IsPath ∧ p.toSubgraph.spanningCoe = H
 
 end SimpleGraph
-
-section EdgeOwners
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- Helper for Exercise 4.27: an edge of `P` is a one-dimensional convex extreme subset of `P`. -/
-@[mk_iff]
-class IsEdgeOf (P F : Set E) : Prop where
-  /-- The carrier of an edge is convex. -/
-  convex : Convex ℝ F
-  /-- The subset `F` is extreme in `P`. -/
-  isExtreme : IsExtreme ℝ P F
-  /-- The direction of the affine span of `F` is one-dimensional. -/
-  finrank_direction_eq_one : Module.finrank ℝ (affineSpan ℝ F).direction = 1
-
-/-- Helper for Exercise 4.27: an edge is in particular an extreme subset. -/
-instance instIsExtremeOfIsEdgeOf {P F : Set E} [h : IsEdgeOf P F] : IsExtreme ℝ P F :=
-  h.isExtreme
-
-/-- Helper for Exercise 4.27: a nondegenerate extreme segment is exactly an edge segment. -/
-theorem isEdgeOf_segment_iff {P : Set E} {v w : E} (hvw : v ≠ w) :
-    IsEdgeOf P (segment ℝ v w) ↔ IsExtreme ℝ P (segment ℝ v w) := by
-  constructor
-  · intro h
-    -- Every edge is extreme by definition.
-    exact h.isExtreme
-  · intro h
-    -- The affine span of a nondegenerate segment is one-dimensional.
-    refine ⟨convex_segment _ _, h, ?_⟩
-    rw [direction_affineSpan, vectorSpan_segment]
-    simpa using finrank_span_singleton (vsub_ne_zero.2 hvw.symm)
-
-/-- Helper for Exercise 4.27: the edge condition on a segment is symmetric in its endpoints. -/
-theorem isEdgeOf_segment_symm {P : Set E} {v w : E} :
-    IsEdgeOf P (segment ℝ v w) ↔ IsEdgeOf P (segment ℝ w v) := by
-  by_cases hvw : v = w
-  · subst hvw
-    rfl
-  · rw [isEdgeOf_segment_iff hvw, isEdgeOf_segment_iff (Ne.symm hvw)]
-    simp [segment_symm]
-
-/-- Helper for Exercise 4.27: the skeleton of `P` is the graph on its extreme points whose edges
-are the edge segments of `P`. -/
-def polytope_skeleton (P : Set E) : SimpleGraph (P.extremePoints ℝ) :=
-  SimpleGraph.fromRel fun v w ↦ IsEdgeOf P (segment ℝ (v : E) (w : E))
-
-/-- Helper for Exercise 4.27: adjacency in the skeleton means distinct vertices joined by an edge
-segment of `P`. -/
-theorem polytope_skeleton_adj_iff {P : Set E} {v w : P.extremePoints ℝ} :
-    (polytope_skeleton P).Adj v w ↔
-      v ≠ w ∧ IsEdgeOf P (segment ℝ (v : E) (w : E)) := by
-  -- Unfold the graph relation and normalize the endpoint symmetry once.
-  simp [polytope_skeleton, isEdgeOf_segment_symm]
-
-end EdgeOwners
 
 private abbrev componentGraph {V : Type u} {G : SimpleGraph V}
     (c : G.ConnectedComponent) : SimpleGraph c.supp :=
@@ -129,8 +65,8 @@ section Exercise_4_27
 variable {V : Type u}
 variable (G : SimpleGraph V)
 
-local instance : DecidableEq V := Classical.decEq V
-local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+local instance exercise427VertexEqFirst : DecidableEq V := Classical.decEq V
+local instance exercise427AdjFirst : DecidableRel G.Adj := Classical.decRel G.Adj
 
 lemma polyhedron_le_set_convex
     {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) :
@@ -649,7 +585,7 @@ private lemma submodule_eq_span_singleton_of_finrank_eq_one
 
 /-- Helper for Exercise 4.27: if `n - 1` linearly independent selected rows of `A` annihilate
 both `r` and `s`, then `s` lies on the line spanned by the nonzero vector `r`. -/
-private lemma selectedRowsZero_mem_spanSingleton
+private lemma exercise427_selectedRowsZero_mem_spanSingleton
     {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) ℝ)
     {r s : Fin n → ℝ}
@@ -702,13 +638,13 @@ section Exercise_4_27
 variable {V : Type u}
 variable (G : SimpleGraph V)
 
-local instance : DecidableEq V := Classical.decEq V
-local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+local instance exercise427VertexEqSecond : DecidableEq V := Classical.decEq V
+local instance exercise427AdjSecond : DecidableRel G.Adj := Classical.decRel G.Adj
 
 section FinitePart_1
 
 variable [Finite V]
-local instance : Fintype V := Fintype.ofFinite V
+local instance exercise427VertexFintype : Fintype V := Fintype.ofFinite V
 
 /-- The incidence vector of a matching is a vertex of the matching polytope. -/
 theorem subgraphIncidenceVector_mem_extremePoints_matchingPolytope
@@ -5443,7 +5379,7 @@ private lemma existsMatchingEdgeThrough_nonambientSliceExtreme
         rw [Matrix.mulVec_sub, Pi.sub_apply, hw_eq, hu₀_eq]
         ring
       exact
-        selectedRowsZero_mem_spanSingleton
+        exercise427_selectedRowsZero_mem_spanSingleton
           A hr₀_ne_zero I₀ hI₀_r₀_zero hI₀_linearIndependent hd_zero
     simpa [direction_affineSpan] using hspan_le
   have hr₀_dir : v₀ - u₀ ∈ (affineSpan ℝ F).direction := by

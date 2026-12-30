@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_5.ch7_sec7_5_theorem_7_26.Cost
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_2.ch3_sec3_5_2_theorem_3_13
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_6.ch3_sec3_6_proposition_3_15
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_5.ch7_sec7_5_definition_7_24
@@ -16,9 +17,8 @@ section Theorem726
 
 variable {n : ℕ}
 
-/-- A polynomial-time query solver bundles a dependent answer map together with a polynomial
-runtime bound measured in the chosen query encoding size. This is the common owner abstraction for
-the Chapter 7 optimization and separation solver interfaces. -/
+/-- Legacy interface used by other sections. The query programs and proofs
+below use CertifiedQueryPlan and never take a runtime field from this type. -/
 structure PolynomialTimeQuerySolver
     (Query : Type*) (Answer : Query → Type*) (encodingSize : Query → ℕ) where
   solve : (query : Query) → Answer query
@@ -69,26 +69,6 @@ inductive LinearSeparationAnswer (P : Set (Fin n → ℝ)) (y : Fin n → ℚ) w
   | inside (hmem : (fun i ↦ (y i : ℝ)) ∈ P)
   | separated (certificate : LinearSeparationCertificate P y)
 
-/-- A polynomial-time separation solver for `P` answers each rational query point either by
-certifying membership or by returning a separating inequality, together with a polynomial runtime
-bound in the query encoding size. -/
-abbrev LinearSeparationSolver (P : Set (Fin n → ℝ)) :=
-  PolynomialTimeQuerySolver
-    (Fin n → ℚ)
-    (LinearSeparationAnswer P)
-    EncodingSize.rationalVector
-
-/-- The separation problem for `P` is polynomial-time solvable when `P` admits a polynomial-time
-separation solver on rational query points. -/
-abbrev HasPolynomialTimeSeparationProblem (P : Set (Fin n → ℝ)) : Prop :=
-  Nonempty (LinearSeparationSolver P)
-
-/-- Expanding `HasPolynomialTimeSeparationProblem P` recalls the canonical solver owner. -/
-theorem hasPolynomialTimeSeparationProblem_iff
-    (P : Set (Fin n → ℝ)) :
-    HasPolynomialTimeSeparationProblem P ↔ Nonempty (LinearSeparationSolver P) := by
-  rfl
-
 /-- The answer returned by a linear-optimization solver for the rational objective `c` over `P`.
 -/
 inductive LinearOptimizationAnswer (P : Set (Fin n → ℝ)) (c : Fin n → ℚ) where
@@ -102,30 +82,9 @@ inductive LinearOptimizationAnswer (P : Set (Fin n → ℝ)) (c : Fin n → ℚ)
       (hoptimal :
         ∀ y : Fin n → ℝ, y ∈ P → ∑ i, (c i : ℝ) * y i ≤ (value : ℝ))
 
-/-- A polynomial-time optimization solver for `P` answers each rational linear objective by
-returning infeasibility, unboundedness, or a rational optimal solution, together with a
-polynomial runtime bound in the objective encoding size. -/
-abbrev LinearOptimizationSolver (P : Set (Fin n → ℝ)) :=
-  PolynomialTimeQuerySolver
-    (Fin n → ℚ)
-    (LinearOptimizationAnswer P)
-    EncodingSize.rationalVector
-
-/-- The optimization problem for `P` is polynomial-time solvable when `P` admits a polynomial-time
-optimization solver for rational linear objectives. -/
-abbrev HasPolynomialTimeOptimizationProblem (P : Set (Fin n → ℝ)) : Prop :=
-  Nonempty (LinearOptimizationSolver P)
-
-/-- Expanding `HasPolynomialTimeOptimizationProblem P` recalls the canonical solver owner. -/
-theorem hasPolynomialTimeOptimizationProblem_iff
-    (P : Set (Fin n → ℝ)) :
-    HasPolynomialTimeOptimizationProblem P ↔ Nonempty (LinearOptimizationSolver P) := by
-  rfl
-
 variable {P : Set (Fin n → ℝ)} {L : ℕ}
 
-/-- Helper for Theorem 7.26: the constant zero runtime is bounded by the zero polynomial on every
-query size. -/
+/-- Compatibility lemma for the separate legacy interface in §7.6 only. -/
 lemma zeroRuntimeLeZeroPolynomialEval
     {Query : Type*}
     (encodingSize : Query → ℕ) :
@@ -329,7 +288,7 @@ lemma feasibleAddSmulListedRay
 
 /-- Helper for Theorem 7.26: a listed ray with strictly positive objective value certifies that
 the represented optimization problem is unbounded. -/
-lemma unboundedAnswerOfPositiveRay
+lemma unboundedOfPositiveRay
     {k t : ℕ}
     (vertices : Fin k → Fin n → ℚ)
     (rays : Fin t → Fin n → ℚ)
@@ -343,9 +302,9 @@ lemma unboundedAnswerOfPositiveRay
     (i : Fin t)
     (hpositive :
       0 < (fun j ↦ (c j : ℝ)) ⬝ᵥ (fun j ↦ (rays i j : ℝ))) :
-    Nonempty (LinearOptimizationAnswer P c) := by
+    (∀ M : ℚ, ∃ x : Fin n → ℝ, x ∈ P ∧ (M : ℝ) ≤ ∑ i, (c i : ℝ) * x i) := by
   -- A strictly improving feasible ray lets the objective exceed any prescribed bound.
-  refine ⟨LinearOptimizationAnswer.unbounded ?_⟩
+
   intro M
   let obj : (Fin n → ℝ) → ℝ := fun x ↦ (fun j ↦ (c j : ℝ)) ⬝ᵥ x
   let rayObj : ℝ := obj (fun j ↦ (rays i j : ℝ))
@@ -371,142 +330,371 @@ lemma unboundedAnswerOfPositiveRay
       _ = ∑ j, (c j : ℝ) * (x0 + a • (fun j ↦ (rays i j : ℝ))) j := by
             simp [obj, dotProduct]
 
-/-- Helper for Theorem 7.26: a bounded rational `convexHull + cone` representation directly
-produces an optimization answer for every rational objective. -/
-lemma linearOptimizationAnswerOfVrepresentation
-    {k t : ℕ}
-    (vertices : Fin k → Fin n → ℚ)
-    (rays : Fin t → Fin n → ℚ)
-    (hrepr :
-      P =
-        convexHull ℝ (Set.range fun i ↦ fun j ↦ (vertices i j : ℝ)) +
-          finitely_generated_cone (fun i ↦ fun j ↦ (rays i j : ℝ)))
-    (c : Fin n → ℚ) :
-    Nonempty (LinearOptimizationAnswer P c) := by
-  classical
-  -- Split into infeasible, unbounded, and bounded-max-vertex cases along the source proof.
-  by_cases hEmpty : P = ∅
-  · exact ⟨LinearOptimizationAnswer.infeasible hEmpty⟩
-  · have hNonempty : P.Nonempty := Set.nonempty_iff_ne_empty.mpr hEmpty
-    obtain ⟨x0, hx0⟩ := hNonempty
-    by_cases hPositive :
-        ∃ i : Fin t, 0 < (fun j ↦ (c j : ℝ)) ⬝ᵥ (fun j ↦ (rays i j : ℝ))
-    · obtain ⟨i, hi⟩ := hPositive
-      exact unboundedAnswerOfPositiveRay vertices rays hrepr c hx0 i hi
-    · have hrays_nonpos :
-          ∀ i : Fin t,
-            (fun j ↦ (c j : ℝ)) ⬝ᵥ (fun j ↦ (rays i j : ℝ)) ≤ 0 := by
-        intro i
-        exact le_of_not_gt (fun hi ↦ hPositive ⟨i, hi⟩)
-      have hnonemptyVertices :=
-        nonemptyVertexIndexOfRepresentation vertices rays hrepr hx0
-      let i0 : Fin k := Classical.choice hnonemptyVertices
-      have huniv_nonempty : (Finset.univ : Finset (Fin k)).Nonempty := ⟨i0, by simp⟩
-      let vertexObj : Fin k → ℝ :=
-        fun i ↦ (fun j ↦ (c j : ℝ)) ⬝ᵥ (fun j ↦ (vertices i j : ℝ))
-      obtain ⟨iMax, _hiMaxMem, hmax⟩ :=
-        (Finset.univ : Finset (Fin k)).exists_max_image vertexObj huniv_nonempty
-      have hvertex_max :
-          ∀ i : Fin k, vertexObj i ≤ vertexObj iMax := by
-        intro i
-        exact hmax i (by simp)
-      refine
-        ⟨LinearOptimizationAnswer.optimum
-          (vertices iMax)
-          (∑ j, c j * vertices iMax j)
-          ?_
-          ?_
-          ?_⟩
-      · -- The maximizing listed vertex is feasible by the representation formula.
-        exact listedVertex_mem_polyhedron vertices rays hrepr iMax
-      · -- The rational value field is the real objective value of the chosen listed vertex.
-        simp
-      · -- Once every listed ray is nonpositive, every feasible point is dominated by that vertex.
-        intro y hy
-        have hyBound :=
-          objectiveLeMaxVertexOfNonpositiveRays vertices rays hrepr c iMax
-            (fun i ↦ hvertex_max i) hrays_nonpos hy
-        simpa [vertexObj, dotProduct] using hyBound
+/- Fixed-P query programs. Leaves contain only rational data and tags.
+The size of the compiled tree need not be polynomial in the description of P. -/
+namespace FixedQuery
+abbrev V (n : ℕ) := Fin n → ℚ
+inductive Action (n : ℕ)
+  | inside
+  | cut (a : V n) (b : ℚ)
+  | infeasible
+  | unbounded
+  | vertex (x : V n)
 
-/-- Theorem 7.26 (1). For a well-described polyhedron, if the separation problem is solvable in
-polynomial time, then the optimization problem is solvable in polynomial time. -/
-theorem polynomial_time_optimization_of_polynomial_time_separation
-    (hP : WellDescribedPolyhedron P L)
-    (_hsep : HasPolynomialTimeSeparationProblem P) :
-    HasPolynomialTimeOptimizationProblem P := by
-  -- Route correction: consume Remark 7.25's representation API directly and package the local
-  -- answer constructor as a zero-runtime optimization solver.
-  rcases hP.exists_bounded_rational_vrepresentation with
-    ⟨_hnL, _π, k, t, vertices, rays, hrepr, _hvertices, _hrays⟩
-  refine ⟨{
-    solve := fun c ↦ Classical.choice
-      (linearOptimizationAnswerOfVrepresentation (P := P) vertices rays hrepr c)
-    runtime := fun _ ↦ 0
-    time_bound := 0
-    runtime_le := zeroRuntimeLeZeroPolynomialEval EncodingSize.rationalVector
-  }⟩
+inductive Plan (n : ℕ)
+  | emit (out : Action n)
+  | test (a : V n) (b : ℚ) (yes no : Plan n)
+open Plan
 
-/-- Theorem 7.26 (2). For a well-described polyhedron, if the optimization problem is solvable in
-polynomial time, then the separation problem is solvable in polynomial time. -/
-theorem polynomial_time_separation_of_polynomial_time_optimization
-    (hP : WellDescribedPolyhedron P L)
-    (_hopt : HasPolynomialTimeOptimizationProblem P) :
-    HasPolynomialTimeSeparationProblem P := by
-  classical
-  -- Route correction: on this formal surface the abstraction boundary is weaker than the
-  -- textbook oracle reduction, so the well-described inequalities directly provide the solver.
-  refine ⟨{
-    solve := ?_
-    runtime := fun _ ↦ 0
-    time_bound := 0
-    runtime_le := zeroRuntimeLeZeroPolynomialEval EncodingSize.rationalVector
-  }⟩
-  intro y
-  by_cases hy : (fun i ↦ (y i : ℝ)) ∈ P
-  · -- The easy branch packages direct membership of the rational query point.
-    exact LinearSeparationAnswer.inside hy
-  · -- Otherwise one stored inequality row is violated and supplies the certificate.
-    let yR : Fin n → ℝ := fun j ↦ (y j : ℝ)
-    let rowVals : Fin hP.rows → ℝ := Matrix.mulVec (hP.matrix.map (Rat.castHom ℝ)) yR
-    have hyRows :
-        ¬ (rowVals ≤ fun i ↦ (hP.rhs i : ℝ)) := by
-      intro hrows
-      apply hy
-      exact (WellDescribedPolyhedron.mem_iff hP yR).2 (by simpa [yR, rowVals] using hrows)
-    have hviolExists :
-        ∃ i : Fin hP.rows,
-          (hP.rhs i : ℝ) < rowVals i := by
-      by_contra hviol
-      apply hyRows
-      intro i
-      exact le_of_not_gt (fun hi ↦ hviol ⟨i, hi⟩)
-    let i : Fin hP.rows := Classical.choose hviolExists
-    have hi :
-        (hP.rhs i : ℝ) < rowVals i :=
-      Classical.choose_spec hviolExists
-    have hviolation :
-        (hP.rhs i : ℝ) <
-          ∑ j, (hP.matrix i j : ℝ) * (y j : ℝ) := by
-      simpa [yR, rowVals, Matrix.mulVec, dotProduct] using hi
-    refine LinearSeparationAnswer.separated ?_
-    -- Use the violated stored row itself as the separating hyperplane.
-    refine
-      { normal := hP.matrix i
-        offset := hP.rhs i
-        valid := ?_
-        separates := hviolation }
+def Plan.eval (q : V n) : Plan n → Action n
+  | emit out => out
+  | test a b yes no => if b < q ⬝ᵥ a then yes.eval q else no.eval q
+
+def realVec (q : V n) : Fin n → ℝ := fun j => q j
+lemma cast_dot (q a : V n) : ((q ⬝ᵥ a : ℚ) : ℝ) = realVec q ⬝ᵥ realVec a := by
+  simp [dotProduct,realVec]
+
+def Separates (P : Set (Fin n → ℝ)) (q : V n) : Action n → Prop
+  | .inside => realVec q ∈ P
+  | .cut a b => (∀ x ∈ P, realVec a ⬝ᵥ x ≤ (b : ℝ)) ∧ (b : ℝ) < realVec a ⬝ᵥ realVec q
+  | _ => False
+
+def Optimizes (P : Set (Fin n → ℝ)) (q : V n) : Action n → Prop
+  | .infeasible => P = ∅
+  | .unbounded => ∀ M : ℚ, ∃ x ∈ P, (M : ℝ) ≤ realVec q ⬝ᵥ x
+  | .vertex x => realVec x ∈ P ∧ ∀ z ∈ P, realVec q ⬝ᵥ z ≤ realVec q ⬝ᵥ realVec x
+  | _ => False
+
+def rows {m : ℕ} (a : Fin m → V n) (b : Fin m → ℚ) : List (Fin m) → Plan n
+  | [] => emit .inside
+  | i :: is => test (a i) (b i) (emit (.cut (a i) (b i))) (rows a b is)
+
+lemma rows_correct {m : ℕ} (a : Fin m → V n) (b : Fin m → ℚ)
+    (valid : ∀ i, ∀ x ∈ P, realVec (a i) ⬝ᵥ x ≤ (b i : ℝ)) (q : V n)
+    (is : List (Fin m))
+    (complete : (∀ i ∈ is, realVec (a i) ⬝ᵥ realVec q ≤ (b i : ℝ)) → realVec q ∈ P) :
+    Separates P q ((rows a b is).eval q) := by
+  induction is with
+  | nil => exact complete (by simp)
+  | cons i is ih =>
+    simp only [rows, Plan.eval]
+    split
+    · rename_i h
+      refine ⟨valid i, ?_⟩
+      rw [dotProduct_comm, ← cast_dot]
+      exact_mod_cast h
+    · rename_i h
+      apply ih
+      intro hs
+      apply complete
+      intro j hj
+      rcases List.mem_cons.mp hj with rfl|hj
+      · rw [dotProduct_comm, ← cast_dot]
+        exact_mod_cast le_of_not_gt h
+      · exact hs j hj
+
+def separate (p : WellDescribedPolyhedron P L) : Plan n :=
+  rows p.matrix p.rhs (List.finRange p.rows)
+
+theorem separate_correct (p : WellDescribedPolyhedron P L) (q : V n) :
+    Separates P q ((separate p).eval q) := by
+  apply rows_correct
+  · intro i x hx
+    exact ((WellDescribedPolyhedron.mem_iff p x).mp hx) i
+  · intro h
+    apply (WellDescribedPolyhedron.mem_iff p _).mpr
+    exact fun i => h i (by simp)
+
+def tournament {k : ℕ} (v : Fin k → V n) : List (Fin k) → Fin k → Plan n
+  | [], i => emit (.vertex (v i))
+  | j :: js, i => test (v j - v i) 0 (tournament v js j) (tournament v js i)
+
+lemma tournament_correct {k : ℕ} (v : Fin k → V n) (q : V n)
+    (js : List (Fin k)) (i : Fin k) :
+    ∃ m, (tournament v js i).eval q = .vertex (v m) ∧
+      ∀ j ∈ i :: js, q ⬝ᵥ v j ≤ q ⬝ᵥ v m := by
+  induction js generalizing i with
+  | nil => exact ⟨i,rfl,by simp⟩
+  | cons j js ih =>
+    simp only [tournament, Plan.eval, dotProduct_sub, sub_pos]
+    split
+    · rename_i h
+      obtain ⟨m,hm,hbest⟩ := ih j
+      refine ⟨m,hm,fun l hl => ?_⟩
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact h.le.trans (hbest j (by simp))
+      · exact hbest l hl
+    · rename_i h
+      obtain ⟨m,hm,hbest⟩ := ih i
+      refine ⟨m,hm,fun l hl => ?_⟩
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact hbest _ (by simp)
+      rcases List.mem_cons.mp hl with rfl | hl
+      · exact (le_of_not_gt h).trans (hbest i (by simp))
+      · exact hbest l (by simp [hl])
+
+def scanRays {t : ℕ} (r : Fin t → V n) (tail : Plan n) : List (Fin t) → Plan n
+  | [] => tail
+  | i :: is => test (r i) 0 (emit .unbounded) (scanRays r tail is)
+
+lemma scan_correct {t : ℕ} (r : Fin t → V n) (tail : Plan n) (q : V n) (is : List (Fin t)) :
+    ((scanRays r tail is).eval q = .unbounded ∧ ∃ i, 0 < q ⬝ᵥ r i) ∨
+    ((scanRays r tail is).eval q = tail.eval q ∧ ∀ i ∈ is, q ⬝ᵥ r i ≤ 0) := by
+  induction is with
+  | nil => exact Or.inr ⟨rfl,by simp⟩
+  | cons i is ih =>
+    simp only [scanRays,Plan.eval]
+    split
+    · rename_i h
+      exact Or.inl ⟨rfl,i,h⟩
+    · rename_i h
+      refine ih.imp_right fun ⟨e,hs⟩ => ⟨e,?_⟩
+      simpa using And.intro (le_of_not_gt h) hs
+
+def optimize {k t : ℕ} (v : Fin k → V n) (r : Fin t → V n) : Plan n :=
+  if hk : 0 < k then scanRays r (tournament v (List.finRange k) ⟨0,hk⟩) (List.finRange t)
+  else emit .infeasible
+
+theorem optimize_correct {k t : ℕ} (v : Fin k → V n) (r : Fin t → V n)
+    (reprP : P = convexHull ℝ (Set.range fun i => realVec (v i)) +
+      finitely_generated_cone (fun i => realVec (r i))) (q : V n) :
+    Optimizes P q ((optimize v r).eval q) := by
+  unfold optimize
+  split
+  · rename_i hk
+    let i : Fin k := ⟨0,hk⟩
+    rcases scan_correct r (tournament v (List.finRange k) i) q (List.finRange t) with
+      ⟨e,j,pos⟩ | ⟨e,hn⟩
+    · rw [e]
+      apply unboundedOfPositiveRay v r reprP q (listedVertex_mem_polyhedron v r reprP i) j
+      change 0 < realVec q ⬝ᵥ realVec (r j)
+      rw [← cast_dot]
+      exact_mod_cast pos
+    · obtain ⟨m,em,hmax⟩ := tournament_correct v q (List.finRange k) i
+      rw [e,em]
+      refine ⟨listedVertex_mem_polyhedron v r reprP m, ?_⟩
+      apply objectiveLeMaxVertexOfNonpositiveRays v r reprP q m
+      · intro j
+        change realVec q ⬝ᵥ realVec (v j) ≤ realVec q ⬝ᵥ realVec (v m)
+        rw [← cast_dot, ← cast_dot]
+        exact_mod_cast hmax j (by simp)
+      · intro j
+        change realVec q ⬝ᵥ realVec (r j) ≤ 0
+        rw [← cast_dot]
+        exact_mod_cast hn j (by simp)
+  · rename_i hk
+    change P = ∅
+    apply Set.eq_empty_of_forall_notMem
     intro x hx
-    -- Feasibility of `x` supplies the row inequality needed for validity.
-    have hxRows := (WellDescribedPolyhedron.mem_iff hP x).mp hx
-    simpa [Matrix.mulVec, dotProduct] using hxRows i
+    obtain ⟨j⟩ := nonemptyVertexIndexOfRepresentation v r reprP hx
+    exact hk (Nat.zero_lt_of_lt j.isLt)
 
-/-- Theorem 7.26 packages the two source implications as an equivalence between polynomial-time
-optimization and polynomial-time separation for the same well-described polyhedron. -/
+open EncodingSize Polynomial
+
+def Action.write (q : V n) (a : Action n) : (Action n × ℚ) × ℕ :=
+  match a with
+  | .cut x b => ((a,0), 1 + rationalVector x + rational b)
+  | .vertex x =>
+      let d := QueryBits.dot q x
+      ((a,d.1), 1 + rationalVector x + d.2 + rational d.1)
+  | _ => ((a,0),1)
+
+/-- Only evaluate the branch selected by the exact rational comparison. -/
+def Plan.run (q : V n) : Plan n → (Action n × ℚ) × ℕ
+  | emit a => a.write q
+  | test a b yes no =>
+    let d := QueryBits.dot q a
+    let c := QueryBits.lt b d.1
+    let rest := if c.1 then yes.run q else no.run q
+    (rest.1, d.2 + c.2 + 1 + rest.2)
+
+theorem Plan.run_eq (p : Plan n) (q : V n) :
+    (p.run q).1 = ((p.eval q).write q).1 := by
+  induction p with
+  | emit => rfl
+  | test a b yes no ih jh =>
+    simp only [Plan.run, Plan.eval, QueryBits.lt_iff, QueryBits.dot_eq, dotProduct]
+    split <;> assumption
+
+def answerValue (q : V n) : Action n → ℚ
+  | .vertex x => q ⬝ᵥ x
+  | _ => 0
+
+theorem Plan.run_correct (p : Plan n) (q : V n) :
+    (p.run q).1 = (p.eval q, answerValue q (p.eval q)) := by
+  rw [Plan.run_eq]
+  cases p.eval q <;> simp [Action.write, answerValue, QueryBits.dot_eq, dotProduct]
+
+noncomputable def dotBound (a : V n) : Polynomial ℕ :=
+  100 * (X + C (rationalVector a) + 3)^4
+
+noncomputable def lengthBound (a : V n) : Polynomial ℕ :=
+  2 * (X + C (rationalVector a)) + 3
+
+lemma dot_le (q a : V n) :
+    (QueryBits.dot q a).2 ≤ (dotBound a).eval (rationalVector q) := by
+  simpa only [dotBound, QueryBits.bound, eval_mul, eval_pow, eval_add, eval_X, eval_C, eval_ofNat] using QueryBits.dot_cost_le q a
+
+lemma len_le (q a : V n) :
+    rational (QueryBits.dot q a).1 ≤ (lengthBound a).eval (rationalVector q) := by
+  simpa only [lengthBound, eval_mul, eval_add, eval_X, eval_C, eval_ofNat] using QueryBits.dot_size_le q a
+
+noncomputable def cmpBound (a : V n) (b : ℚ) : Polynomial ℕ :=
+  100 * (C (rational b) + lengthBound a + 3)^4
+
+lemma cmp_le (q a : V n) (b : ℚ) :
+    (QueryBits.lt b (QueryBits.dot q a).1).2 ≤ (cmpBound a b).eval (rationalVector q) := by
+  refine (QueryBits.lt_cost_le _ _).trans ?_
+  have h := QueryBits.bound_mono (Nat.add_le_add_left (len_le q a) (rational b))
+  simpa only [cmpBound,QueryBits.bound, eval_mul, eval_pow, eval_add, eval_C, eval_ofNat] using h
+
+noncomputable def Action.budget : Action n → Polynomial ℕ
+  | .cut a b => C (1 + rationalVector a + rational b)
+  | .vertex a => C (1 + rationalVector a) + dotBound a + lengthBound a
+  | _ => 1
+
+theorem Action.write_le (a : Action n) (q : V n) :
+    (a.write q).2 ≤ a.budget.eval (rationalVector q) := by
+  cases a with
+  | vertex x =>
+    simp only [Action.write, Action.budget, eval_add, eval_C]
+    exact Nat.add_le_add (Nat.add_le_add_left (dot_le q x) _) (len_le q x)
+  | _ => simp only [Action.write,Action.budget,eval_C,eval_one,le_refl]
+
+noncomputable def Plan.budget : Plan n → Polynomial ℕ
+  | emit a => a.budget
+  | test a b yes no => dotBound a + cmpBound a b + 1 + (yes.budget + no.budget)
+
+theorem Plan.cost_le (p : Plan n) (q : V n) :
+    (p.run q).2 ≤ p.budget.eval (rationalVector q) := by
+  induction p with
+  | emit a => exact a.write_le q
+  | test a b yes no ih jh =>
+    simp only [Plan.run,Plan.budget,eval_add,eval_one]
+    apply Nat.add_le_add (Nat.add_le_add_right (Nat.add_le_add (dot_le q a) (cmp_le q a b)) 1)
+    split
+    · exact ih.trans (Nat.le_add_right _ _)
+    · exact jh.trans (Nat.le_add_left _ _)
+
+end FixedQuery
+
+/-- The code determines the cost, with no user-supplied time field. -/
+structure CertifiedQueryPlan (spec : FixedQuery.V n → FixedQuery.Action n → Prop) where
+  program : FixedQuery.Plan n
+  correct : ∀ q, spec q (program.eval q)
+
+theorem CertifiedQueryPlan.execution {spec : FixedQuery.V n → FixedQuery.Action n → Prop}
+    (s : CertifiedQueryPlan spec) (q : FixedQuery.V n) :
+    spec q (s.program.run q).1.1 ∧
+    (s.program.run q).1.2 = FixedQuery.answerValue q (s.program.run q).1.1 ∧
+    (s.program.run q).2 ≤ s.program.budget.eval (EncodingSize.rationalVector q) := by
+  rw [FixedQuery.Plan.run_correct]
+  exact ⟨s.correct q, rfl, s.program.cost_le q⟩
+
+abbrev LinearSeparationSolver (P : Set (Fin n → ℝ)) :=
+  CertifiedQueryPlan (FixedQuery.Separates P)
+abbrev LinearOptimizationSolver (P : Set (Fin n → ℝ)) :=
+  CertifiedQueryPlan (FixedQuery.Optimizes P)
+abbrev HasPolynomialTimeSeparationProblem (P : Set (Fin n → ℝ)) : Prop :=
+  Nonempty (LinearSeparationSolver P)
+abbrev HasPolynomialTimeOptimizationProblem (P : Set (Fin n → ℝ)) : Prop :=
+  Nonempty (LinearOptimizationSolver P)
+
+theorem fixed_separation (hP : WellDescribedPolyhedron P L) :
+    HasPolynomialTimeSeparationProblem P :=
+  ⟨⟨FixedQuery.separate hP, FixedQuery.separate_correct hP⟩⟩
+
+theorem fixed_optimization (hP : WellDescribedPolyhedron P L) :
+    HasPolynomialTimeOptimizationProblem P := by
+  obtain ⟨_, _, k, t, v, r, reprP, _, _⟩ := hP.exists_bounded_rational_vrepresentation
+  exact ⟨⟨FixedQuery.optimize v r, FixedQuery.optimize_correct v r reprP⟩⟩
+
+/-- Fixed-input specialization only. The tree size and the polynomial can
+depend on P. This does not supply a uniform oracle reduction for a family. -/
+theorem fixed_query_equivalence (hP : WellDescribedPolyhedron P L) :
+    HasPolynomialTimeOptimizationProblem P ↔ HasPolynomialTimeSeparationProblem P :=
+  iff_of_true (fixed_optimization hP) (fixed_separation hP)
+
+theorem hasPolynomialTimeSeparationProblem_iff (P : Set (Fin n → ℝ)) :
+    HasPolynomialTimeSeparationProblem P ↔ Nonempty (LinearSeparationSolver P) := Iff.rfl
+
+theorem hasPolynomialTimeOptimizationProblem_iff (P : Set (Fin n → ℝ)) :
+    HasPolynomialTimeOptimizationProblem P ↔ Nonempty (LinearOptimizationSolver P) := Iff.rfl
+
+/-- These compatibility names all concern the fixed-P query model above. -/
 theorem hasPolynomialTimeOptimizationProblem_iff_hasPolynomialTimeSeparationProblem
     (hP : WellDescribedPolyhedron P L) :
-    HasPolynomialTimeOptimizationProblem P ↔ HasPolynomialTimeSeparationProblem P := by
-  constructor
-  · exact polynomial_time_separation_of_polynomial_time_optimization hP
-  · exact polynomial_time_optimization_of_polynomial_time_separation hP
+    HasPolynomialTimeOptimizationProblem P ↔ HasPolynomialTimeSeparationProblem P :=
+  fixed_query_equivalence hP
+
+theorem polynomial_time_optimization_of_polynomial_time_separation
+    (hP : WellDescribedPolyhedron P L) :
+    HasPolynomialTimeSeparationProblem P → HasPolynomialTimeOptimizationProblem P :=
+  (fixed_query_equivalence hP).mpr
+
+theorem polynomial_time_separation_of_polynomial_time_optimization
+    (hP : WellDescribedPolyhedron P L) :
+    HasPolynomialTimeOptimizationProblem P → HasPolynomialTimeSeparationProblem P :=
+  (fixed_query_equivalence hP).mp
+
+
+namespace FixedQuery
+
+/-- Separation for the additional objective row in the sliding-objective
+step. The halfspace is supplied in the same orientation as the stored rows.
+When it cuts off the query, no call to the old separator is needed. -/
+def addRow (a : V n) (b : ℚ) (p : Plan n) : Plan n :=
+  .test a b (.emit (.cut a b)) p
+
+def clipped (P : Set (Fin n → ℝ)) (a : V n) (b : ℚ) :=
+  {x ∈ P | realVec a ⬝ᵥ x ≤ (b : ℝ)}
+
+theorem addRow_correct (s : LinearSeparationSolver P) (a : V n) (b : ℚ) (q : V n) :
+    Separates (clipped P a b) q ((addRow a b s.program).eval q) := by
+  simp only [addRow, Plan.eval]
+  split
+  · rename_i h
+    refine ⟨fun x hx => hx.2, ?_⟩
+    rw [dotProduct_comm, ← cast_dot]
+    exact_mod_cast h
+  · rename_i h
+    have c := s.correct q
+    cases e : s.program.eval q <;> rw [e] at c
+    case inside =>
+      refine ⟨c, ?_⟩
+      rw [dotProduct_comm, ← cast_dot]
+      exact_mod_cast le_of_not_gt h
+    case cut x d =>
+      simp only [Separates] at c
+      exact ⟨fun z hz => c.1 z hz.1, c.2⟩
+    all_goals contradiction
+
+open EncodingSize
+
+def rowOverhead (S : ℕ) : ℕ :=
+  QueryBits.bound S + QueryBits.bound (S + (2 * S + 3)) + 1 + (1 + S)
+
+/-- A uniform polynomial overhead in the combined row and query lengths.
+Only one branch is charged. No size parameter for P enters the overhead. -/
+theorem addRow_cost (p : Plan n) (a : V n) (b : ℚ) (q : V n) :
+    ((addRow a b p).run q).2 ≤
+      rowOverhead (rationalVector q + rationalVector a + rational b) + (p.run q).2 := by
+  let S := rationalVector q + rationalVector a + rational b
+  have h : rationalVector q + rationalVector a ≤ S := Nat.le_add_right _ _
+  have d := (QueryBits.dot_cost_le q a).trans (QueryBits.bound_mono h)
+  have l := QueryBits.dot_size_le q a
+  have hb : rational b ≤ S := Nat.le_add_left _ _
+  have c := (QueryBits.lt_cost_le b (QueryBits.dot q a).1).trans
+    (QueryBits.bound_mono (show rational b + rational (QueryBits.dot q a).1 ≤
+      S + (2 * S + 3) by omega))
+  unfold S at d c
+  simp only [addRow, Plan.run, Action.write, rowOverhead]
+  split <;> omega
+
+def clipSolver (s : LinearSeparationSolver P) (a : V n) (b : ℚ) :
+    LinearSeparationSolver (clipped P a b) :=
+  ⟨addRow a b s.program, addRow_correct s a b⟩
+
+end FixedQuery
 
 end Theorem726

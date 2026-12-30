@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_6.ch4_sec4_6_definition_4_6_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_1.ch4_sec4_1_theorem_4_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_2.ch3_sec3_2_theorem_3_5
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_3.ch3_sec3_3_theorem_3_7
@@ -36,50 +37,6 @@ end RationalFamily
 Hilbert basis. -/
 abbrev IsHilbertBasisFamily {ι : Type*} (a : ι → Fin n → ℤ) : Prop :=
   RationalFamily.IsHilbertBasis (fun i ↦ fun j ↦ (a i j : ℚ))
-
-/-- Definition 4.6-extra-1, localized for Theorem 4.60: the dual feasible region of the rational
-system `A x ≤ b` for the integral objective `c`. -/
-def rational_dual_feasible_region
-    (A : Matrix (Fin m) (Fin n) ℚ) (c : Fin n → ℤ) : Set (Fin m → ℝ) :=
-  {y | y ᵥ* (A.map (Rat.castHom ℝ)) = (fun j ↦ (c j : ℝ)) ∧ 0 ≤ y}
-
-/-- Helper for Theorem 4.60: membership in the localized rational dual feasible region is exactly
-the system `y A = c, y ≥ 0` after casting the data to `ℝ`. -/
-theorem mem_rational_dual_feasible_region_iff
-    {A : Matrix (Fin m) (Fin n) ℚ} {c : Fin n → ℤ} {y : Fin m → ℝ} :
-    y ∈ rational_dual_feasible_region A c ↔
-      y ᵥ* (A.map (Rat.castHom ℝ)) = (fun j ↦ (c j : ℝ)) ∧ 0 ≤ y :=
-  Iff.rfl
-
-/-- Definition 4.6-extra-1, localized for Theorem 4.60: the primal linear program `max {c x :
-A x ≤ b}` has a finite optimum when some feasible point attains the greatest objective value. -/
-def rational_primal_has_finite_optimum
-    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (c : Fin n → ℤ) : Prop :=
-  ∃ xStar ∈ rational_matrix_polyhedron A b,
-    IsGreatest
-      ((fun x : Fin n → ℝ ↦ (fun j ↦ (c j : ℝ)) ⬝ᵥ x) ''
-        rational_matrix_polyhedron A b)
-      ((fun j ↦ (c j : ℝ)) ⬝ᵥ xStar)
-
-/-- Definition 4.6-extra-1, localized for Theorem 4.60: the dual linear program has an integral
-optimal solution when some feasible dual point in `integerVectors m` attains the least dual
-objective value. -/
-def rational_dual_has_integral_optimal_solution
-    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (c : Fin n → ℤ) : Prop :=
-  ∃ yStar ∈ rational_dual_feasible_region A c,
-    yStar ∈ integerVectors m ∧
-      IsLeast
-        ((fun y : Fin m → ℝ ↦ y ⬝ᵥ (fun i ↦ (b i : ℝ))) ''
-          rational_dual_feasible_region A c)
-        (yStar ⬝ᵥ (fun i ↦ (b i : ℝ)))
-
-/-- Definition 4.6-extra-1, localized for Theorem 4.60: a rational system is totally dual
-integral when every integral objective with finite primal optimum has an integral dual optimum. -/
-def totally_dual_integral
-    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) : Prop :=
-  ∀ c : Fin n → ℤ,
-    rational_primal_has_finite_optimum A b c →
-      rational_dual_has_integral_optimal_solution A b c
 
 namespace RationalMatrixPolyhedron
 
@@ -1223,16 +1180,15 @@ lemma active_row_nat_finsupp_of_integral_dual_value_on_face
           · intro i
             simp
 
-/-- Helper for Theorem 4.60: facewise Hilbert bases on all nonempty extreme faces imply total dual
-integrality of the system. -/
-lemma totally_dual_integral_of_active_rows_form_hilbert_basis_on_each_face
+/-- It suffices to test the nonempty equality sets of valid inequalities,
+since every attained optimum gives one such face. -/
+lemma totally_dual_integral_of_nonempty_equality_faces
     (A : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (hfaces :
-      ∀ (F : Set (Fin n → ℝ))
-        (_hF_nonempty : F.Nonempty)
-        (_hF_extreme : IsExtreme ℝ (rational_matrix_polyhedron A b) F),
-          RationalFamily.IsHilbertBasis (RationalMatrixPolyhedron.activeRows A b F)) :
+    (hfaces : ∀ c δ, is_valid_inequality (rational_matrix_polyhedron A b) c δ →
+      (face_set (rational_matrix_polyhedron A b) c δ).Nonempty →
+      RationalFamily.IsHilbertBasis (RationalMatrixPolyhedron.activeRows A b
+        (face_set (rational_matrix_polyhedron A b) c δ))) :
     totally_dual_integral A b := by
   intro c hc
   rcases hc with ⟨xStar, hxStarP, hopt⟩
@@ -1277,13 +1233,31 @@ lemma totally_dual_integral_of_active_rows_form_hilbert_basis_on_each_face
       (d := fun j ↦ (c j : ℚ))
       ⟨yF, hyF_row, hyF_nonneg⟩
   obtain ⟨u, hu⟩ :=
-    hfaces F hF_nonempty hF_extreme c
+    hfaces cR (cR ⬝ᵥ xStar) hvalid hF_nonempty c
       (mem_hull_active_rows_of_nonnegative_solution
         (A := A) (b := b) (c := c) (F := F) hq_row hq_nonneg)
   -- Route correction: the reverse implication now stays on the active-row `Finsupp` witness `u`
   -- all the way through the zero-extension closure.
   exact active_row_nat_combination_gives_integral_dual_optimum
     (A := A) (b := b) (c := c) (F := F) hxStarP hxStarF hu
+
+/-- Helper for Theorem 4.60: facewise Hilbert bases on all nonempty extreme faces imply total dual
+integrality of the system. -/
+lemma totally_dual_integral_of_active_rows_form_hilbert_basis_on_each_face
+    (A : Matrix (Fin m) (Fin n) ℚ)
+    (b : Fin m → ℚ)
+    (hfaces :
+      ∀ (F : Set (Fin n → ℝ))
+        (_hF_nonempty : F.Nonempty)
+        (_hF_extreme : IsExtreme ℝ (rational_matrix_polyhedron A b) F),
+          RationalFamily.IsHilbertBasis (RationalMatrixPolyhedron.activeRows A b F)) :
+    totally_dual_integral A b := by
+  apply totally_dual_integral_of_nonempty_equality_faces
+  intro c δ hvalid hne
+  apply hfaces _ hne
+  obtain ⟨x,hx⟩ := hne
+  rw [face_set_eq_toExposed_of_mem hvalid hx]
+  exact ContinuousLinearMap.toExposed.isExposed.isExtreme
 
 /-- Theorem 4.60. The rational system `A x ≤ b` is totally dual integral if and only if for each
 nonempty face `F` of `{x ∈ ℝ^n | A x ≤ b}`, the active-row family is a Hilbert basis. -/
@@ -1425,5 +1399,77 @@ theorem totally_dual_integral_iff_active_rows_form_hilbert_basis_on_each_face
   · intro hfaces
     exact totally_dual_integral_of_active_rows_form_hilbert_basis_on_each_face
       (A := A) (b := b) hfaces
+
+/-- Theorem 4.60 with faces in the equality-set formulation of Section 3.8.
+The nonempty qualification is essential for the active-row convention. -/
+theorem totally_dual_integral_iff_hilbert_basis_nonempty_equality_faces
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) :
+    totally_dual_integral A b ↔
+      ∀ c δ, is_valid_inequality (rational_matrix_polyhedron A b) c δ →
+        (face_set (rational_matrix_polyhedron A b) c δ).Nonempty →
+        RationalFamily.IsHilbertBasis (RationalMatrixPolyhedron.activeRows A b
+          (face_set (rational_matrix_polyhedron A b) c δ)) := by
+  refine ⟨?_,totally_dual_integral_of_nonempty_equality_faces A b⟩
+  intro ht c δ hvalid hne
+  apply (totally_dual_integral_iff_active_rows_form_hilbert_basis_on_each_face A b).mp ht _ hne
+  obtain ⟨x,hx⟩ := hne
+  rw [face_set_eq_toExposed_of_mem hvalid hx]
+  exact ContinuousLinearMap.toExposed.isExposed.isExtreme
+
+private lemma even_coordinate460 {ι : Type*} (a : ι → Fin 1 → ℚ)
+    (ha : ∀ j, a j 0 = 0 ∨ a j 0 = 2) (u : ι →₀ ℕ) :
+    (fun _ : Fin 1 => ((1 : ℤ) : ℚ)) ≠ u.sum (fun j m => m • a j) := by
+  classical
+  intro hu
+  let w := fun j => if a j 0 = 0 then 0 else u j
+  have heq : (1:ℚ) = 2 * (↑(u.support.sum w) : ℚ) := by
+    have h := congrFun hu 0
+    simp only [Finsupp.sum,Finset.sum_apply,Pi.smul_apply,Int.cast_one] at h
+    rw [h,Nat.cast_sum,Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rcases ha j with h0|h2
+    · simp [w,h0]
+    · norm_num [w,h2,nsmul_eq_mul,mul_comm]
+  have hnat : 1 = 2 * (u.support.sum w) := by exact_mod_cast heq
+  omega
+
+/-- The infeasible system 0 ≤ -1, 2x ≤ 0 is TDI by the finite-optimum
+definition. On the empty face both rows are active, but 1 is not a
+nonnegative integral combination of 0 and 2. -/
+theorem empty_face_counterexample_to_unqualified_hilbert_basis :
+    ∃ (A : Matrix (Fin 2) (Fin 1) ℚ) (b : Fin 2 → ℚ),
+      totally_dual_integral A b ∧
+      is_valid_inequality (rational_matrix_polyhedron A b) 0 0 ∧
+      face_set (rational_matrix_polyhedron A b) 0 0 = ∅ ∧
+      ¬ RationalFamily.IsHilbertBasis (RationalMatrixPolyhedron.activeRows A b ∅) := by
+  classical
+  let A : Matrix (Fin 2) (Fin 1) ℚ := fun i _ => if i = 0 then 0 else 2
+  let b : Fin 2 → ℚ := ![-1,0]
+  have he : rational_matrix_polyhedron A b = ∅ := by
+    apply Set.eq_empty_iff_forall_notMem.mpr
+    intro x hx
+    have h := ((mem_rational_matrix_polyhedron A b x).mp hx) 0
+    norm_num [A,b,Matrix.mulVec,dotProduct] at h
+  refine ⟨A,b,?_,?_,?_,?_⟩
+  · rintro c ⟨x,hx,_⟩
+    rw [he] at hx
+    exact False.elim hx
+  · intro x _; simp
+  · simp [face_set,he]
+  let R := RationalMatrixPolyhedron.activeRows A b ∅
+  let i : RationalMatrixPolyhedron.activeRowIndices A b ∅ := ⟨1,fun _ h => h.elim⟩
+  let H := PointedCone.hull ℚ (Set.range R)
+  have hi : R i ∈ H := PointedCone.subset_hull (Set.mem_range_self i)
+  have h1 : (fun _ : Fin 1 => ((1 : ℤ) : ℚ)) ∈ H := by
+    have h := PointedCone.smul_mem H (by norm_num : (0:ℚ) ≤ 1/2) hi
+    convert h using 1
+    funext j
+    norm_num [R,i,RationalMatrixPolyhedron.activeRows,A]
+  intro hh
+  obtain ⟨u,hu⟩ := hh (fun _ => 1) h1
+  apply even_coordinate460 R _ u hu
+  intro j
+  change (if j.val = 0 then (0:ℚ) else 2) = 0 ∨ (if j.val = 0 then (0:ℚ) else 2) = 2
+  split <;> simp
 
 end Theorem460

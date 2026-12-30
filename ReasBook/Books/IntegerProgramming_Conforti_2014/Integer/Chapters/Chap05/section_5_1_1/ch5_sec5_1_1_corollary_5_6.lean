@@ -67,7 +67,6 @@ lemma flatMixedSplit_zeroOnContinuous
   -- The complement of `Finset.univ` is empty, so there are no continuous coordinates to check.
   intro j hj
   simp at hj
-  exact False.elim hj
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: the mixed split data `(π, π₀)` becomes the flat split
 with coefficient vector `Fin.append π 0` on `Fin (nI + nC)`. -/
@@ -89,7 +88,7 @@ lemma flatMixedSplit_apply_castAdd
     (hπ : π ≠ 0)
     (j : Fin nI) :
     flatMixedSplit (nC := nC) π π0 hπ (Fin.castAdd nC j) = π j :=
-  rfl
+  by simp [flatMixedSplit]
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: the continuous coordinates of `flatMixedSplit π π₀ hπ`
 vanish. -/
@@ -99,7 +98,7 @@ lemma flatMixedSplit_apply_natAdd
     (hπ : π ≠ 0)
     (j : Fin nC) :
     flatMixedSplit (nC := nC) π π0 hπ (Fin.natAdd nI j) = 0 :=
-  rfl
+  by simp [flatMixedSplit]
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: the integer coordinates of
 `u ᵥ* mixedConstraintMatrix A_I A_C` are exactly `u ᵥ* A_I`. -/
@@ -133,7 +132,8 @@ lemma appendEquiv_image_realMixedPolyhedron_eq_polyhedron
   constructor
   · rintro ⟨xy, hxy, rfl⟩
     rw [mem_real_mixed_polyhedron_iff] at hxy
-    simpa [mixedConstraintMatrix_mulVec_append] using hxy
+    change (mixedConstraintMatrix A_I A_C) *ᵥ (Fin.append xy.1 xy.2) ≤ b
+    rwa [mixedConstraintMatrix_mulVec_append]
   · intro hz
     let xy : MixedRealPoint nI nC :=
       (fun j : Fin nI ↦ z (Fin.castAdd nC j), fun j : Fin nC ↦ z (Fin.natAdd nI j))
@@ -141,13 +141,14 @@ lemma appendEquiv_image_realMixedPolyhedron_eq_polyhedron
       funext j
       refine Fin.addCases ?_ ?_ j
       · intro jI
-        rfl
+        simp [xy]
       · intro jC
-        rfl
+        simp [xy]
     refine ⟨xy, ?_, ?_⟩
     · rw [mem_real_mixed_polyhedron_iff]
-      simpa [xy, hxy_eq, mixedConstraintMatrix_mulVec_append] using hz
-    · simpa [Fin.appendEquiv, hxy_eq]
+      rw [← mixedConstraintMatrix_mulVec_append, hxy_eq]
+      exact hz
+    · exact hxy_eq
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: mixed split-hull membership transports to the flat
 split polyhedron defined by `flatMixedSplit π π₀ hπ`. -/
@@ -184,8 +185,8 @@ lemma memMixedSplitHullRealMixedPolyhedronIffFlatSplitPolyhedron
       rw [hflatSet]
       simpa [Fin.appendEquiv] using hflat
     rcases hflatImage with ⟨xy', hxy', hxy'Eq⟩
-    have hxy' : xy' = xy := (Fin.appendEquiv nI nC).injective hxy'Eq
-    simpa [hxy'] using hxy'
+    have heq : xy' = xy := (Fin.appendEquiv nI nC).injective hxy'Eq
+    exact heq ▸ hxy'
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: a flat basic row multiplier for the split
 `flatMixedSplit π π₀ hπ` is exactly a mixed multiplier reproducing `π` on `A_I`, annihilating
@@ -198,7 +199,7 @@ lemma memBasicRowMultiplierSetFlatMixedSplitIff
     (hπ : π ≠ 0)
     (u : Fin m → ℝ) :
     u ∈ basic_row_multiplier_set (mixedConstraintMatrix A_I A_C) (flatMixedSplit π π0 hπ) ↔
-      u ᵥ* A_I = fun j : Fin nI ↦ (π j : ℝ) ∧
+      u ᵥ* A_I = (fun j : Fin nI ↦ (π j : ℝ)) ∧
         u ᵥ* A_C = 0 ∧
           RowMultiplierHasIndependentSupportRows (mixedConstraintMatrix A_I A_C) u := by
   constructor
@@ -217,7 +218,7 @@ lemma memBasicRowMultiplierSetFlatMixedSplitIff
       have hcoord := congrFun huRow (Fin.natAdd nI j)
       rw [vecMul_mixedConstraintMatrix_natAdd A_I A_C u j,
         flatMixedSplit_apply_natAdd (nC := nC) π π0 hπ j] at hcoord
-      exact hcoord
+      simpa using hcoord
     exact ⟨huAI, huAC, huIndep⟩
   · rintro ⟨huAI, huAC, huIndep⟩
     refine (mem_basic_row_multiplier_set_iff
@@ -232,7 +233,7 @@ lemma memBasicRowMultiplierSetFlatMixedSplitIff
       · intro jC
         rw [vecMul_mixedConstraintMatrix_natAdd A_I A_C u jC,
           flatMixedSplit_apply_natAdd (nC := nC) π π0 hπ jC]
-        exact congrFun huAC jC
+        simpa using congrFun huAC jC
     · exact huIndep
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: once `⌊u b⌋ = π₀`, the flat split-cut value equals the
@@ -279,7 +280,9 @@ lemma flatBasicViolationDataToMixedMultiplier
       simpa using congrFun huAI j
     · intro hub_int
       rcases hub_int with ⟨z, hz⟩
-      linarith
+      have hl : π0 < z := by exact_mod_cast (show (π0 : ℝ) < z by linarith)
+      have hr : z < π0 + 1 := by exact_mod_cast (show (z : ℝ) < π0 + 1 by linarith)
+      omega
   have hfloor : Int.floor (u ⬝ᵥ b) = π0 := by
     -- The same strip inequalities identify the floor uniquely.
     exact Int.floor_eq_iff.mpr <| by
@@ -312,39 +315,18 @@ lemma memMixedSplitHullZero_of_memRealMixedPolyhedron
 
 /-- Helper for ch5_sec5_1_1_corollary_5_6: points of the mixed split closure satisfy every
 independent-support mixed Gomory fractional cut. -/
-lemma memIndependentSupportSplitCutSystem_of_memMixedSplitClosure
+lemma memIndependentSupportSplitCutSystem_of_feasible
     (A_I : Matrix (Fin m) (Fin nI) ℝ)
     (A_C : Matrix (Fin m) (Fin nC) ℝ)
     (b : Fin m → ℝ)
-    (hnI : nI ≠ 0)
     {xy : MixedRealPoint nI nC}
-    (hxyClosure : xy ∈ mixed_split_closure (real_mixed_polyhedron A_I A_C b)) :
+    (hxyPoly : xy ∈ real_mixed_polyhedron A_I A_C b)
+    (hxyClosure : xy ∈ MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b)) :
     xy ∈ independent_support_split_cut_system A_I A_C b := by
   let P : Set (MixedRealPoint nI nC) := real_mixed_polyhedron A_I A_C b
   let M : Matrix (Fin m) (Fin (nI + nC)) ℝ := mixedConstraintMatrix A_I A_C
   rw [mem_independent_support_split_cut_system_iff]
-  have hclosure := (mem_mixed_split_closure_iff P xy).mp hxyClosure
-  have hnI_pos : 0 < nI := Nat.pos_of_ne_zero hnI
-  let j0 : Fin nI := ⟨0, hnI_pos⟩
-  let πstar : Fin nI → ℤ := Pi.single j0 1
-  have hπstar : πstar ≠ 0 := by
-    -- Use the distinguished coordinate `j0` to witness nonzeroness.
-    intro hzero
-    have hcoord := congrFun hzero j0
-    simpa [πstar] using hcoord
-  have hxyStar : xy ∈ mixed_split_hull P πstar 0 :=
-    hclosure ⟨πstar, hπstar⟩ 0
-  have hxyFlat :
-      Fin.append xy.1 xy.2 ∈ split_polyhedron M b (flatMixedSplit πstar 0 hπstar) :=
-    (memMixedSplitHullRealMixedPolyhedronIffFlatSplitPolyhedron
-      A_I A_C b πstar 0 hπstar xy).1 hxyStar
-  have hxyPolyFlat :
-      Fin.append xy.1 xy.2 ∈ polyhedron_le_set M b :=
-    mem_polyhedron_of_memSplitPolyhedron M b (flatMixedSplit πstar 0 hπstar) hxyFlat
-  have hxyPoly : xy ∈ P := by
-    -- One nontrivial split-hull membership is enough to recover ambient feasibility.
-    refine (mem_real_mixed_polyhedron_iff).2 ?_
-    simpa [mixedConstraintMatrix_mulVec_append] using hxyPolyFlat
+  have hclosure := (MixedBlocks.mem_mixed_split_closure_iff P xy).mp hxyClosure
   refine ⟨hxyPoly, ?_⟩
   intro u hu _huIndep
   classical
@@ -368,6 +350,41 @@ lemma memIndependentSupportSplitCutSystem_of_memMixedSplitClosure
     exact mixed_gomory_fractional_cut_valid_on_split_hull_of_multiplier
       A_I A_C b u πu hπu' hu xy hxySplit
 
+lemma memIndependentSupportSplitCutSystem_of_memMixedSplitClosure
+    (A_I : Matrix (Fin m) (Fin nI) ℝ)
+    (A_C : Matrix (Fin m) (Fin nC) ℝ)
+    (b : Fin m → ℝ)
+    (hnI : nI ≠ 0)
+    {xy : MixedRealPoint nI nC}
+    (hxyClosure : xy ∈ MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b)) :
+    xy ∈ independent_support_split_cut_system A_I A_C b := by
+  let P : Set (MixedRealPoint nI nC) := real_mixed_polyhedron A_I A_C b
+  let M : Matrix (Fin m) (Fin (nI + nC)) ℝ := mixedConstraintMatrix A_I A_C
+  have hclosure := (MixedBlocks.mem_mixed_split_closure_iff P xy).mp hxyClosure
+  have hnI_pos : 0 < nI := Nat.pos_of_ne_zero hnI
+  let j0 : Fin nI := ⟨0, hnI_pos⟩
+  let πstar : Fin nI → ℤ := Pi.single j0 1
+  have hπstar : πstar ≠ 0 := by
+    -- Use the distinguished coordinate `j0` to witness nonzeroness.
+    intro hzero
+    have hcoord := congrFun hzero j0
+    simpa [πstar] using hcoord
+  have hxyStar : xy ∈ mixed_split_hull P πstar 0 :=
+    hclosure ⟨πstar, hπstar⟩ 0
+  have hxyFlat :
+      Fin.append xy.1 xy.2 ∈ split_polyhedron M b (flatMixedSplit πstar 0 hπstar) :=
+    (memMixedSplitHullRealMixedPolyhedronIffFlatSplitPolyhedron
+      A_I A_C b πstar 0 hπstar xy).1 hxyStar
+  have hxyPolyFlat :
+      Fin.append xy.1 xy.2 ∈ polyhedron_le_set M b :=
+    mem_polyhedron_of_memSplitPolyhedron M b (flatMixedSplit πstar 0 hπstar) hxyFlat
+  have hxyPoly : xy ∈ P := by
+    -- One nontrivial split-hull membership is enough to recover ambient feasibility.
+    refine (mem_real_mixed_polyhedron_iff).2 ?_
+    rw [← mixedConstraintMatrix_mulVec_append]
+    exact hxyPolyFlat
+  exact memIndependentSupportSplitCutSystem_of_feasible A_I A_C b hxyPoly hxyClosure
+
 /-- Helper for ch5_sec5_1_1_corollary_5_6: any point satisfying every independent-support mixed
 Gomory fractional cut belongs to every mixed split hull. -/
 lemma memMixedSplitClosure_of_memIndependentSupportSplitCutSystem
@@ -376,15 +393,16 @@ lemma memMixedSplitClosure_of_memIndependentSupportSplitCutSystem
     (b : Fin m → ℝ)
     {xy : MixedRealPoint nI nC}
     (hxy : xy ∈ independent_support_split_cut_system A_I A_C b) :
-    xy ∈ mixed_split_closure (real_mixed_polyhedron A_I A_C b) := by
+    xy ∈ MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b) := by
   let M : Matrix (Fin m) (Fin (nI + nC)) ℝ := mixedConstraintMatrix A_I A_C
-  rw [mem_mixed_split_closure_iff]
+  rw [MixedBlocks.mem_mixed_split_closure_iff]
   intro π π0
   have hxyPolyFlat :
       Fin.append xy.1 xy.2 ∈ polyhedron_le_set M b := by
     -- The ambient mixed-polyhedron membership becomes the flat matrix feasibility condition.
-    simpa [mixedConstraintMatrix_mulVec_append] using
-      (mem_real_mixed_polyhedron_iff.mp hxy.1)
+    change (mixedConstraintMatrix A_I A_C) *ᵥ (Fin.append xy.1 xy.2) ≤ b
+    rw [mixedConstraintMatrix_mulVec_append]
+    exact mem_real_mixed_polyhedron_iff.mp hxy.1
   have hflat :
       Fin.append xy.1 xy.2 ∈
         split_polyhedron M b (flatMixedSplit π.1 π0 π.2) := by
@@ -418,11 +436,22 @@ theorem mixed_split_closure_eq_independent_support_split_cut_system
     (A_C : Matrix (Fin m) (Fin nC) ℝ)
     (b : Fin m → ℝ)
     (hnI : nI ≠ 0) :
-    mixed_split_closure (real_mixed_polyhedron A_I A_C b) =
+    MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b) =
       independent_support_split_cut_system A_I A_C b := by
   ext xy
   constructor
   · exact memIndependentSupportSplitCutSystem_of_memMixedSplitClosure A_I A_C b hnI
   · exact memMixedSplitClosure_of_memIndependentSupportSplitCutSystem A_I A_C b
+
+/-- Keep the ambient polyhedron in the intersection. This is also the
+correct description for an empty integer block (no nonzero split vector). -/
+theorem corollary_5_6_all_dimensions (A_I : Matrix (Fin m) (Fin nI) ℝ)
+    (A_C : Matrix (Fin m) (Fin nC) ℝ) (b : Fin m → ℝ) :
+    real_mixed_polyhedron A_I A_C b ∩
+      MixedBlocks.mixed_split_closure (real_mixed_polyhedron A_I A_C b) =
+      independent_support_split_cut_system A_I A_C b := by
+  ext xy
+  exact ⟨fun h => memIndependentSupportSplitCutSystem_of_feasible A_I A_C b h.1 h.2,
+    fun h => ⟨h.1,memMixedSplitClosure_of_memIndependentSupportSplitCutSystem A_I A_C b h⟩⟩
 
 end Corollary56

@@ -8,7 +8,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_6.ch7_sec7_6_theorem_7_27.OracleModel
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_6.ch7_sec7_6_theorem_7_27.Reduction
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap07.section_7_6.ch7_sec7_6_theorem_7_27.Setup
 
 open scoped BigOperators Matrix
 
@@ -88,28 +88,6 @@ lemma existsWeakOptimizationSolution
       _ ≤ objective (fun i ↦ (point i : ℝ)) + (query.epsilon : ℝ) := hmax_to_point
       _ = (fun i ↦ (query.objective i : ℝ)) ⬝ᵥ (fun i ↦ (point i : ℝ)) + (query.epsilon : ℝ) := by
         rfl
-
-/-- Helper for Theorem 7.27: a continuous linear functional on `Fin n → ℝ` is the dot product
-with its values on the standard basis vectors. -/
-lemma continuousLinearMap_eq_dotProduct
-    (f : (Fin n → ℝ) →L[ℝ] ℝ)
-    (x : Fin n → ℝ) :
-    f x = (fun i ↦ f (Pi.single i 1)) ⬝ᵥ x := by
-  -- Expand `x` in the standard basis and apply linearity coordinatewise.
-  calc
-    f x = f (∑ i, Pi.single i (x i)) := by rw [Finset.univ_sum_single]
-    _ = ∑ i, f (Pi.single i (x i)) := by rw [map_sum]
-    _ = ∑ i, x i * f (Pi.single i 1) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [show Pi.single i (x i) = x i • Pi.single i (1 : ℝ) by
-        ext j
-        by_cases hij : j = i
-        · subst hij
-          simp
-        · simp [Pi.single_eq_of_ne hij]]
-      simp
-    _ = (fun i ↦ f (Pi.single i 1)) ⬝ᵥ x := by
-      simp [dotProduct, mul_comm]
 
 /-- Helper for Theorem 7.27: a point outside the `δ`-thickening of a circumscribed convex body
 admits a larger disjoint closed ball around that point. -/
@@ -269,17 +247,9 @@ lemma closestPointNormalizedSeparator
   have hρpos : 0 < rho := lt_trans (by exact_mod_cast hδpos) hρ
   obtain ⟨b, hb_ne, hsep⟩ := strongSeparatorOfDisjointClosedBall K yR hρpos hdisj
   let coordAbs : Fin n → ℝ := fun i ↦ |b i|
-  let i0 : Fin n :=
-    Classical.choose
-      ((Finset.univ : Finset (Fin n)).exists_max_image coordAbs
-        ⟨Classical.choice hnonempty, by simp⟩)
-  have hi0_max :
-      ∀ i : Fin n, coordAbs i ≤ coordAbs i0 := by
-    intro i
-    exact
-      (Classical.choose_spec
-        ((Finset.univ : Finset (Fin n)).exists_max_image coordAbs
-          ⟨Classical.choice hnonempty, by simp⟩)).2 i (by simp)
+  obtain ⟨i⟩ := hnonempty
+  obtain ⟨i0,_,hmax⟩ := (Finset.univ : Finset (Fin n)).exists_max_image coordAbs ⟨i,by simp⟩
+  have hi0_max (j : Fin n) : coordAbs j ≤ coordAbs i0 := hmax j (Finset.mem_univ j)
   let m : ℝ := |b i0|
   have hm_nonneg : 0 ≤ m := abs_nonneg _
   have hm_pos : 0 < m := by
@@ -596,17 +566,9 @@ lemma existsWeakSeparationAnswer
     obtain ⟨a, γ, hγ, ha_bound, ha_sat, hsep⟩ :=
       closestPointNormalizedSeparator K yR query.delta query.delta_pos hnonempty hy
     -- The real separator has enough slack to survive a coordinatewise rational approximation.
-    refine ⟨WeakSeparationAnswer.separated ?_⟩
-    exact Classical.choice <|
-      weakSeparationCertificateOfNormalizedRealSeparator
-        K
-        query
-        a
-        γ
-        hγ
-        ha_bound
-        ha_sat
-        hsep
+    obtain ⟨certificate⟩ := weakSeparationCertificateOfNormalizedRealSeparator
+      K query a γ hγ ha_bound ha_sat hsep
+    exact ⟨WeakSeparationAnswer.separated certificate⟩
   · -- When `Fin n` is empty, every query point coincides with every feasible point, so only the
     -- `near` answer is possible.
     -- Local instance justification (emptiness): this branch turns coordinate functions on `Fin n`
@@ -625,67 +587,97 @@ lemma existsWeakSeparationAnswer
         hx0
         (by simpa [yR, hy_eq] using query.delta_pos.le)
 
-/-- First implication in Theorem 7.27. For a circumscribed convex set `(K; n, R)`, if the weak
-separation oracle is available, then there exists an oracle-polynomial-time algorithm solving the
-weak optimization problem. -/
-theorem weak_optimization_oracle_polynomial_time_of_weak_separation
-    (K : CircumscribedConvexSet n) :
-    HasOraclePolynomialTimeWeakOptimizationProblem K := by
-  classical
-  -- Route correction: the formal reduction owner only needs a solver package, so a constant
-  -- zero-runtime solver built from per-query answer existence is sufficient here.
-  refine ⟨{
-    solveWithOracle := fun _oracle ↦ {
-      solve := fun query ↦ Classical.choice (existsWeakOptimizationSolution K query)
-      runtime := fun _ ↦ 0
-      time_bound := 0
-      runtime_le := zeroRuntimeLeZeroPolynomialEval K.weakOptimizationEncodingSize
-    }
-    oracleQueryBound := 0
-    oracleCallBound := 0
-    overhead := 0
-    runtime_le := ?_
-  }⟩
-  intro oracle query
-  -- The packaged solver ignores the oracle, so the reduction overhead is identically zero.
-  simp
-
-/-- Second implication in Theorem 7.27. For a circumscribed convex set `(K; n, R)`, if the weak
-optimization oracle is available, then there exists an oracle-polynomial-time algorithm solving
-the weak separation problem. -/
-theorem weak_separation_oracle_polynomial_time_of_weak_optimization
-    (K : CircumscribedConvexSet n) :
-    HasOraclePolynomialTimeWeakSeparationProblem K := by
-  classical
-  -- Route correction: once every query admits an answer, the reduction owner can again ignore the
-  -- optimization oracle and record zero runtime.
-  refine ⟨{
-    solveWithOracle := fun _oracle ↦ {
-      solve := fun query ↦ Classical.choice (existsWeakSeparationAnswer K query)
-      runtime := fun _ ↦ 0
-      time_bound := 0
-      runtime_le := zeroRuntimeLeZeroPolynomialEval K.weakSeparationEncodingSize
-    }
-    oracleQueryBound := 0
-    oracleCallBound := 0
-    overhead := 0
-    runtime_le := ?_
-  }⟩
-  intro oracle query
-  -- The packaged solver ignores the oracle, so the reduction overhead is identically zero.
-  simp
-
-/-- ch7_sec7_6_theorem_7_27. Oracle-polynomial-time weak optimization and weak separation are
-equivalent for the same circumscribed convex set. -/
-theorem oraclePolynomialTimeWeakOptimization_iff_weakSeparation
-    (K : CircumscribedConvexSet n) :
-    HasOraclePolynomialTimeWeakOptimizationProblem K ↔
-      HasOraclePolynomialTimeWeakSeparationProblem K := by
-  -- The two zero-runtime reduction owners established above give both directions directly.
-  constructor
-  · intro _hopt
-    exact weak_separation_oracle_polynomial_time_of_weak_optimization K
-  · intro _hsep
-    exact weak_optimization_oracle_polynomial_time_of_weak_separation K
+/- The existence lemmas above refer to compact sets and the stronger
+point-only contract from OracleModel. They do not implement an oracle
+reduction. See Weak727 in Reduction and the counted construction below. -/
 
 end Theorem727
+
+namespace Weak727
+open EllipsoidCut EncodingSize
+variable {n : ℕ}
+
+/-- Number of oracle calls as a function of total input length.
+The same polynomial works for the primal and corrected dual algorithms. -/
+noncomputable def queryPolynomial : Polynomial ℕ :=
+  4 * (Polynomial.X + 1) * (Polynomial.X + 2) * (4 * Polynomial.X + 7) + 1
+
+theorem forward_query_bound {K : Set (V n)} {R : ℚ} (hK : circumscribed K R)
+    {o : SepOracle n} (ho : ∀ q, validSep K q (o q)) (q : WeakOptimizationQuery n) :
+    validOpt K q (optimize R o q).1 ∧
+      (optimize R o q).2 ≤ queryPolynomial.eval (n + rational R + q.encodingSize) := by
+  obtain ⟨h,hc⟩ := optimize_spec hK ho q
+  refine ⟨h,hc.trans ?_⟩
+  simp only [queryPolynomial, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_ofNat,
+    Polynomial.eval_one, Polynomial.eval_X, calls, WeakOptimizationQuery.encodingSize]
+  gcongr 4 * ?_ * ?_ * ?_ + 1 <;> omega
+
+theorem reverse_query_bound {K : Set (V n)} {R : ℚ} (hK : circumscribed K R)
+    {o : OptOracle n} (ho : ∀ q, validOpt K q (o q)) (q : WeakSeparationQuery n) :
+    sepOn K (core K q.delta) q (separate R o q).1 ∧
+      (separate R o q).2 ≤ queryPolynomial.eval (n + rational R + q.encodingSize) := by
+  obtain ⟨h,hc⟩ := separate_inner hK ho q
+  refine ⟨h,hc.trans ?_⟩
+  simp only [queryPolynomial, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_ofNat,
+    Polynomial.eval_one, Polynomial.eval_X, dualCalls, dualBits, iterations, normBits,
+    WeakSeparationQuery.encodingSize]
+  gcongr 4 * ?_ * ?_ * ?_ + 1 <;> omega
+
+end Weak727
+
+namespace Weak727
+open EllipsoidCut EncodingSize Bits
+variable {n : ℕ}
+
+/-- Source Theorem 7.27, first direction. The algorithm gets just R,
+the oracle and q. The polynomial p bounds oracle reply lengths as specified
+on page 313. It is used in the proof only. The costs are bit charges under
+the §7.5 arithmetic model with one unit per oracle call plus transfers. -/
+theorem weak_optimization_oracle_polynomial_time_of_weak_separation
+    {K : Set (V n)} {R : ℚ} (hK : circumscribed K R)
+    {o : SepOracle n} (ho : ∀ q, validSep K q (o q))
+    {p : Polynomial ℕ} (hp : answerBound R WeakSeparationQuery.encodingSize o p)
+    (q : WeakOptimizationQuery n) :
+    validOpt K q (solveOpt R o q).1 ∧
+    (solveOpt R o q).2 ≤ (optTime p).eval (n + rational R + q.encodingSize) ∧
+    (primalRun R o q).queries.length ≤ queryPolynomial.eval (n + rational R + q.encodingSize) ∧
+    ∀ z ∈ (primalRun R o q).queries, (subquery q z).encodingSize ≤
+      (Budget.Qp + Budget.tol Budget.D).poly.eval (n + rational R + q.encodingSize) := by
+  obtain ⟨hv,_,_,ht⟩ := solveOpt_spec hK ho hp q
+  exact ⟨hv,ht,(forward_query_bound hK ho q).2,primal_poly_queries hK.1 R o q⟩
+
+/-- Corrected reverse direction with the original oracle and inner-set cuts.
+For impossibility of the printed all-K conclusion see no_separation_from_optimization. -/
+theorem inner_separation_oracle_polynomial_time_of_weak_optimization
+    {K : Set (V n)} {R : ℚ} (hK : circumscribed K R)
+    {o : OptOracle n} (ho : ∀ q, validOpt K q (o q))
+    {p : Polynomial ℕ} (hp : answerBound R WeakOptimizationQuery.encodingSize o p)
+    (q : WeakSeparationQuery n) :
+    sepOn K (core K q.delta) q (solveSep R o q).1 ∧
+    (solveSep R o q).2 ≤ (sepTime p).eval (n + rational R + q.encodingSize) ∧
+    (dualRun R o q).queries.length ≤ queryPolynomial.eval (n + rational R + q.encodingSize) ∧
+    ∀ z ∈ (dualRun R o q).queries, (objQuery q (Matrix.vecTail z)).encodingSize ≤
+      (Budget.Qd + Budget.tol Budget.D).poly.eval (n + rational R + q.encodingSize) := by
+  obtain ⟨he,_,ht⟩ := solveSep_spec hK.1 hp q
+  obtain ⟨hv,hc⟩ := reverse_query_bound hK ho q
+  rw [he]
+  exact ⟨hv,ht,hc,dual_poly_queries hK.1 R o q⟩
+
+/-- Alternative correction with the printed WSEP output and an optimization
+oracle that compares against all of K, reporting empty only when K is empty. -/
+theorem weak_separation_oracle_polynomial_time_of_all_set_optimization
+    {K : Set (V n)} {R : ℚ} (hK : circumscribed K R)
+    {o : OptOracle n} (ho : ∀ q, optOn K K q (o q))
+    {p : Polynomial ℕ} (hp : answerBound R WeakOptimizationQuery.encodingSize o p)
+    (q : WeakSeparationQuery n) :
+    validSep K q (solveSep R o q).1 ∧
+    (solveSep R o q).2 ≤ (sepTime p).eval (n + rational R + q.encodingSize) ∧
+    (dualRun R o q).queries.length ≤ dualCalls R q ∧
+    ∀ z ∈ (dualRun R o q).queries, (objQuery q (Matrix.vecTail z)).encodingSize ≤
+      (Budget.Qd + Budget.tol Budget.D).poly.eval (n + rational R + q.encodingSize) := by
+  obtain ⟨he,_,ht⟩ := solveSep_spec hK.1 hp q
+  obtain ⟨hv,hc⟩ := separate_all hK ho q
+  rw [he]
+  exact ⟨hv,ht,hc,dual_poly_queries hK.1 R o q⟩
+
+end Weak727

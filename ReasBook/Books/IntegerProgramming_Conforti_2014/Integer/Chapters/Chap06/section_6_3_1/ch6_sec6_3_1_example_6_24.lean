@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_3_1.ch6_sec6_3_1_example_6_24.Fig68
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_3_1.ch6_sec6_3_1_one_periodic_extension
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_3_1.ch6_sec6_3_1_theorem_6_27
 
@@ -57,7 +58,7 @@ theorem example_6_24_pi_eq_fract (f r : ℝ) :
   -- Rewrite the input as an integer translate of its fractional part and remove that translate by
   -- periodicity.
   have hr : r = (Int.floor r : ℝ) + Int.fract r := by
-    simpa [add_comm] using (Int.fract_add_floor r).symm
+    simp [add_comm]
   rw [hr]
   simpa [one_mul, add_comm, add_left_comm, add_assoc] using
     (example_6_24_pi_periodic f).int_mul (Int.floor r) (Int.fract r)
@@ -195,7 +196,7 @@ theorem example_6_24_pi_symmetryReal
     have hrewrite : (-Int.floor r : ℝ) + (-f - u) = -f - r := by
       dsimp [u]
       have hr' : r = Int.fract r + (Int.floor r : ℝ) := by
-        simpa [add_comm] using (Int.fract_add_floor r).symm
+        simp
       linarith
     calc
       example_6_24_pi f (-f - r) = example_6_24_pi f ((-Int.floor r : ℝ) + (-f - u)) := by
@@ -241,7 +242,7 @@ theorem example_6_24_pi_subadditiveOnIco
           example_6_24_pi f (u + v) = (u + v) / α := by
         simpa [α] using example_6_24_pi_leftBranch huv0 hsum1 hsum_break
       rw [huv_formula, hu_formula, hv_formula]
-      simpa [add_div]
+      simp [add_div]
     · -- Once the sum crosses the breakpoint, the right branch is dominated by the lower slope.
       have huv_formula :
           example_6_24_pi f (u + v) = (u + v) / β := by
@@ -766,7 +767,7 @@ theorem example_6_24_midpointComponents_rightSpecialValues
     -- Additivity holds because `x`, `x`, and `x + x` all stay in the right-branch affine window.
     calc
       example_6_24_pi f x + example_6_24_pi f x = x / β + x / β := by
-        simpa [hπx_raw]
+        simp [hπx_raw]
       _ = (2 * x) / β := by
         field_simp [hβ_ne]
         ring
@@ -915,7 +916,7 @@ theorem example_6_24_midpointComponents_eqOn_unitInterval
 
 /-- Helper for Example 6.24: two affine descriptions with the same slope agree on an interval as
 soon as they agree at one anchor point in that interval. -/
-theorem eqOn_ofSharedAffineSlopeAndPointValue
+private theorem eqOn_ofSharedAffineSlopeAndPointValue
     {φ ψ : ℝ → ℝ} {a b anchor sigma dφ dψ : ℝ}
     (hanchor : anchor ∈ Set.Icc a b)
     (hφ : Set.EqOn φ (fun x ↦ sigma * x + dφ) (Set.Icc a b))
@@ -933,7 +934,7 @@ theorem eqOn_ofSharedAffineSlopeAndPointValue
 
 /-- Helper for Example 6.24: affine formulas agreeing at two distinct points have the same
 slope. -/
-theorem affineSlope_eq_of_eqAt_twoPoints
+private theorem affineSlope_eq_of_eqAt_twoPoints
     {c d sigma e x y : ℝ} (hxy : x < y)
     (hx : c * x + d = sigma * x + e) (hy : c * y + d = sigma * y + e) :
     c = sigma := by
@@ -1954,7 +1955,7 @@ theorem example_6_24_midpointComponents_eqOn_rightBranch_of_eqOn_core
       simpa [π, α] using hleft₁ (show α ∈ Set.Icc (0 : ℝ) (1 - f) by
         constructor
         · exact le_of_lt hα_pos
-        · simpa [α])
+        · simp [α])
     · -- Past the breakpoint, adding the first right-branch anchor `x = (2 - f) / 3` lands in the
       -- core window where equality is already known.
       have hu_gt : α < u := lt_of_le_of_ne hu.1 (Ne.symm hu_alpha)
@@ -2004,7 +2005,7 @@ theorem example_6_24_midpointComponents_eqOn_rightBranch_of_eqOn_core
       simpa [π, α] using hleft₂ (show α ∈ Set.Icc (0 : ℝ) (1 - f) by
         constructor
         · exact le_of_lt hα_pos
-        · simpa [α])
+        · simp [α])
     · -- The same anchor-additivity transport works verbatim for the second midpoint component.
       have hu_gt : α < u := lt_of_le_of_ne hu.1 (Ne.symm hu_alpha)
       have hu_nonneg : 0 ≤ u := by
@@ -2267,3 +2268,191 @@ instance instExample624Extreme
     ‹Fact (1 - f ≤ (1 : ℝ) / 3)›.out
 
 end Example624
+
+/- On the interval missed by both one-period right-branch addition
+and its reflection, a small antisymmetric tent preserves validity. -/
+namespace Example624Perturbation
+noncomputable section
+variable {f s u v : ℝ}
+
+def tent (f u : ℝ) := max 0 (min (u - f) ((2-f)/2 - u))
+def wave (f u : ℝ) := (tent f u - tent f (2-f-u))/4
+def branch (f s u : ℝ) := (u + s * wave f u)/(2-f)
+def piece (f s u : ℝ) := if u ≤ 1-f then u/(1-f) else branch f s u
+def component (f s r : ℝ) := piece f s (Int.fract r)
+
+lemma tent_lip (f : ℝ) (h : u ≤ v) :
+    -(v-u) ≤ tent f v - tent f u ∧ tent f v - tent f u ≤ v-u := by
+  simp only [tent, max_def, min_def]
+  split_ifs <;> constructor <;> linarith
+
+lemma outside (hc : 1/3 < 1-f) (h : u ≤ f ∨ 2*(1-f) ≤ u) : branch f s u = u/(2-f) := by
+  have w : wave f u = 0 := by
+    unfold wave tent
+    rcases h with h|h
+    · rw [max_eq_left (min_le_of_left_le (by linarith)),
+          max_eq_left (min_le_of_right_le (by linarith))]
+      norm_num
+    · rw [max_eq_left (min_le_of_right_le (by linarith)),
+          max_eq_left (min_le_of_left_le (by linarith))]
+      norm_num
+  simp [branch,w]
+
+lemma reflect (ha : 0 < 1-f) (s u : ℝ) :
+    branch f s u + branch f s (2-f-u) = 1 := by
+  unfold branch wave
+  rw [show 2-f-(2-f-u) = u by ring, ← add_div, div_eq_iff (by linarith : 2-f ≠ 0)]
+  ring
+
+lemma slope (ha : 0 < 1-f) (hb : 1-f < 1/2) (hs : s = 1 ∨ s = -1) (h : u ≤ v) :
+    branch f s u ≤ branch f s v ∧ branch f s v - branch f s u ≤ (v-u)/(1-f) := by
+  have hp : 0 < 2-f := by linarith
+  have bound : -(v-u) ≤ s * wave f v - s * wave f u ∧
+      s * wave f v - s * wave f u ≤ v-u := by
+    obtain ⟨a,b⟩ := tent_lip f h
+    obtain ⟨c,d⟩ := tent_lip f (show 2-f-v ≤ 2-f-u by linarith)
+    unfold wave
+    rcases hs with rfl|rfl <;> constructor <;> linarith
+  unfold branch
+  constructor
+  · exact (div_le_div_iff_of_pos_right hp).mpr (by linarith [bound.1])
+  rw [← sub_div,div_le_div_iff₀ hp ha]
+  exact (mul_le_mul_of_nonneg_right (show v+s*wave f v-(u+s*wave f u) ≤ 2*(v-u)
+    by linarith [bound.2]) ha.le).trans (by nlinarith)
+
+lemma bounds (hc : 1/3 < 1-f) (ha : 0 < 1-f) (hb : 1-f < 1/2) (hs : s = 1 ∨ s = -1)
+    (h0 : 0 ≤ u) (h1 : u < 1) :
+    0 ≤ piece f s u ∧ piece f s u ≤ 1 ∧ piece f s u ≤ u/(1-f) := by
+  unfold piece
+  split_ifs with e
+  · exact ⟨div_nonneg h0 ha.le,(div_le_one ha).mpr e,le_rfl⟩
+  have a := slope ha hb hs h0
+  have b := (slope ha hb hs h1.le).1
+  rw [outside hc (Or.inl (by linarith : 0 ≤ f)),zero_div,sub_zero,sub_zero] at a
+  rw [outside hc (Or.inr (by linarith : 2*(1-f) ≤ 1))] at b
+  exact ⟨a.1,b.trans ((div_le_one (by linarith : 0 < 2-f)).mpr (by linarith)),a.2⟩
+
+lemma carry (r t : ℝ) :
+    Int.fract (r+t) = Int.fract r + Int.fract t ∨
+    Int.fract (r+t) = Int.fract r + Int.fract t - 1 := by
+  obtain ⟨z,h⟩ := Int.fract_add r t
+  have a : (-1 : ℤ) ≤ z := by
+    exact_mod_cast (show (-1 : ℝ) ≤ (z : ℝ) by linarith [Int.fract_add_fract_le r t])
+  have b : z ≤ 0 := by
+    exact_mod_cast (show (z : ℝ) ≤ 0 by linarith [Int.fract_add_le r t])
+  rcases (show z = 0 ∨ z = -1 by omega) with rfl|rfl
+  · left; norm_num at h; linarith
+  · right; norm_num at h; linarith
+
+lemma subadd (hc : 1/3 < 1-f) (ha : 0 < 1-f) (hb : 1-f < 1/2) (hs : s = 1 ∨ s = -1)
+    {w : ℝ} (u0 : 0 ≤ u) (u1 : u < 1) (v0 : 0 ≤ v) (v1 : v < 1)
+    (w0 : 0 ≤ w) (w1 : w < 1) (h : w = u+v ∨ w = u+v-1) :
+    piece f s w ≤ piece f s u + piece f s v := by
+  have bw := bounds hc ha hb hs w0 w1
+  have bu := (bounds hc ha hb hs u0 u1).1
+  have bv := (bounds hc ha hb hs v0 v1).1
+  rcases h with h|h
+  · by_cases a : u ≤ 1-f
+    · rw [show piece f s u = u/(1-f) from if_pos a]
+      by_cases b : v ≤ 1-f
+      · rw [show piece f s v = v/(1-f) from if_pos b,← add_div,← h]
+        exact bw.2.2
+      rw [show piece f s v = branch f s v from if_neg b,
+        show piece f s w = branch f s w from if_neg (by linarith)]
+      have d := (slope ha hb hs (show v ≤ w by linarith)).2
+      rw [show w-v = u by linarith] at d
+      linarith
+    rw [show piece f s u = branch f s u from if_neg a,
+        show piece f s w = branch f s w from if_neg (by linarith)]
+    by_cases b : v ≤ 1-f
+    · rw [show piece f s v = v/(1-f) from if_pos b]
+      have d := (slope ha hb hs (show u ≤ w by linarith)).2
+      rw [show w-u = v by linarith] at d
+      linarith
+    rw [show piece f s v = branch f s v from if_neg b,
+      outside hc (Or.inl (by linarith : u ≤ f)),outside hc (Or.inl (by linarith : v ≤ f)),
+      outside hc (Or.inr (by linarith : 2*(1-f) ≤ w)),← add_div,h]
+  · by_cases a : u ≤ 1-f
+    · exact bw.2.2.trans ((div_le_div_of_nonneg_right (show w ≤ u by linarith) ha.le).trans
+        (by rw [show piece f s u = u/(1-f) from if_pos a]; linarith))
+    by_cases b : v ≤ 1-f
+    · exact bw.2.2.trans ((div_le_div_of_nonneg_right (show w ≤ v by linarith) ha.le).trans
+        (by rw [show piece f s v = v/(1-f) from if_pos b]; linarith))
+    rw [show piece f s v = branch f s v from if_neg b,
+        show piece f s u = branch f s u from if_neg a]
+    have sym := reflect ha s u
+    by_cases c : w ≤ 1-f
+    · have d := (slope ha hb hs (show v ≤ 2-f-u by linarith)).2
+      rw [show 2-f-u-v = (1-f)-w by linarith,sub_div,div_self ha.ne'] at d
+      linarith [bw.2.2]
+    linarith [bw.2.1,(slope ha hb hs (show 2-f-u ≤ v by linarith)).1]
+
+lemma valid (hc : 1/3 < 1-f) (ha : 0 < 1-f) (hb : 1-f < 1/2) (hs : s = 1 ∨ s = -1) :
+    pure_integer_valid_function_on_R f (component f s) := by
+  have m : pure_integer_minimal_valid_function_on_R f (component f s) := by
+    change pure_integer_minimal_valid_function (fun _ : Fin 1 => f)
+      (fun r : Fin 1 → ℝ => component f s (r 0))
+    refine pure_integer_minimal_valid_function_of_zero_subadditive_periodic_symmetry ?_ ?_ ?_ ?_ ?_
+    · intro r
+      exact (bounds hc ha hb hs (Int.fract_nonneg (r 0)) (Int.fract_lt_one _)).1
+    · simp [component,piece,ha.le]
+    · intro r t
+      exact subadd hc ha hb hs (Int.fract_nonneg _) (Int.fract_lt_one _)
+        (Int.fract_nonneg _) (Int.fract_lt_one _) (Int.fract_nonneg _) (Int.fract_lt_one _)
+        (carry (r 0) (t 0))
+    · intro r z
+      simp [component,Int.fract_add_intCast]
+    · intro r
+      change component f s (r 0) + component f s (-f-r 0) = 1
+      have h := carry (r 0) (-f-r 0)
+      rw [show r 0 + (-f-r 0) = -f by ring,← Int.fract_add_one,
+        show -f+1 = 1-f by ring,Int.fract_eq_self.mpr ⟨ha.le,by linarith⟩] at h
+      have u := Int.fract_nonneg (r 0)
+      have v := Int.fract_nonneg (-f-r 0)
+      have u' := Int.fract_lt_one (r 0)
+      have v' := Int.fract_lt_one (-f-r 0)
+      unfold component piece
+      rcases h with h|h
+      · rw [if_pos (by linarith),if_pos (by linarith),← add_div,← h,div_self ha.ne']
+      rw [if_neg (by linarith),if_neg (by linarith),
+        show Int.fract (-f-r 0) = 2-f-Int.fract (r 0) by linarith]
+      exact reflect ha s _
+  exact {nonneg := m.nonneg, one_le_sum := m.one_le_sum}
+
+end
+end Example624Perturbation
+
+open Example624Perturbation in
+/-- Exact extremality range of Fig. 6.9 in the parameter interval of Example 6.24. -/
+theorem example_6_24_pi_extreme_iff {f : ℝ} (ha : 0 < 1-f) (hb : 1-f < 1/2) :
+    pure_integer_extreme_valid_function_on_R f (example_6_24_pi f) ↔ 1-f ≤ 1/3 := by
+  refine ⟨fun h => ?_,example_6_24_pi_extreme ha hb⟩
+  by_contra! hc
+  have vp := valid hc ha hb (Or.inl rfl : (1 : ℝ) = 1 ∨ (1 : ℝ) = -1)
+  have vn := valid hc ha hb (Or.inr rfl : (-1 : ℝ) = 1 ∨ (-1 : ℝ) = -1)
+  have eq := (h.eq_of_eq_midpoint vp vn (by
+    ext r
+    change example_6_24_pi f (r 0) = 1/2 * component f 1 (r 0) + 1/2 * component f (-1) (r 0)
+    rw [example_6_24_pi_apply]
+    unfold component piece branch
+    split_ifs <;> ring)).1
+  let u := (f + (2-f)/2)/2
+  have u0 : 0 ≤ u := by unfold u; linarith
+  have u1 : u < 1 := by unfold u; linarith
+  have uf : f < u := by unfold u; linarith
+  have um : u < (2-f)/2 := by unfold u; linarith
+  have w : 0 < wave f u := by
+    unfold wave tent
+    rw [max_eq_left (min_le_of_right_le (show (2-f)/2-(2-f-u) ≤ 0 by linarith)),sub_zero]
+    exact div_pos (lt_max_of_lt_right (lt_min (by linarith) (by linarith))) (by norm_num)
+  have e := congrFun eq (fun _ : Fin 1 => u)
+  change example_6_24_pi f u = component f 1 u at e
+  rw [example_6_24_pi_apply,component,piece,Int.fract_eq_self.mpr ⟨u0,u1⟩,
+    if_neg (by linarith : ¬ u ≤ 1-f),if_neg (by linarith : ¬ u ≤ 1-f),branch,one_mul] at e
+  exact (ne_of_lt ((div_lt_div_iff_of_pos_right (by linarith : 0 < 2-f)).mpr
+    (show u < u + wave f u by linarith))) e
+
+theorem example_6_24_three_fifths_counterexample :
+    ¬ pure_integer_extreme_valid_function_on_R (3/5) (example_6_24_pi (3/5)) := by
+  rw [example_6_24_pi_extreme_iff (by norm_num) (by norm_num)]
+  norm_num

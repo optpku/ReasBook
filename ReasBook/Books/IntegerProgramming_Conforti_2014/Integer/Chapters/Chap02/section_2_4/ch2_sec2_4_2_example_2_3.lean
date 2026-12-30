@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_14.ch2_sec2_14_exercise_2_8
 
 -- Declarations for this item will be appended below by the statement pipeline.
 
@@ -53,3 +54,23 @@ theorem example_2_3_clique_matrix_mulVec_fractional_point :
       Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
   · norm_num [example_2_3_clique_matrix, example_2_3_fractional_point,
       Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+
+/-- The original matrix of Figure 2.1, before strengthening. -/
+def example_2_3_A : Matrix (Fin 5) (Fin 5) ℚ :=
+  !![1,1,0,0,1; 0,1,1,0,0; 0,0,1,1,0; 0,0,0,1,1; 0,1,0,1,0]
+
+theorem example_2_3_separation :
+    (∀ i, example_2_3_A.mulVec example_2_3_fractional_point i ≤ 1) ∧
+    1 < example_2_3_clique_matrix.mulVec example_2_3_fractional_point 1 := by
+  constructor
+  · intro i
+    fin_cases i <;> norm_num [example_2_3_A,example_2_3_fractional_point,
+      Matrix.mulVec,dotProduct,Fin.sum_univ_succ]
+  · rw [example_2_3_clique_matrix_mulVec_fractional_point]
+    norm_num
+
+theorem example_2_3_all_cliques :
+    (((example_2_3_A.map (fun q => decide (q = 1))).intersectionGraph.maximalCliques) :
+      Set (Finset (Fin 5))) =
+        Set.range (fun i => Finset.univ.filter (fun j => example_2_3_clique_matrix i j = 1)) := by
+  apply WheelPacking.certify <;> decide +kernel

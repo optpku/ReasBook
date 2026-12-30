@@ -46,3 +46,44 @@ theorem exercise_1_4_optimal_point_objective :
 #print axioms exercise_1_4_objective_le_seven
 #print axioms exercise_1_4_optimal_point_feasible
 #print axioms exercise_1_4_optimal_point_objective
+
+namespace Exercise1_4
+
+def relaxation (x y : ℝ) : Prop :=
+  0 ≤ x ∧ 0 ≤ y ∧ y ≤ x ∧ 6*x+2*y ≤ 21
+
+def Node (P : ℝ → ℝ → Prop) (a b v : ℝ) : Prop :=
+  relaxation a b ∧ P a b ∧ 2*a+b = v ∧
+  ∀ x y, relaxation x y → P x y → 2*x+y ≤ v
+
+theorem root : Node (fun _ _ => True) (21/8) (21/8) (63/8) := by
+  refine ⟨by norm_num [relaxation], trivial, by norm_num, ?_⟩
+  rintro x y ⟨_, _, h, k⟩ _
+  linarith
+
+theorem left : Node (fun x _ => x ≤ 2) 2 2 6 := by
+  refine ⟨by norm_num [relaxation], by norm_num, by norm_num, ?_⟩
+  rintro x y ⟨_, _, h, _⟩ k
+  linarith
+
+theorem right : Node (fun x _ => 3 ≤ x) 3 (3/2) (15/2) := by
+  refine ⟨by norm_num [relaxation], by norm_num, by norm_num, ?_⟩
+  rintro x y ⟨_, _, _, h⟩ k
+  linarith
+
+theorem branch_and_bound :
+    exercise_1_4_feasible 3 1 ∧ exercise_1_4_objective 3 1 = 7 ∧
+    ∀ x y, exercise_1_4_feasible x y → exercise_1_4_objective x y ≤ 7 := by
+  refine ⟨exercise_1_4_optimal_point_feasible, exercise_1_4_optimal_point_objective, ?_⟩
+  rintro x y ⟨h, k⟩
+  have hf : relaxation x y :=
+    ⟨by positivity, by positivity, by exact_mod_cast h, by exact_mod_cast k⟩
+  unfold exercise_1_4_objective
+  rcases Nat.lt_or_ge x 3 with hx|hx
+  · have hl := left.2.2.2 x y hf (by dsimp; exact_mod_cast (show x ≤ 2 by omega))
+    exact le_trans (by exact_mod_cast hl : 2*x+y ≤ 6) (by decide)
+  · have hr := right.2.2.2 x y hf (by dsimp; exact_mod_cast hx)
+    have hu : (2:ℝ)*x+y < 8 := by linarith
+    exact Nat.le_of_lt_succ (by exact_mod_cast hu)
+
+end Exercise1_4

@@ -244,7 +244,7 @@ def exercise_6_4_is_feasible_solution
 
 /-- The linear objective value `∑_{j ∈ N} c_j x_j` of a nonnegative integer assignment. -/
 def exercise_6_4_objective
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : Fin n → ℕ) : ℝ :=
   ∑ j, (c j : ℝ) * (x j : ℝ)
 
@@ -261,7 +261,7 @@ Exercise 6.4. -/
 def exercise_6_4_bounded_objective
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b) : ℝ :=
   exercise_6_4_objective c (fun j ↦ (x j : ℕ))
 
@@ -425,7 +425,7 @@ def exercise_6_4_arc_head
 def exercise_6_4_arc_length
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ) :
+    (c : Fin n → ℝ) :
     exercise_6_4_arc a b → ℝ
   | Sum.inl e => (c e.1 : ℝ) * ((e.2.2 : ℕ) : ℝ)
   | Sum.inr _ => 0
@@ -436,7 +436,7 @@ coefficients `c`. -/
 def exercise_6_4_shortest_path_problem
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ) :
+    (c : Fin n → ℝ) :
     ShortestPathLinearProgram (exercise_6_4_vertex a b) (exercise_6_4_arc a b) where
   tail := exercise_6_4_arc_tail a b
   head := exercise_6_4_arc_head a b
@@ -447,33 +447,33 @@ def exercise_6_4_shortest_path_problem
 @[simp] theorem exercise_6_4_shortest_path_problem_s
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ) :
+    (c : Fin n → ℝ) :
     (exercise_6_4_shortest_path_problem a b c).s = exercise_6_4_source_vertex a b := rfl
 
 @[simp] theorem exercise_6_4_shortest_path_problem_t
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ) :
+    (c : Fin n → ℝ) :
     (exercise_6_4_shortest_path_problem a b c).t = exercise_6_4_sink_vertex a b := rfl
 
 @[simp] theorem exercise_6_4_shortest_path_problem_tail
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (e : exercise_6_4_arc a b) :
     (exercise_6_4_shortest_path_problem a b c).tail e = exercise_6_4_arc_tail a b e := rfl
 
 @[simp] theorem exercise_6_4_shortest_path_problem_head
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (e : exercise_6_4_arc a b) :
     (exercise_6_4_shortest_path_problem a b c).head e = exercise_6_4_arc_head a b e := rfl
 
 @[simp] theorem exercise_6_4_shortest_path_problem_length
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (e : exercise_6_4_arc a b) :
     (exercise_6_4_shortest_path_problem a b c).length e = exercise_6_4_arc_length a b c e := rfl
 
@@ -482,7 +482,7 @@ all variables whose stage has not yet been traversed. -/
 def exercise_6_4_stage_objective
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (t : Fin (n + 1))
     (x : exercise_6_4_bounded_assignment a b) : ℝ :=
   Finset.sum (Finset.univ.filter fun j : Fin n ↦ t.1 ≤ j.1) fun j ↦
@@ -493,7 +493,7 @@ remains. -/
 theorem exercise_6_4_stage_objective_last
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b) :
     exercise_6_4_stage_objective (a := a) (b := b) c (Fin.last n) x = 0 := by
   -- No index in `Fin n` lies at or beyond the final stage.
@@ -509,7 +509,7 @@ arc cost plus the remaining suffix objective. -/
 theorem exercise_6_4_stage_objective_castSucc
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b)
     (j : Fin n) :
     exercise_6_4_stage_objective (a := a) (b := b) c j.castSucc x =
@@ -533,7 +533,7 @@ theorem exercise_6_4_stage_objective_castSucc
 theorem exercise_6_4_stage_objective_zero
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b) :
     exercise_6_4_stage_objective (a := a) (b := b) c 0 x =
       exercise_6_4_bounded_objective a b c x := by
@@ -571,7 +571,7 @@ theorem exercise_6_4_stage_vertex_eq_of_residue_eq
         exercise_6_4_partial_residue a t (fun j ↦ (y j : ℕ))) :
     exercise_6_4_stage_vertex a b t x = exercise_6_4_stage_vertex a b t y := by
   -- Reduce the packaged vertex equality to equality of the underlying residue functions.
-  simpa [exercise_6_4_stage_vertex, hres]
+  simp [exercise_6_4_stage_vertex, hres]
 
 /-- Helper for Exercise 6.4: the stage-`t` partial residue depends only on coordinates whose
 index is strictly smaller than `t`. -/
@@ -616,7 +616,7 @@ theorem exercise_6_4_source_vertex_eq_stage_vertex
     exercise_6_4_source_vertex a b = exercise_6_4_stage_vertex a b 0 x := by
   have hzero := exercise_6_4_partial_residue_zero (a := a) (b := b) x
   -- The stage-`0` canonical residue is exactly the zero residue used to define the source.
-  simpa [exercise_6_4_source_vertex, exercise_6_4_stage_vertex, hzero]
+  simp [exercise_6_4_source_vertex, exercise_6_4_stage_vertex, hzero]
 
 /-- Helper for Exercise 6.4: changing the current stage variable leaves the preceding partial
 residue unchanged. -/
@@ -693,7 +693,7 @@ theorem exercise_6_4_stage_vertex_succ_update
         exercise_6_4_step_residue a j
           (exercise_6_4_partial_residue a j.castSucc (fun k ↦ (x k : ℕ))) u :=
     exercise_6_4_partial_residue_succ_update a b x j u
-  simpa [exercise_6_4_stage_vertex, hres]
+  simp [exercise_6_4_stage_vertex, hres]
 
 /-- Helper for Exercise 6.4: the canonical nonterminal arc at stage `j` uses the residue already
 generated by the bounded assignment and labels the arc by the chosen bounded value `x j`. -/
@@ -739,7 +739,7 @@ objective term. -/
 theorem exercise_6_4_step_arc_length
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b)
     (j : Fin n) :
     exercise_6_4_arc_length a b c (exercise_6_4_step_arc a b x j) =
@@ -800,7 +800,7 @@ theorem exercise_6_4_terminal_arc_head
 theorem exercise_6_4_terminal_arc_length
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b)
     (hx : exercise_6_4_is_bounded_feasible_solution a b x) :
     exercise_6_4_arc_length a b c (exercise_6_4_terminal_arc a b x hx) = 0 := by
@@ -812,7 +812,7 @@ is empty. -/
 theorem exercise_6_4_walk_from_sink_nil
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (p : List (exercise_6_4_arc a b))
     (hwalk :
       (exercise_6_4_shortest_path_problem a b c).IsDirectedWalkFromTo
@@ -857,7 +857,7 @@ sink or a stage vertex with index at least `t`. -/
 theorem exercise_6_4_walkVerticesFrom_stage_lower_bound
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (t : Fin (n + 1))
     (r : exercise_6_4_state_space_at a b t)
     (p : List (exercise_6_4_arc a b))
@@ -911,7 +911,7 @@ vertex-simple because stages strictly increase until the sink is reached. -/
 theorem exercise_6_4_walkVerticesFrom_stage_nodup
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (t : Fin (n + 1))
     (r : exercise_6_4_state_space_at a b t)
     (p : List (exercise_6_4_arc a b))
@@ -947,7 +947,7 @@ theorem exercise_6_4_walkVerticesFrom_stage_nodup
             · cases hsink
             · cases hwEq
               have hnot : ¬ e.1.succ.1 ≤ e.1.castSucc.1 := by
-                simpa using Nat.not_succ_le_self e.1.1
+                simp
               exact hnot hsle
         | inr e =>
             cases htail
@@ -981,7 +981,7 @@ objective. -/
 theorem exercise_6_4_forward_walk_from_stage
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b)
     (hx : exercise_6_4_is_bounded_feasible_solution a b x)
     (t : Fin (n + 1)) :
@@ -995,7 +995,7 @@ theorem exercise_6_4_forward_walk_from_stage
       refine ⟨[exercise_6_4_terminal_arc a b x hx], ?_, ?_⟩
       · -- At the final stage, the canonical terminal arc reaches the sink in one step.
         refine ⟨exercise_6_4_terminal_arc_tail a b x hx, ?_⟩
-        simpa [ShortestPathLinearProgram.IsDirectedWalkFromTo,
+        simp [ShortestPathLinearProgram.IsDirectedWalkFromTo,
           exercise_6_4_terminal_arc_head]
       · -- The terminal arc has zero length, matching the empty suffix objective.
         simp [ShortestPathLinearProgram.pathLength, exercise_6_4_terminal_arc_length,
@@ -1017,14 +1017,14 @@ theorem exercise_6_4_forward_walk_from_stage
                 exercise_6_4_stage_objective (a := a) (b := b) c j.succ x := by
             rw [exercise_6_4_step_arc_length, hlen]
           _ = exercise_6_4_stage_objective (a := a) (b := b) c j.castSucc x := by
-            simpa [exercise_6_4_stage_objective_castSucc]
+            simp [exercise_6_4_stage_objective_castSucc]
 
 /-- Helper for Exercise 6.4: any directed walk from a canonical stage vertex to the sink decodes
 to a bounded feasible assignment whose remaining suffix objective equals the walk length. -/
 theorem exercise_6_4_reverse_walk_from_stage
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (t : Fin (n + 1))
     (r : exercise_6_4_state_space_at a b t)
     (p : List (exercise_6_4_arc a b))
@@ -1100,7 +1100,7 @@ theorem exercise_6_4_reverse_walk_from_stage
               _ = some ⟨e.1.castSucc, e.2.1⟩ := hvertex
           · -- The first arc contributes coordinate `e.1`, and the recursive tail is the suffix.
             have hxj : x e.1 = e.2.2 := by
-              have hjlt : e.1.1 < e.1.succ.1 := by simpa
+              have hjlt : e.1.1 < e.1.succ.1 := by simp
               calc
                 x e.1 = x₁ e.1 := hprefix e.1 hjlt
                 _ = e.2.2 := by simp [x₁]
@@ -1120,7 +1120,7 @@ theorem exercise_6_4_reverse_walk_from_stage
                 rw [hxj]
               _ = exercise_6_4_stage_objective (a := a) (b := b) c e.1.castSucc x := by
                 symm
-                simpa [exercise_6_4_stage_objective_castSucc]
+                simp [exercise_6_4_stage_objective_castSucc]
       | inr e =>
           cases htail
           have hpnil := exercise_6_4_walk_from_sink_nil a b c p hrest
@@ -1141,7 +1141,7 @@ shortest-path formulation `exercise_6_4_shortest_path_problem a b c`. -/
 theorem exercise_6_4_shortest_path_formulation_forward
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (x : exercise_6_4_bounded_assignment a b)
     (hx : exercise_6_4_is_bounded_feasible_solution a b x) :
     ∃ p : List (exercise_6_4_arc a b),
@@ -1180,7 +1180,7 @@ with the same objective value. -/
 theorem exercise_6_4_shortest_path_formulation_reverse
     (a : Matrix (Fin m) (Fin n) ℚ)
     (b : Fin m → ℚ)
-    (c : Fin n → ℚ)
+    (c : Fin n → ℝ)
     (p : List (exercise_6_4_arc a b))
     (hp : (exercise_6_4_shortest_path_problem a b c).IsStPath p) :
     ∃ x : exercise_6_4_bounded_assignment a b,
@@ -1209,3 +1209,83 @@ theorem exercise_6_4_shortest_path_formulation_reverse
   simpa [exercise_6_4_stage_objective_zero] using hlen.symm
 
 end Exercise64
+
+noncomputable section Exercise64Optimality
+variable {m n : ℕ} (a : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) (c : Fin n → ℝ)
+
+/-- For the original unbounded problem, take the least nonnegative
+representative in each coordinate. No cost integrality is required. -/
+theorem exercise_6_4_reduce (hc : ∀ j, 0 ≤ c j)
+    (x : Fin n → ℕ) (hx : exercise_6_4_is_feasible_solution a b x) :
+    ∃ y : exercise_6_4_bounded_assignment a b,
+      exercise_6_4_is_bounded_feasible_solution a b y ∧
+      (∀ j, (y j).val = x j % exercise_6_4_modulus a b) ∧
+      exercise_6_4_bounded_objective a b c y ≤ exercise_6_4_objective c x := by
+  let y : exercise_6_4_bounded_assignment a b :=
+    fun j => ⟨_,Nat.mod_lt (x j) (exercise_6_4_modulus_pos a b)⟩
+  refine ⟨y,?_,fun _ => rfl,?_⟩
+  · exact (exercise_6_4_partial_residue_mod_modulus a b (Fin.last n) x).symm.trans hx
+  unfold exercise_6_4_bounded_objective exercise_6_4_objective
+  apply Finset.sum_le_sum
+  intro j _
+  exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Nat.mod_le _ _)) (hc j)
+
+def exercise_6_4_costs : Set ℝ :=
+  exercise_6_4_objective c '' {x | exercise_6_4_is_feasible_solution a b x}
+
+def exercise_6_4_path_lengths : Set ℝ :=
+  let G := exercise_6_4_shortest_path_problem a b c
+  G.pathLength '' {p | G.IsStPath p}
+
+lemma exercise_6_4_path_costs :
+    exercise_6_4_path_lengths a b c =
+      exercise_6_4_bounded_objective a b c ''
+        {y | exercise_6_4_is_bounded_feasible_solution a b y} := by
+  apply Set.Subset.antisymm
+  · rintro _ ⟨p,hp,rfl⟩
+    exact exercise_6_4_shortest_path_formulation_reverse a b c p hp
+  rintro _ ⟨x,hx,rfl⟩
+  exact exercise_6_4_shortest_path_formulation_forward a b c x hx
+
+/-- Feasibility and the attained optimum agree with the shortest path
+problem even if some variables have zero cost. -/
+theorem exercise_6_4_optimality (hc : ∀ j, 0 ≤ c j) :
+    ((exercise_6_4_costs a b c).Nonempty ↔ (exercise_6_4_path_lengths a b c).Nonempty) ∧
+    (∀ z, IsLeast (exercise_6_4_costs a b c) z ↔ IsLeast (exercise_6_4_path_lengths a b c) z) ∧
+    ((exercise_6_4_costs a b c).Nonempty →
+      ∃ z, IsLeast (exercise_6_4_costs a b c) z ∧ IsLeast (exercise_6_4_path_lengths a b c) z) := by
+  rw [exercise_6_4_path_costs]
+  let S := exercise_6_4_costs a b c
+  let T := exercise_6_4_bounded_objective a b c ''
+    {y | exercise_6_4_is_bounded_feasible_solution a b y}
+  have sub : T ⊆ S := by
+    rintro _ ⟨y,hy,rfl⟩
+    exact ⟨fun j => (y j).val,hy,rfl⟩
+  have red : ∀ z ∈ S, ∃ t ∈ T, t ≤ z := by
+    rintro _ ⟨x,hx,rfl⟩
+    obtain ⟨y,hy,-,le⟩ := exercise_6_4_reduce a b c hc x hx
+    exact ⟨_,⟨y,hy,rfl⟩,le⟩
+  have ne : S.Nonempty ↔ T.Nonempty := by
+    refine ⟨?_,fun h => h.mono sub⟩
+    rintro ⟨z,hz⟩
+    obtain ⟨t,ht,-⟩ := red z hz
+    exact ⟨t,ht⟩
+  have opt (z) : IsLeast S z ↔ IsLeast T z := by
+    constructor
+    · intro h
+      obtain ⟨t,ht,le⟩ := red _ h.1
+      exact ⟨le.antisymm (h.2 (sub ht)) ▸ ht,fun _ hv => h.2 (sub hv)⟩
+    intro h
+    refine ⟨sub h.1,?_⟩
+    intro v hv
+    obtain ⟨t,ht,le⟩ := red _ hv
+    exact (h.2 ht).trans le
+  refine ⟨ne,opt,fun h => ?_⟩
+  have finite : T.Finite := (Set.toFinite _).image _
+  have ht : finite.toFinset.Nonempty := by simpa using (ne.mp h)
+  let z := finite.toFinset.min' ht
+  have hz : IsLeast T z := by
+    refine ⟨finite.mem_toFinset.mp (Finset.min'_mem _ ht),fun v hv => ?_⟩
+    exact Finset.min'_le _ _ (finite.mem_toFinset.mpr hv)
+  exact ⟨z,(opt z).mpr hz,hz⟩
+end Exercise64Optimality

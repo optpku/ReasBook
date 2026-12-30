@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap10.section_10_3.ch10_sec10_3_1_lemma_10_7
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_18.ch3_sec3_18_exercise_3_25
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_1.ch4_sec4_1_theorem_4_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_4.ch5_sec5_4_definition_5_4_extra_1
@@ -133,3 +134,28 @@ theorem vertices_of_lovasz_schrijver_N_unit_hypercube_are_half_integral
     simp [hxi]
 
 end Exercise1012
+
+theorem lovasz_N_unit_cube (n : ℕ) :
+    lovasz_schrijver_N (Set.Icc (0 : Fin n → ℝ) 1) = Set.Icc 0 1 := by
+  let P := Set.Icc (0 : Fin n → ℝ) 1
+  refine Set.Subset.antisymm (lovasz_schrijver_N_subset _ (convex_Icc _ _)) ?_
+  have hs : zero_one_cube n ⊆ zero_one_points (Nat.le_refl n) P := by
+    intro x hx
+    have hb := (Set.mem_univ_pi.mp (zero_one_cube_subset_unit_box n hx))
+    exact ⟨⟨fun i => (hb i).1,fun i => (hb i).2⟩,mem_zero_one_cube_iff.mp hx⟩
+  apply Set.Subset.trans _ ((convexHull_mono hs).trans
+    ((convexHull_zero_one_points_subset_lovasz_schrijver_N_plus P).trans
+      (lovasz_schrijver_N_plus_subset_N P)))
+  intro x hx
+  unfold zero_one_cube
+  apply mem_convexHull_pi
+  intro i _
+  rw [convexHull_pair,segment_eq_Icc (by norm_num : (0:ℝ) ≤ 1)]
+  exact ⟨hx.1 i,hx.2 i⟩
+
+/-- Exercise 10.12 for the actual linear Lovász–Schrijver operator. -/
+theorem lovasz_N_vertices_half_integral {n : ℕ} {x : Fin n → ℝ}
+    (hx : x ∈ (lovasz_schrijver_N (Set.Icc (0 : Fin n → ℝ) 1)).extremePoints ℝ) :
+    (2:ℝ) • x ∈ ℤ^n := by
+  apply vertices_of_lovasz_schrijver_N_unit_hypercube_are_half_integral
+  rwa [lift_project_closure_unit_hypercube_eq,← lovasz_N_unit_cube]

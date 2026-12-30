@@ -41,7 +41,7 @@ def linearFormEval
 /-- A Step-2 presentation of `R_{t}(P)` by coefficient families whose nonnegative linear forms cut
 out the relaxation. -/
 structure StepInequalityPresentation
-    (P : Set (Fin n → ℝ))
+    (P : SheraliAdams.System n)
     (t : ℕ) where
   inequalities : Set (CoeffFamily n)
   mem_relaxation_iff' :
@@ -49,7 +49,7 @@ structure StepInequalityPresentation
 
 namespace StepInequalityPresentation
 
-variable {P : Set (Fin n → ℝ)} {t : ℕ}
+variable {P : SheraliAdams.System n} {t : ℕ}
 
 /-- A moment vector satisfies a Step-2 presentation when it satisfies every inequality in the
 presenting family. -/
@@ -319,7 +319,7 @@ theorem linearFormEval_onZero_eq_inv_mul_liftOnZero
 satisfied by `widehat_y`, and the conditioning denominator `widehat_y {h}` is nonnegative and
 nonzero, then the conditioned vector `onOne widehat_y h` satisfies the original presentation. -/
 theorem onOne_satisfiesStepInequalities
-    {P : Set (Fin n → ℝ)} {t : ℕ}
+    {P : SheraliAdams.System n} {t : ℕ}
     (presentation : StepInequalityPresentation P t)
     (widehat_y : CoeffFamily n)
     (h : Fin n)
@@ -339,7 +339,7 @@ are satisfied by `widehat_y`, and the conditioning denominator `1 - widehat_y {h
 nonnegative and nonzero, then the conditioned vector `onZero widehat_y h` satisfies the original
 presentation. -/
 theorem onZero_satisfiesStepInequalities
-    {P : Set (Fin n → ℝ)} {t : ℕ}
+    {P : SheraliAdams.System n} {t : ℕ}
     (presentation : StepInequalityPresentation P t)
     (widehat_y : CoeffFamily n)
     (h : Fin n)
@@ -359,7 +359,7 @@ theorem onZero_satisfiesStepInequalities
 /-- A nonzero singleton coordinate of a point in `R_{t}(P)` is automatically positive by
 Proposition 10.12 (1). -/
 theorem singleton_pos_of_mem_sherali_adams_relaxation_of_ne_zero
-    {P : Set (Fin n → ℝ)} {t : ℕ}
+    {P : SheraliAdams.System n} {t : ℕ}
     {widehat_y : CoeffFamily n}
     (hy : widehat_y ∈ R_{t}(P))
     (h : Fin n)
@@ -372,7 +372,7 @@ theorem singleton_pos_of_mem_sherali_adams_relaxation_of_ne_zero
 /-- A singleton coordinate of a point in `R_{t}(P)` that is not equal to `1` is strictly less
 than `1`, so the denominator in `onZero` is positive by Proposition 10.12 (3). -/
 theorem singleton_lt_one_of_mem_sherali_adams_relaxation_of_ne_one
-    {P : Set (Fin n → ℝ)} {t : ℕ}
+    {P : SheraliAdams.System n} {t : ℕ}
     {widehat_y : CoeffFamily n}
     (hy : widehat_y ∈ R_{t}(P))
     (h : Fin n)
@@ -385,7 +385,7 @@ theorem singleton_lt_one_of_mem_sherali_adams_relaxation_of_ne_one
 /-- If `widehat_y ∈ R_{t}(P)` and `widehat_y {h} ≠ 1`, then the denominator in the conditioning
 rule for `onZero widehat_y h` is positive. -/
 theorem one_sub_singleton_pos_of_mem_sherali_adams_relaxation_of_ne_one
-    {P : Set (Fin n → ℝ)} {t : ℕ}
+    {P : SheraliAdams.System n} {t : ℕ}
     {widehat_y : CoeffFamily n}
     (hy : widehat_y ∈ R_{t}(P))
     (h : Fin n)
@@ -398,7 +398,7 @@ theorem one_sub_singleton_pos_of_mem_sherali_adams_relaxation_of_ne_one
 with `x_h`, a lifted inequality satisfied by `widehat_y`, and `widehat_y {h}` is nonnegative and
 nonzero, then the conditioned vector `onOne widehat_y h` belongs to `R_{t - 1}(P)`. -/
 theorem claim_1_bar_y_mem_sherali_adams_relaxation
-    (P : Set (Fin n → ℝ))
+    (P : SheraliAdams.System n)
     (presentation : StepInequalityPresentation P (t - 1))
     (widehat_y : CoeffFamily n)
     (h : Fin n)
@@ -416,7 +416,7 @@ with `1 - x_h`, a lifted inequality satisfied by `widehat_y`, and `widehat_y {h}
 `widehat_y {h} ≠ 1`, then the conditioned vector `onZero widehat_y h` belongs to
 `R_{t - 1}(P)`. -/
 theorem claim_1_tilde_y_mem_sherali_adams_relaxation
-    (P : Set (Fin n → ℝ))
+    (P : SheraliAdams.System n)
     (presentation : StepInequalityPresentation P (t - 1))
     (widehat_y : CoeffFamily n)
     (h : Fin n)
@@ -432,7 +432,7 @@ theorem claim_1_tilde_y_mem_sherali_adams_relaxation
 /-- Helper for Claim 1: package the two conditioned-membership conclusions into a single
 conjunction once the `x_h` and `1 - x_h` Step-2 lift hypotheses have both been verified. -/
 theorem claim_1_bar_y_and_tilde_y_mem_sherali_adams_relaxation
-    (P : Set (Fin n → ℝ))
+    (P : SheraliAdams.System n)
     (presentation : StepInequalityPresentation P (t - 1))
     (widehat_y : CoeffFamily n)
     (h : Fin n)

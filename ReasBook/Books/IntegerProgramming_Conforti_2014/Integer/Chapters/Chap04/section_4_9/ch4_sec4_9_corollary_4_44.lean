@@ -37,7 +37,7 @@ lemma iUnion_filter_nonempty_eq_iUnion
 
 /-- Helper for Corollary 4.44: the range of a function on a finite type is the finite image of
 `Finset.univ`. -/
-lemma range_eq_image_univ
+lemma corollary444_range_eq_image_univ
     {α β : Type*} [Fintype α] [DecidableEq β]
     (f : α → β) :
     Set.range f = (Finset.univ.image f : Set β) := by
@@ -138,7 +138,7 @@ theorem convexHull_iUnion_polyhedra_is_polyhedron_of_identical_recessionCone
           _ = convexHull ℝ (Set.range v) + finitely_generated_cone raysj := by rw [← hV_range]
           _ = convexHull ℝ (Finset.univ.image v : Set (Fin n → ℝ)) +
                 finitely_generated_cone raysj := by
-                rw [range_eq_image_univ v]
+                rw [corollary444_range_eq_image_univ v]
           _ = convexHull ℝ (sV : Set (Fin n → ℝ)) + finitely_generated_cone raysj := by
                 rw [hsV_image]
       exact ⟨sV, qj, raysj, hrepr⟩
@@ -156,7 +156,7 @@ theorem convexHull_iUnion_polyhedra_is_polyhedron_of_identical_recessionCone
       calc
         (PointedCone.hull ℝ (R j : Set (Fin n → ℝ)) : Set (Fin n → ℝ))
             = cone (R j : Set (Fin n → ℝ)) := by simp [pointedCone_hull_eq_cone]
-        _ = cone (Set.range (rays j)) := by rw [← range_eq_image_univ (rays j)]
+        _ = cone (Set.range (rays j)) := by rw [← corollary444_range_eq_image_univ (rays j)]
         _ = finitely_generated_cone (rays j) := by rfl
     have hrepr :
         ∀ j : Fin t.card,

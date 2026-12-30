@@ -391,7 +391,7 @@ theorem coverIndicator_mem_zeroOneKnapsackPolytope_of_sum_le
 
 /-- Helper for Exercise 7.9: a nonzero linear functional on `ℝ^n` has a codimension-one kernel.
 -/
-private lemma exercise79_finrankKerEqCardSubOne {L : (Fin n → ℝ) →ₗ[ℝ] ℝ}
+lemma exercise79_finrankKerEqCardSubOne {L : (Fin n → ℝ) →ₗ[ℝ] ℝ}
     (hL : L ≠ 0) :
     Module.finrank ℝ (LinearMap.ker L) = n - 1 := by
   let f : Module.Dual ℝ (Fin n → ℝ) := L
@@ -404,7 +404,7 @@ private lemma exercise79_finrankKerEqCardSubOne {L : (Fin n → ℝ) →ₗ[ℝ]
 
 /-- Helper for Exercise 7.9: if every point of a face lies on the same exposed level set, then
 the face direction is contained in the kernel of the exposing functional. -/
-private lemma exercise79_faceDirection_le_dotProduct_ker
+lemma exercise79_faceDirection_le_dotProduct_ker
     {F : Set (Fin n → ℝ)} {c x₀ : Fin n → ℝ} {δ : ℝ}
     (hx₀ : x₀ ∈ F)
     (hlevel : ∀ ⦃x : Fin n → ℝ⦄, x ∈ F → c ⬝ᵥ x = δ) :

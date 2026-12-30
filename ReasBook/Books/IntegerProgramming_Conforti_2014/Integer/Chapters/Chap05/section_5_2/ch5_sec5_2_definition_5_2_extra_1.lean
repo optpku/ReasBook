@@ -83,7 +83,7 @@ lemma split_halfspace_convex
   simpa [L] using hconv.linear_preimage L
 
 /-- Helper for Definition 5.2-extra-1: `split_dot s` is linear on affine rays. -/
-lemma split_dot_add_smul
+private lemma split_dot_add_smul
     {I : Finset (Fin n)}
     (s : Split I)
     (x y : Fin n → ℝ)

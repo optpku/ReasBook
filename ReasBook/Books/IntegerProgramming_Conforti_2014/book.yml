@@ -24,13 +24,13 @@
       "github": null
     }
   ],
-  "coverage": "Review candidate containing all received chapter modules Chap01 through Chap10. Five original admit bodies replaced. Only 2/5 original target axiom outputs are available; root compilation remains pending. First-party project-level attribution to formalization contributors Ziyu Wang and Zaiwen Wen was confirmed by the submitter; 55 modules preserve Cameron Freer notices. Textbook-to-source coverage has not been independently established.",
+  "coverage": "Chapters 1–10, with 2,745 chapter modules imported by Book.lean and 38 historical audit copies excluded from that root. Theorem 8.20 has a fixed-dimension polynomial stage-cost bound. The printed product bound remains open. Exercise 9.11 lacks a certified polynomial-time algorithm. Some printed assertions have formal counterexamples or corrected versions.",
   "statistics": {
-    "declarations": 17080,
-    "theorem_lemma_example": 13030,
-    "other_declarations": 4050,
-    "lean_files": 1065,
-    "lean_lines": 469843,
+    "declarations": 35914,
+    "theorem_lemma_example": 24100,
+    "other_declarations": 11814,
+    "lean_files": 2784,
+    "lean_lines": 662743,
     "proof_completion": null,
     "sorry": 0,
     "admit": 0

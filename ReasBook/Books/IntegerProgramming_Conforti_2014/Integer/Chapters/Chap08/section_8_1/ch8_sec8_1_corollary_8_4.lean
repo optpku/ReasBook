@@ -54,7 +54,7 @@ lemma integerProgramValue_mono
   exact le_sSup ⟨x, ⟨hQR hx.1, hx.2⟩, rfl⟩
 
 /-- Helper for Corollary 8.4: every matrix polyhedron `polyhedron_le_set A b` is convex. -/
-lemma polyhedronLeSet_convex
+private lemma polyhedronLeSet_convex
     {m : ℕ}
     (A : Matrix (Fin m) (Fin n) ℝ)
     (b : Fin m → ℝ) :
@@ -158,3 +158,26 @@ theorem integer_program_value_le_lagrangian_dual_value_le_linear_programming_rel
           A₁ b₁ A₂ b₂ c hfeas
 
 end Corollary84
+
+/-- Corollary 8.4 for the mixed-integer model (8.1), with independent
+retained and relaxed rows. Nonemptiness is the standing condition on p. 323.
+The integer feasible set itself is allowed to be empty. -/
+theorem mixed_integer_lagrangian_bounds
+    {m₁ m₂ n p : ℕ} (hp : p ≤ n)
+    (A₁ : Matrix (Fin m₁) (Fin n) ℝ) (b₁ : Fin m₁ → ℝ)
+    (A₂ : Matrix (Fin m₂) (Fin n) ℝ) (b₂ : Fin m₂ → ℝ) (c : Fin n → ℝ)
+    (hq : HasSection81RationalPresentation A₂ b₂)
+    (hf : (convex_hull_feasible_set A₁ b₁
+      (mixed_integer_equality_lagrangian_base_set hp A₂ b₂)).Nonempty) :
+    let Q := mixed_integer_equality_lagrangian_base_set hp A₂ b₂
+    integer_program_value A₁ b₁ c Q ≤ lagrangian_dual_value A₁ b₁ c Q ∧
+    lagrangian_dual_value A₁ b₁ c Q ≤
+      integer_program_value A₁ b₁ c (easy_block_feasible_set A₂ b₂) := by
+  intro Q
+  rw [(lagrangian_mixed_integer_optima hp A₁ b₁ A₂ b₂ c hq hf).1]
+  refine ⟨integerProgramValue_mono A₁ b₁ c (subset_convexHull ℝ Q),
+    integerProgramValue_mono A₁ b₁ c (convexHull_min ?_ ?_)⟩
+  · intro x hx
+    obtain ⟨h,_,hn⟩ := (mem_mixed_integer_equality_lagrangian_base_set_iff hp A₂ b₂ x).mp hx
+    exact mem_easy_block_feasible_set_iff.mpr ⟨h,hn⟩
+  · exact (polyhedronLeSet_convex A₂ b₂).inter (convex_Ici _)

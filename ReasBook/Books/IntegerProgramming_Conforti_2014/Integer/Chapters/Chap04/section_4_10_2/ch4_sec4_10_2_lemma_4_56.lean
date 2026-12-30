@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_10_2.ch4_sec4_10_2_lemma_4_55
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_14.ch2_sec2_14_exercise_2_26
 import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -12,64 +13,6 @@ open scoped Matrix
 open Matrix
 
 -- Declarations for this item will be appended below by the statement pipeline.
-
-/-- The symmetric correlation-coordinate space on `Fin n`, viewed as the canonical linear
-subspace of real symmetric matrices. -/
-abbrev correlationSpace (n : ℕ) :=
-  ↥(selfAdjointMatricesSubmodule (1 : Matrix (Fin n) (Fin n) ℝ))
-
-/-- Correlation-space points act as their underlying symmetric matrices. -/
-instance {n : ℕ} : CoeFun (correlationSpace n) fun _ ↦ Fin n → Fin n → ℝ :=
-  ⟨fun x ↦ x.1⟩
-
-namespace correlationSpace
-
-/-- The ambient symmetric matrix underlying a correlation-space point. -/
-def toMatrix {n : ℕ} (x : correlationSpace n) : Matrix (Fin n) (Fin n) ℝ :=
-  x.1
-
-end correlationSpace
-
-/-- The ambient matrix attached to a subset of `Fin n`. -/
-def correlation_vertex_matrix {n : ℕ} (S : Finset (Fin n)) : Matrix (Fin n) (Fin n) ℝ :=
-  fun i j ↦ (if i ∈ S then (1 : ℝ) else 0) * (if j ∈ S then (1 : ℝ) else 0)
-
-/-- The ambient matrix attached to a correlation vertex is symmetric. -/
-theorem correlation_vertex_matrix_isSymm {n : ℕ} (S : Finset (Fin n)) :
-    (correlation_vertex_matrix S).IsSymm := by
-  -- The defining entry formula is symmetric in the two coordinates.
-  refine Matrix.IsSymm.ext fun i j ↦ ?_
-  simp [correlation_vertex_matrix, mul_comm]
-
-/-- The ambient matrix attached to a correlation vertex belongs to the symmetric correlation
-space. -/
-theorem correlation_vertex_matrix_mem_correlationSpace {n : ℕ} (S : Finset (Fin n)) :
-    correlation_vertex_matrix S ∈
-      selfAdjointMatricesSubmodule (1 : Matrix (Fin n) (Fin n) ℝ) := by
-  -- Membership is exactly the self-adjointness condition for real symmetric matrices.
-  rw [mem_selfAdjointMatricesSubmodule]
-  simpa [Matrix.IsSelfAdjoint, Matrix.IsAdjointPair] using
-    correlation_vertex_matrix_isSymm S
-
-/-- The `0/1` rank-one correlation vertex attached to a subset of `Fin n`. -/
-def correlation_vertex {n : ℕ} (S : Finset (Fin n)) : correlationSpace n :=
-  ⟨correlation_vertex_matrix S, correlation_vertex_matrix_mem_correlationSpace S⟩
-
-/-- The `0/1` rank-one vertices spanning the correlation polytope on `n` vertices. -/
-def correlationVertices (n : ℕ) : Set (correlationSpace n) :=
-  Set.range fun S : Finset (Fin n) ↦ correlation_vertex S
-
-/-- The correlation polytope on `n` vertices is the convex hull of the `0/1` rank-one symmetric
-correlation vertices attached to subsets of `Fin n`. -/
-def correlationPolytope (n : ℕ) : Set (correlationSpace n) :=
-  convexHull ℝ (correlationVertices n)
-
-/-- The correlation polytope is defined as the convex hull of the `0/1` rank-one symmetric
-correlation vertices coming from subsets of `Fin n`. -/
-theorem correlationPolytope_eq_convexHull (n : ℕ) :
-    correlationPolytope n = convexHull ℝ (correlationVertices n) := by
-  -- This theorem is just the defining equation of the polytope.
-  rfl
 
 /-- The matrix `2 Diag(a) - aaᵀ` appearing in inequality `(4.38)`. -/
 def correlation_cut_matrix {n : ℕ} (a : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℝ :=

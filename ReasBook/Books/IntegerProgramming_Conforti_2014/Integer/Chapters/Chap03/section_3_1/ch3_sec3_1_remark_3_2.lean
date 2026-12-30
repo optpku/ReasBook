@@ -121,3 +121,162 @@ theorem fourier_step_row_multiplier_dot_rhs
   · simp [fourier_step_row_multiplier, fourier_step_rhs]
 
 end LinearOrderedCommRing
+
+namespace Fourier32
+
+/-- The row type changes with the signs in the eliminated column. Its
+elements index the actual rows, before any optional redundancy removal. -/
+structure System (K : Type) (d : ℕ) where
+  I : Type
+  [finiteRows : Fintype I]
+  A : Matrix I (Fin d) K
+  b : I → K
+
+attribute [local instance] System.finiteRows
+
+variable {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+def step {d : ℕ} (S : System K (d+1)) : System K d where
+  I := FourierStepIndex S.A
+  A := fourier_step_matrix S.A
+  b := fourier_step_rhs S.A S.b
+
+def eliminate {n : ℕ} : (p : ℕ) → System K (n+p) → System K n
+  | 0, S => S
+  | p+1, S => eliminate p (step S)
+
+/-- Zero padding restores the eliminated columns in their original order. -/
+def pad {n : ℕ} : (p : ℕ) → (Fin n → K) → Fin (n+p) → K
+  | 0, a => a
+  | p+1, a => Fin.lastCases 0 (pad p a)
+
+private lemma localRow {d : ℕ} (S : System K (d+1)) (j : (step S).I) :
+    ∃ w : S.I → K, 0 ≤ w ∧
+      w ᵥ* S.A = Fin.lastCases 0 ((step S).A j) ∧ w ⬝ᵥ S.b = (step S).b j := by
+  classical
+  change FourierStepIndex S.A at j
+  rcases j with ⟨i,k⟩|i
+  · refine ⟨Pi.single i.val (-S.A k.val (Fin.last d)) +
+      Pi.single k.val (S.A i.val (Fin.last d)),?_,?_,?_⟩
+    · intro l
+      exact add_nonneg (by simp [Pi.single_apply]; split <;> linarith [k.property])
+        (by simp [Pi.single_apply]; split <;> linarith [i.property])
+    · rw [Matrix.add_vecMul,Matrix.single_vecMul,Matrix.single_vecMul]
+      funext l
+      cases l using Fin.lastCases <;> simp [step,Matrix.row,fourier_step_matrix] <;> ring
+    · simp [step,add_dotProduct,single_dotProduct,fourier_step_rhs]; ring
+  · refine ⟨Pi.single i.val 1,?_,?_,?_⟩
+    · intro l; simp [Pi.single_apply]; split <;> norm_num
+    · rw [Matrix.single_vecMul]
+      funext l
+      cases l using Fin.lastCases <;> simp [step,Matrix.row,fourier_step_matrix,i.property]
+    · simp [step,single_dotProduct,fourier_step_rhs]
+
+/-- Remark 3.2 (ii), (iii). Each row at any stage has one nonnegative
+certificate for its zero-padded normal and right-hand side over the original
+ordered field. Taking K = ℚ gives rational rows and multipliers throughout. -/
+theorem original_row_certificate {n : ℕ} (p : ℕ) (S : System K (n+p))
+    (i : (eliminate p S).I) :
+    ∃ w : S.I → K, 0 ≤ w ∧
+      w ᵥ* S.A = pad p ((eliminate p S).A i) ∧ w ⬝ᵥ S.b = (eliminate p S).b i := by
+  classical
+  induction p with
+  | zero =>
+    change S.I at i
+    refine ⟨Pi.single i 1,?_,?_,?_⟩
+    · intro l; simp [Pi.single_apply]; split <;> norm_num
+    · simp [eliminate,pad,Matrix.single_vecMul,Matrix.row]
+    · simp [eliminate,single_dotProduct]
+  | succ p ih =>
+    obtain ⟨v,hv,ha,hb⟩ := ih (step S) i
+    choose W hw hA hB using localRow S
+    let M : Matrix (step S).I S.I K := W
+    refine ⟨v ᵥ* M,fun l => Finset.sum_nonneg (fun j _ =>
+      mul_nonneg (show 0 ≤ v j from hv j) (show 0 ≤ M j l from hw j l)),?_,?_⟩
+    · rw [Matrix.vecMul_vecMul]
+      funext l
+      change ∑ j, v j * (W j ᵥ* S.A) l =
+        (Fin.lastCases (0 : K) (pad p ((eliminate p (step S)).A i)) : Fin (n+p+1) → K) l
+      rw [← ha]
+      simp only [hA]
+      refine Fin.lastCases ?_ (fun j => ?_) l
+      · simp [Fin.lastCases_last]
+      · simp only [Fin.lastCases_castSucc]; rfl
+    · have h : M *ᵥ S.b = (step S).b := funext hB
+      rw [← Matrix.dotProduct_mulVec,h]
+      exact hb
+
+omit [IsStrictOrderedRing K] in
+private lemma step_card {d : ℕ} (S : System K (d+1)) :
+    Fintype.card (step S).I ≤ Fintype.card S.I ^ 2 := by
+  let f : FourierStepIndex S.A → S.I × S.I :=
+    Sum.elim (fun t => (t.1.val,t.2.val)) (fun i => (i.val,i.val))
+  have hinj : Function.Injective f := by
+    rintro (⟨i,j⟩|i) (⟨k,l⟩|k) h
+    · have h' : (i.val,j.val) = (k.val,l.val) := h
+      rw [Subtype.ext (congrArg Prod.fst h' : i.val = k.val),
+        Subtype.ext (congrArg Prod.snd h' : j.val = l.val)]
+    · have h' : i.val = k.val := congrArg Prod.fst h
+      exact (i.property.ne' (h' ▸ k.property)).elim
+    · have h' : i.val = k.val := congrArg Prod.fst h
+      exact (k.property.ne' (h' ▸ i.property)).elim
+    · have h' : i.val = k.val := congrArg Prod.fst h
+      rw [Subtype.ext h']
+  rw [pow_two,← Fintype.card_prod]
+  exact Fintype.card_le_of_injective f hinj
+
+omit [IsStrictOrderedRing K] in
+theorem row_count_upper {n : ℕ} (p : ℕ) (S : System K (n+p)) :
+    Fintype.card (eliminate p S).I ≤ Fintype.card S.I ^ (2^p) := by
+  induction p with
+  | zero => simp [eliminate]; exact le_rfl
+  | succ p ih =>
+    rw [pow_succ',pow_mul]
+    exact (ih (step S)).trans (Nat.pow_le_pow_left (step_card S) _)
+
+/-- The rows of all ones double at each step when there are two independent
+choices of a negative unit row in each column. -/
+private lemma doubling (p : ℕ) (S : System ℚ (0+p)) {α : Type} [Fintype α]
+    (pos : α ↪ S.I) (neg : (Fin (0+p) × Bool) ↪ S.I)
+    (hp : ∀ i j, S.A (pos i) j = 1)
+    (hn : ∀ j b l, S.A (neg (j,b)) l = if l = j then -1 else 0) :
+    Fintype.card α * 2^p ≤ Fintype.card (eliminate (n := 0) p S).I := by
+  induction p generalizing α with
+  | zero => simpa [eliminate] using Fintype.card_le_of_injective pos pos.injective
+  | succ p ih =>
+    let d := 0+p
+    let f : α × Bool → FourierStepIndex S.A := fun t => Sum.inl
+      (⟨pos t.1,by rw [hp]; norm_num⟩,⟨neg (Fin.last d,t.2),by rw [hn]; simp [d]⟩)
+    have hf : Function.Injective f := by
+      rintro ⟨i,b⟩ ⟨j,c⟩ h
+      have ha := Sum.inl.inj h
+      have he := neg.injective (congrArg (fun z => z.2.val) ha)
+      have hb : b = c := congrArg Prod.snd he
+      exact Prod.ext (pos.injective (congrArg (fun z => z.1.val) ha)) hb
+    let g : Fin d × Bool → FourierStepIndex S.A := fun t => Sum.inr
+      ⟨neg (t.1.castSucc,t.2),by rw [hn]; simp [Ne.symm (Fin.castSucc_ne_last _)]⟩
+    have hg : Function.Injective g := by
+      rintro ⟨i,b⟩ ⟨j,c⟩ h
+      have ha := neg.injective (congrArg Subtype.val (Sum.inr.inj h))
+      simpa using ha
+    have h := ih (step S) (α := α × Bool) ⟨f,hf⟩ ⟨g,hg⟩ (by
+      rintro ⟨i,b⟩ j
+      simp [step,f,fourier_step_matrix,hp,hn,d]) (by
+      intro j b l
+      simp [step,g,fourier_step_matrix,hn])
+    simpa [eliminate,pow_succ',Nat.mul_assoc] using h
+
+/-- A system with only 2p+1 input rows can produce at least 2^p output
+rows. This counts rows produced, with the indexing of Theorem 3.1. -/
+theorem exponential_example (p : ℕ) :
+    ∃ S : System ℚ (0+p), Fintype.card S.I = 2*p+1 ∧
+      2^p ≤ Fintype.card (eliminate (n := 0) p S).I := by
+  let S : System ℚ (0+p) :=
+    { I := Unit ⊕ (Fin (0+p) × Bool)
+      A := fun r j => Sum.elim (fun _ => 1) (fun t => if j = t.1 then -1 else 0) r
+      b := fun r => Sum.elim (fun _ => 0) (fun t => if t.2 then 2^t.1.val else 0) r }
+  refine ⟨S,by simp [S,Nat.mul_comm,Nat.add_comm],?_⟩
+  simpa using doubling p S (α := Unit) ⟨Sum.inl,Sum.inl_injective⟩
+    ⟨Sum.inr,Sum.inr_injective⟩ (by intros; rfl) (by intros; rfl)
+
+end Fourier32

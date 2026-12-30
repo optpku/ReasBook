@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_9.ch3_sec3_9_theorem_3_27
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_4_1.ch3_sec3_4_1_definition_3_4_1_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_corollary_3_23
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_definition_3_8_extra_3
@@ -666,3 +667,337 @@ theorem minimal_representation_facet_rows_permutation_scaling_and_equalities
   exact hpair
 
 end Theorem_3_30
+
+section Irredundancy330
+
+variable {n r m : ℕ} {P : Set (Fin n → ℝ)}
+  {C : Matrix (Fin r) (Fin n) ℝ} {d : Fin r → ℝ}
+  {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+
+/-- Each deleted row has a witness in the enlarged feasible region. -/
+structure RowsIrredundant330 (C : Matrix (Fin r) (Fin n) ℝ) (d : Fin r → ℝ)
+    (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) : Prop where
+  equations : ∀ i, ∃ x, A *ᵥ x ≤ b ∧ (∀ j, j ≠ i → (C *ᵥ x) j = d j) ∧ (C *ᵥ x) i ≠ d i
+  inequalities : ∀ i, ∃ x, C *ᵥ x = d ∧ (∀ j, j ≠ i → (A *ᵥ x) j ≤ b j) ∧ b i < (A *ᵥ x) i
+
+/-- Section 3.9 first puts all implicit equalities into the equality block.
+The only minimality test is deletion. No rank or face facts are part of it. -/
+structure TextbookMinimal330 (P : Set (Fin n → ℝ))
+    (C : Matrix (Fin r) (Fin n) ℝ) (d : Fin r → ℝ)
+    (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) : Prop where
+  represents : P = mixed_constraint_polyhedron A b C d
+  splitRows : ∀ i, ∃ x ∈ P, (A *ᵥ x) i < b i
+  irredundant : RowsIrredundant330 C d A b
+
+theorem RowsIrredundant330.rank (h : RowsIrredundant330 C d A b)
+    (hne : (mixed_constraint_polyhedron A b C d).Nonempty) : C.rank = r := by
+  obtain ⟨x,hx⟩ := hne
+  have htop : C.mulVecLin.range = ⊤ := by
+    apply top_unique
+    intro y _
+    have hy : y = ∑ i, Pi.single i (y i) := by ext; simp [Pi.single_apply]
+    rw [hy]
+    refine Submodule.sum_mem _ fun i _ => ?_
+    obtain ⟨z,_,he,hi⟩ := h.equations i
+    refine ⟨(y i / ((C *ᵥ z) i - d i)) • (z-x),?_⟩
+    change C *ᵥ _ = _
+    rw [Matrix.mulVec_smul,Matrix.mulVec_sub,hx.2]
+    funext j
+    by_cases hj : j = i
+    · subst j
+      simp [div_mul_cancel₀ _ (sub_ne_zero.mpr hi)]
+    · simp [he j hj,hj]
+  unfold Matrix.rank
+  rw [htop]
+  simp
+
+/-- Restore the Section 3.7 inequality-only form by writing each equation
+twice. Exactly the first block is nonimplicit. Thus 3.17 and 3.27 apply
+without treating the doubled equations as irredundant inequalities. -/
+theorem TextbookMinimal330.to_structural (h : TextbookMinimal330 P C d A b)
+    (hne : P.Nonempty) : is_minimal_representation P C d A b := by
+  classical
+  let I := Fin m ⊕ (Fin r ⊕ Fin r)
+  let e := Fintype.equivFin I
+  let mat : I → Fin n → ℝ := Sum.elim A (Sum.elim C (-C))
+  let rhs : I → ℝ := Sum.elim b (Sum.elim d (-d))
+  let M : Matrix (Fin (Fintype.card I)) (Fin n) ℝ := fun i => mat (e.symm i)
+  let a := fun i => rhs (e.symm i)
+  have eval (x : Fin n → ℝ) (i : I) : (M *ᵥ x) (e i) = mat i ⬝ᵥ x := by
+    simp [Matrix.mulVec,M]
+  have val (i : I) : a (e i) = rhs i := by simp [a]
+  have hs : P = polyhedron_le_set M a := by
+    rw [h.represents]
+    ext x
+    constructor
+    · rintro ⟨hx,he⟩ j
+      obtain ⟨i,rfl⟩ := e.surjective j
+      change (M *ᵥ x) (e i) ≤ a (e i)
+      rw [eval,val]
+      rcases i with i|i|i
+      · exact hx i
+      · exact (congrFun he i).le
+      · change (-C i) ⬝ᵥ x ≤ -d i
+        rw [neg_dotProduct]
+        exact neg_le_neg (congrFun he i).ge
+    · intro hx
+      change M *ᵥ x ≤ a at hx
+      refine ⟨fun i => ?_, funext fun j => le_antisymm ?_ ?_⟩
+      · have hi := hx (e (.inl i))
+        rw [eval,val] at hi
+        exact hi
+      · have hi := hx (e (.inr (.inl j)))
+        rw [eval,val] at hi
+        exact hi
+      · have hi := hx (e (.inr (.inr j)))
+        rw [eval,val] at hi
+        change (-C j) ⬝ᵥ x ≤ -d j at hi
+        rw [neg_dotProduct] at hi
+        exact neg_le_neg_iff.mp hi
+  have hsplit (i : Fin m) : ¬ is_implicit_equality M a (e (.inl i)) := by
+    obtain ⟨x,hx,hi⟩ := h.splitRows i
+    rw [hs] at hx
+    intro him
+    have hh := him (x := x) hx
+    rw [eval,val] at hh
+    exact hi.ne hh
+  have himp (i : Fin r ⊕ Fin r) : is_implicit_equality M a (e (.inr i)) := by
+    intro x hx
+    have hp : x ∈ mixed_constraint_polyhedron A b C d := by rw [← h.represents,hs]; exact hx
+    rw [eval,val]
+    rcases i with i|i
+    · exact congrFun hp.2 i
+    · change (-C i) ⬝ᵥ x = -d i
+      rw [neg_dotProduct]
+      exact congrArg Neg.neg (congrFun hp.2 i)
+  have hmin : ∀ j, ¬ is_implicit_equality M a j → is_irredundant_row M a j := by
+    intro j hj
+    obtain ⟨i,rfl⟩ := e.surjective j
+    rcases i with i|i
+    · obtain ⟨x,hx,hle,hgt⟩ := h.irredundant.inequalities i
+      refine ⟨x,?_,by rw [eval,val]; exact hgt⟩
+      intro l hl
+      obtain ⟨t,rfl⟩ := e.surjective l
+      rw [eval,val]
+      rcases t with t|t|t
+      · exact hle t (fun h => hl (by rw [h]))
+      · exact (congrFun hx t).le
+      · change (-C t) ⬝ᵥ x ≤ -d t
+        rw [neg_dotProduct]
+        exact neg_le_neg (congrFun hx t).ge
+    · exact (hj (himp i)).elim
+  have hfaces := facets_eq_range_active_constraint_face_singleton_of_minimal_representation
+    M a (hs ▸ hne) hmin
+  rw [← hs] at hfaces
+  let idx (i : Fin m) : {j // j ∈ remaining_inequality_indices M a} :=
+    ⟨e (.inl i),hsplit i⟩
+  have hface (i : Fin m) :
+      active_constraint_face M a {(idx i).val} = face_set P (A i) (b i) := by
+    change active_constraint_face M a {e (.inl i)} = _
+    rw [hs]
+    ext x
+    constructor
+    · intro hx
+      have hh := hx.1 (e (.inl i)) rfl
+      rw [eval,val] at hh
+      exact mem_face_set_iff.mpr ⟨mem_polyhedron_of_mem_active_constraint_face hx,hh⟩
+    · intro hx
+      obtain ⟨hy,he⟩ := mem_face_set_iff.mp hx
+      refine ⟨?_,fun j _ => hy j⟩
+      rintro j (rfl : j = e (.inl i))
+      rw [eval,val]
+      exact he
+  refine ⟨h.represents,?_,h.irredundant.rank (h.represents ▸ hne),?_,?_⟩
+  · rw [hs,affineSpan_linear_inequality_solution_set_eq_implicit_equality_solution_set]
+    ext x
+    constructor
+    · intro hx
+      change implicit_equality_matrix M a *ᵥ x = implicit_equality_rhs M a at hx
+      refine funext fun i => ?_
+      have hi := congrFun hx ⟨_,himp (.inl i)⟩
+      change (M *ᵥ x) (e (.inr (.inl i))) = a (e (.inr (.inl i))) at hi
+      rw [eval,val] at hi
+      exact hi
+    · intro hx
+      change C *ᵥ x = d at hx
+      refine funext fun ⟨j,hj⟩ => ?_
+      change (M *ᵥ x) j = a j
+      obtain ⟨t,rfl⟩ := e.surjective j
+      rw [eval,val]
+      rcases t with t|t|t
+      · exact (hsplit t hj).elim
+      · exact congrFun hx t
+      · change (-C t) ⬝ᵥ x = -d t
+        rw [neg_dotProduct]
+        exact congrArg Neg.neg (congrFun hx t)
+  · intro i
+    exact (Set.ext_iff.mp hfaces _).mpr ⟨idx i,hface i⟩
+  · intro F hF
+    obtain ⟨⟨j,hj⟩,he⟩ := (Set.ext_iff.mp hfaces F).mp hF
+    obtain ⟨t,rfl⟩ := e.surjective j
+    rcases t with i|i
+    · have hi : F = face_set P (A i) (b i) := he.symm.trans (hface i)
+      refine ⟨i,hi,?_⟩
+      intro j hj'
+      have heq : idx j = idx i := activeConstraintFaceSingleton_injective_of_minimalRepresentation
+        M a hmin ((hface j).trans (hj'.symm.trans (hi.trans (hface i).symm)))
+      exact Sum.inl.inj (e.injective (congrArg Subtype.val heq))
+    · exact (hj (himp i)).elim
+
+end Irredundancy330
+
+/-- The four conclusions of Theorem 3.30 from deletion witnesses in the textbook partition. -/
+theorem textbook_uniqueness330 {n r m s k : ℕ} {P : Set (Fin n → ℝ)}
+    {C : Matrix (Fin r) (Fin n) ℝ} {d : Fin r → ℝ}
+    {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+    {E : Matrix (Fin s) (Fin n) ℝ} {f : Fin s → ℝ}
+    {D : Matrix (Fin k) (Fin n) ℝ} {g : Fin k → ℝ}
+    (hne : P.Nonempty) (h : TextbookMinimal330 P C d A b)
+    (h' : TextbookMinimal330 P E f D g) :
+    r = n - Module.finrank ℝ (affineSpan ℝ P).direction ∧
+    s = n - Module.finrank ℝ (affineSpan ℝ P).direction ∧
+    (∀ i, ∃ u : Fin r → ℝ, u ᵥ* C = E i ∧ u ⬝ᵥ d = f i) ∧
+    m = {F : Set (Fin n → ℝ) | is_facet P F}.ncard ∧
+    k = {F : Set (Fin n → ℝ) | is_facet P F}.ncard ∧
+    ∃ σ : Fin m ≃ Fin k, ∀ j, ∃ t : ℝ, 0 < t ∧ ∃ u : Fin r → ℝ,
+      (D (σ j), g (σ j)) = (t • A j + u ᵥ* C, t * b j + u ⬝ᵥ d) := by
+  have a := h.to_structural hne
+  have e := h'.to_structural hne
+  exact ⟨minimal_representation_eq_rows_count P C d A b hne a,
+    minimal_representation_eq_rows_count P E f D g hne e,
+    minimal_representation_eq_rows_linear_combination P C d A b E f D g hne a e,
+    minimal_representation_facet_rows_count P C d A b a,
+    minimal_representation_facet_rows_count P E f D g e,
+    minimal_representation_facet_rows_permutation_scaling_and_equalities P C d A b E f D g a e⟩
+
+/-- Without the partition into implicit equalities and remaining inequalities, even
+the two individually indispensable rows x ≤ 0 and -x ≤ 0 miss the affine hull. -/
+theorem deletion_alone_insufficient330 :
+    ∃ A : Matrix (Fin 2) (Fin 1) ℝ,
+      ({0} : Set (Fin 1 → ℝ)) = mixed_constraint_polyhedron A 0 (0 : Matrix (Fin 0) _ ℝ) 0 ∧
+      RowsIrredundant330 (0 : Matrix (Fin 0) _ ℝ) 0 A 0 ∧
+      ¬ is_minimal_representation {0} (0 : Matrix (Fin 0) _ ℝ) 0 A 0 := by
+  let A : Matrix (Fin 2) (Fin 1) ℝ := fun i _ => if i = 0 then 1 else -1
+  refine ⟨A, ?_, ⟨fun i => Fin.elim0 i, ?_⟩, ?_⟩
+  · ext x
+    change x = 0 ↔ A *ᵥ x ≤ 0 ∧ (0 : Matrix (Fin 0) _ ℝ) *ᵥ x = 0
+    constructor
+    · rintro rfl
+      simp
+    · rintro ⟨hx,_⟩
+      have h := hx 0
+      have k := hx 1
+      simp [A,Matrix.mulVec,dotProduct] at h k
+      funext i
+      fin_cases i
+      exact le_antisymm h k
+  · intro i
+    refine ⟨fun _ => if i = 0 then 1 else -1, by simp, ?_, ?_⟩
+    · intro j hj
+      fin_cases i <;> fin_cases j <;> norm_num [A,Matrix.mulVec,dotProduct] at *
+    · fin_cases i <;> norm_num [A,Matrix.mulVec,dotProduct]
+  · intro h
+    have h1 := (Set.ext_iff.mp h.eq_affine_hull (fun _ => 1)).mpr (by simp)
+    simpa using (congrFun (show (fun _ : Fin 1 => (1 : ℝ)) = 0 by simpa using h1) 0)
+
+section Structural330
+
+open Filter Topology
+
+variable {n r m : ℕ} {P : Set (Fin n → ℝ)}
+  {C : Matrix (Fin r) (Fin n) ℝ} {d : Fin r → ℝ}
+  {A : Matrix (Fin m) (Fin n) ℝ} {b : Fin m → ℝ}
+
+/-- Simultaneous slack follows by taking successive midpoints of the witnesses. -/
+private lemma simultaneous330 (Q : Set (Fin n → ℝ)) (hc : Convex ℝ Q)
+    (hn : Q.Nonempty) (hle : ∀ x ∈ Q, A *ᵥ x ≤ b) (I : Finset (Fin m))
+    (hw : ∀ i ∈ I, ∃ x ∈ Q, (A *ᵥ x) i < b i) :
+    ∃ x ∈ Q, ∀ i ∈ I, (A *ᵥ x) i < b i := by
+  induction I using Finset.induction_on with
+  | empty => exact ⟨hn.choose,hn.choose_spec,by simp⟩
+  | @insert i I hi ih =>
+    obtain ⟨x,hx,hxi⟩ := hw i (by simp)
+    obtain ⟨y,hy,hys⟩ := ih (fun j hj => hw j (Finset.mem_insert_of_mem hj))
+    refine ⟨_,hc hx hy (show (0 : ℝ) ≤ 1/2 by norm_num)
+      (show (0 : ℝ) ≤ 1/2 by norm_num) (by norm_num),?_⟩
+    intro j hj
+    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+    simp only [Pi.add_apply,Pi.smul_apply,smul_eq_mul]
+    rcases Finset.mem_insert.mp hj with rfl|hj
+    · linarith [hle _ hy j]
+    · linarith [hle _ hx j,hys j hj]
+
+private lemma perturb330 (x v : Fin n → ℝ) (I : Finset (Fin m))
+    (hs : ∀ i ∈ I, (A *ᵥ x) i < b i) :
+    ∃ t : ℝ, 0 < t ∧ ∀ i ∈ I, (A *ᵥ (x + t • v)) i < b i := by
+  have he : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ i ∈ I, (A *ᵥ (x + t • v)) i < b i := by
+    refine eventually_all.mpr fun i => eventually_all.mpr fun hi => ?_
+    let f := fun t : ℝ => (A *ᵥ x) i + t * (A *ᵥ v) i
+    have hc : Continuous f := by unfold f; fun_prop
+    have h0 : f 0 < b i := by simpa [f] using hs i hi
+    filter_upwards [(hc.continuousWithinAt (s := Set.Ioi 0)).eventually (gt_mem_nhds h0)]
+      with t ht
+    rw [Matrix.mulVec_add,Matrix.mulVec_smul]
+    exact ht
+  have hp : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 < t := self_mem_nhdsWithin
+  exact (hp.and he).exists
+
+/-- Conversely, no row of the structural representation can be dropped.
+At a facet move outwards from a point slack on every other facet. For an
+equation move in a direction isolated by full row rank. -/
+theorem is_minimal_representation.to_textbook
+    (h : is_minimal_representation P C d A b) (hne : P.Nonempty) :
+    TextbookMinimal330 P C d A b := by
+  have mem (x) : x ∈ P ↔ A *ᵥ x ≤ b ∧ C *ᵥ x = d := by rw [h.eq_polyhedron]; rfl
+  have hle : ∀ x ∈ P, A *ᵥ x ≤ b := fun _ hx => ((mem _).mp hx).1
+  have hc : Convex ℝ P := by
+    intro x hx y hy a c ha hb he
+    obtain ⟨ax,cx⟩ := (mem _).mp hx
+    obtain ⟨ay,cy⟩ := (mem _).mp hy
+    rw [mem,Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_smul,
+      Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_smul,cx,cy,← add_smul,he,one_smul]
+    exact ⟨(add_le_add (smul_le_smul_of_nonneg_left ax ha)
+      (smul_le_smul_of_nonneg_left ay hb)).trans (by rw [← add_smul,he,one_smul]),rfl⟩
+  have slack (i) : ∃ x ∈ P, (A *ᵥ x) i < b i := by
+    obtain ⟨x,hx,hx'⟩ := Set.exists_of_ssubset (h.row_is_facet i).isProper.2.2
+    exact ⟨x,hx,lt_of_le_of_ne (hle x hx i)
+      (fun he => hx' (mem_face_set_iff.mpr ⟨hx,he⟩))⟩
+  refine ⟨h.eq_polyhedron,slack,⟨?_,?_⟩⟩
+  · intro i
+    obtain ⟨x,hx,hs⟩ := simultaneous330 P hc hne hle Finset.univ (fun j _ => slack j)
+    have ht : LinearMap.range C.mulVecLin = ⊤ :=
+      Submodule.eq_top_of_finrank_eq (by simpa [Matrix.rank] using h.full_row_rank)
+    obtain ⟨v,hv⟩ := LinearMap.range_eq_top.mp ht (Pi.single i 1)
+    change C *ᵥ v = Pi.single i 1 at hv
+    obtain ⟨t,ht',hts⟩ := perturb330 x v _ hs
+    refine ⟨_,fun j => (hts j (Finset.mem_univ j)).le,?_,?_⟩
+    · intro j hj
+      simp [Matrix.mulVec_add,Matrix.mulVec_smul,hv,((mem _).mp hx).2,hj]
+    · simp [Matrix.mulVec_add,Matrix.mulVec_smul,hv,((mem _).mp hx).2,ht'.ne']
+  · intro i
+    let F := face_set P (A i) (b i)
+    have hf := (h.row_is_facet i).isProper
+    have sub : F ⊆ P := hf.2.2.1
+    obtain ⟨x,hx,hs⟩ := simultaneous330 F (hf.1.convex hc) hf.2.1
+      (fun z hz => hle _ (sub hz)) (Finset.univ.erase i) (by
+        intro j hj
+        by_contra! hn
+        have he := (h.row_is_facet i).maximal _ (h.row_is_facet j).isProper (by
+          intro z hz
+          exact mem_face_set_iff.mpr ⟨sub hz, le_antisymm (hle _ (sub hz) j) (hn z hz)⟩)
+        exact (Finset.mem_erase.mp hj).1 (h.facet_injective he))
+    obtain ⟨y,hy,hyi⟩ := slack i
+    obtain ⟨t,ht,hts⟩ := perturb330 x (x-y) _ hs
+    refine ⟨x + t • (x-y),?_,fun j hj => (hts j (by simp [hj])).le,?_⟩
+    · simp [Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_sub,
+        ((mem _).mp (sub hx)).2,((mem _).mp hy).2]
+    · have hxi : (A *ᵥ x) i = b i := (mem_face_set_iff.mp hx).2
+      rw [Matrix.mulVec_add,Matrix.mulVec_smul,Matrix.mulVec_sub]
+      simp only [Pi.add_apply,Pi.smul_apply,Pi.sub_apply,smul_eq_mul,hxi]
+      exact lt_add_of_pos_right _ (mul_pos ht (sub_pos.mpr hyi))
+
+theorem textbook_minimal_iff_structural330 (hne : P.Nonempty) :
+    TextbookMinimal330 P C d A b ↔ is_minimal_representation P C d A b :=
+  ⟨fun h => h.to_structural hne,fun h => h.to_textbook hne⟩
+
+end Structural330

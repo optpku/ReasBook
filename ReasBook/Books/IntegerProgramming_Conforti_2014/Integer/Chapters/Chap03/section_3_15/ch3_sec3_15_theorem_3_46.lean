@@ -239,7 +239,7 @@ theorem polyhedron_x_projection_eq_generator_inequalities
 /-- Theorem 3.46. Let
 `P = {(x, z) | A *ᵥ x + B *ᵥ z ≤ b}` and
 `C_P = {u | 0 ≤ u ∧ u ᵥ* B = 0}`.
-If `C_P` is pointed and `rays` is a representative family of its extreme rays up to `SameRay ℝ`,
+If `rays` is a representative family of its extreme rays up to `SameRay ℝ`,
 then the projection of `P` to the `x`-coordinates is exactly the set of `x` satisfying the
 inequalities `rays t ⬝ᵥ (A *ᵥ x) ≤ rays t ⬝ᵥ b` for all `t`. -/
 theorem polyhedron_x_projection_eq_extreme_ray_inequalities
@@ -248,7 +248,6 @@ theorem polyhedron_x_projection_eq_extreme_ray_inequalities
     (B : Matrix (Fin m) (Fin p) ℝ)
     (b : Fin m → ℝ)
     (rays : Fin q → Fin m → ℝ)
-    (h_pointed : is_pointed (polyhedron_projection_cone B))
     (h_rays_extreme :
       ∀ t : Fin q, IsExtremeRayOfCone (polyhedron_projection_cone B) (rays t))
     (h_extreme_rep :
@@ -258,5 +257,5 @@ theorem polyhedron_x_projection_eq_extreme_ray_inequalities
       {x : Fin n → ℝ | ∀ t : Fin q, rays t ⬝ᵥ (A *ᵥ x) ≤ rays t ⬝ᵥ b} := by
   have h_cone :=
     polyhedron_projection_cone_eq_cone_of_extreme_rays
-      B rays h_pointed h_rays_extreme h_extreme_rep
+      B rays (polyhedron_projection_cone_pointed B) h_rays_extreme h_extreme_rep
   exact polyhedron_x_projection_eq_generator_inequalities A B b rays h_cone

@@ -1206,3 +1206,47 @@ theorem hamiltonian_path_polytope_finrank_direction_affineSpan (n : ℕ) :
 #print axioms hamiltonian_path_polytope_finrank_direction_affineSpan
 
 end
+
+namespace Example321
+
+/-- Signed dimension on edge coordinates, with the empty-set convention of §3.4.2. -/
+noncomputable def dimension {n : ℕ} (P : Set (complete_graph_edges n → ℝ)) : ℤ := by
+  classical
+  exact if P.Nonempty then (Module.finrank ℝ (affineSpan ℝ P).direction : ℤ) else -1
+
+theorem nonempty (n : ℕ) : (hamiltonian_path_polytope n).Nonempty :=
+  ⟨_,subset_convexHull ℝ _ (Set.mem_range_self (Equiv.refl (Fin n)))⟩
+
+theorem small (n : ℕ) (hn : n < 2) : hamiltonian_path_polytope n = {0} := by
+  haveI : IsEmpty (complete_graph_edges n) :=
+    Fintype.card_eq_zero_iff.mp (by rw [card_complete_graph_edges]; exact Nat.choose_eq_zero_of_lt hn)
+  obtain ⟨x,hx⟩ := nonempty n
+  ext y
+  exact iff_of_true ((Subsingleton.elim x y) ▸ hx) (Set.mem_singleton_iff.mpr (Subsingleton.elim y 0))
+
+/-- The book's subtraction in ℤ, before truncating to a natural finrank. -/
+theorem signed_formula_iff (n : ℕ) :
+    dimension (hamiltonian_path_polytope n) = (Nat.choose n 2 : ℤ) - 1 ↔ 2 ≤ n := by
+  rw [dimension,if_pos (nonempty n),hamiltonian_path_polytope_finrank_direction_affineSpan]
+  rcases le_or_gt 2 n with h|h
+  · have := Nat.choose_pos h
+    omega
+  · rw [Nat.choose_eq_zero_of_lt h]
+    omega
+
+theorem boundary (n : ℕ) (hn : n = 0 ∨ n = 1) :
+    hamiltonian_path_polytope n = {0} ∧ dimension (hamiltonian_path_polytope n) = 0 ∧
+      (Nat.choose n 2 : ℤ) - 1 = -1 := by
+  have h : n < 2 := by omega
+  refine ⟨small n h,?_⟩
+  rw [dimension,if_pos (nonempty n),hamiltonian_path_polytope_finrank_direction_affineSpan,
+    Nat.choose_eq_zero_of_lt h]
+  simp
+
+/-- If a path convention admits no paths at all, its hull is empty,
+which differs from the singleton obtained from the empty ordering. -/
+theorem no_paths (n : ℕ) :
+    dimension (convexHull ℝ (∅ : Set (complete_graph_edges n → ℝ))) = -1 := by
+  rw [convexHull_empty,dimension,if_neg (Set.not_nonempty_empty)]
+
+end Example321

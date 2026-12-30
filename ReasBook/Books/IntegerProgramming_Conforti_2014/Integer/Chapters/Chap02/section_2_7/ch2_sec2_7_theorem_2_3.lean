@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_3.ch1_sec1_3_2_definition_1_17.PolynomialBound
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_11.ch3_sec3_11_example_3_36
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_7.ch3_sec3_7_example_3_21
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_3.ch3_sec3_3_theorem_3_7
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_6.ch3_sec3_6_definition_3_6_extra_1.MatrixPolyhedron
@@ -24,28 +25,7 @@ noncomputable section
 open Filter Asymptotics
 open scoped BigOperators Matrix
 
-/-- Helper for Theorem 2.3: swapping the endpoints does not change their cut-incidence value. -/
-theorem cut_incidence_value_symm {n : ℕ} (W : Finset (Fin n)) (u v : Fin n) :
-    (if (u ∈ W) = (v ∈ W) then (0 : ℝ) else 1) =
-      (if (v ∈ W) = (u ∈ W) then (0 : ℝ) else 1) := by
-  -- Both expressions test the same equality with its sides reversed.
-  by_cases huv : (u ∈ W) = (v ∈ W) <;> simp [huv, eq_comm]
-
-/-- Helper for Theorem 2.3: the incidence vector of the complete-graph cut determined by `W`. -/
-def cutIncidenceVector {n : ℕ} (W : Finset (Fin n)) : complete_graph_edges n → ℝ :=
-  fun e ↦
-    Sym2.lift
-      ⟨fun u v : Fin n ↦ if (u ∈ W) = (v ∈ W) then (0 : ℝ) else 1,
-        cut_incidence_value_symm W⟩
-      e.1
-
-/-- Helper for Theorem 2.3: a cut coordinate is one exactly when its endpoints are on opposite
-sides of the cut. -/
-theorem cutIncidenceVector_apply_pair {n : ℕ} (W : Finset (Fin n)) (u v : Fin n)
-    (h : ¬ (s(u, v) : Sym2 (Fin n)).IsDiag) :
-    cutIncidenceVector W ⟨s(u, v), h⟩ = if (u ∈ W) = (v ∈ W) then 0 else 1 := by
-  -- Evaluate the symmetric lift on the represented unordered pair.
-  simp [cutIncidenceVector]
+namespace Theorem23Coordinates
 
 /-- Helper for Theorem 2.3: every cut coordinate is either zero or one. -/
 lemma cutIncidenceVector_eq_zero_or_one {n : ℕ}
@@ -58,71 +38,8 @@ lemma cutIncidenceVector_eq_zero_or_one {n : ℕ}
       rw [cutIncidenceVector_apply_pair W u v he]
       by_cases huv : (u ∈ W) = (v ∈ W) <;> simp [huv]
 
-/-- Helper for Theorem 2.3: cut vectors form the source-facing family used by the later rooted-cut
-arguments. -/
-def cutVertices (n : ℕ) : Set (complete_graph_edges n → ℝ) :=
-  Set.range fun W : Finset (Fin n) ↦ cutIncidenceVector W
-
-/-- Helper for Theorem 2.3: every member of the cut-vector family is pointwise zero or one. -/
-lemma cutVertices_subset_zero_one_box {n : ℕ} :
-    cutVertices n ⊆ {x : complete_graph_edges n → ℝ | ∀ e, x e = 0 ∨ x e = 1} := by
-  intro x hx e
-  obtain ⟨W, rfl⟩ := hx
-  -- Apply the pointwise cut-coordinate dichotomy.
-  exact cutIncidenceVector_eq_zero_or_one W e
-
-/-- Helper for Theorem 2.3: an edge value is the xor of its two root-edge values. -/
-lemma cutIncidenceVector_apply_pair_eq_of_root_values {n : ℕ} (W : Finset (Fin n))
-    {r u v : Fin n} (hru : r ≠ u) (hrv : r ≠ v) (huv : u ≠ v) :
-    cutIncidenceVector W ⟨s(u, v), by simpa [Sym2.mk_isDiag_iff] using huv⟩ =
-      if cutIncidenceVector W
-            ⟨s(r, u), by simpa [Sym2.mk_isDiag_iff] using hru⟩ =
-          cutIncidenceVector W
-            ⟨s(r, v), by simpa [Sym2.mk_isDiag_iff] using hrv⟩ then
-        0
-      else
-        1 := by
-  -- Evaluate the three cut coordinates and split on the three endpoint memberships.
-  rw [cutIncidenceVector_apply_pair W u v]
-  rw [cutIncidenceVector_apply_pair W r u]
-  rw [cutIncidenceVector_apply_pair W r v]
-  by_cases hr : r ∈ W <;> by_cases hu : u ∈ W <;> by_cases hv : v ∈ W <;>
-    simp [hr, hu, hv]
-
-/-- Helper for Theorem 2.3: the edge from the distinguished root to a successor is non-diagonal. -/
-lemma rootEdge_not_diag {n : ℕ} (u : Fin n) :
-    ¬ (s((0 : Fin (n + 1)), u.succ) : Sym2 (Fin (n + 1))).IsDiag := by
-  -- A successor is never the root.
-  simp [Sym2.mk_isDiag_iff, eq_comm, Fin.succ_ne_zero]
-
-/-- Helper for Theorem 2.3: the edge from the distinguished root to `u.succ`. -/
-def rootEdge {n : ℕ} (u : Fin n) : complete_graph_edges (n + 1) :=
-  ⟨s((0 : Fin (n + 1)), u.succ), rootEdge_not_diag u⟩
-
-/-- Helper for Theorem 2.3: distinct successors determine a non-diagonal edge. -/
-lemma succPairEdge_not_diag {n : ℕ} {u v : Fin n} (huv : u ≠ v) :
-    ¬ (s(u.succ, v.succ) : Sym2 (Fin (n + 1))).IsDiag := by
-  -- Injectivity of `Fin.succ` transports endpoint distinctness.
-  rw [Sym2.mk_isDiag_iff]
-  exact fun h ↦ huv (Fin.succ_injective _ h)
-
-/-- Helper for Theorem 2.3: the edge between two distinct successor vertices. -/
-def succPairEdge {n : ℕ} (u v : Fin n) (huv : u ≠ v) : complete_graph_edges (n + 1) :=
-  ⟨s(u.succ, v.succ), succPairEdge_not_diag huv⟩
-
-/-- Helper for Theorem 2.3: a successor-pair coordinate is the xor of the corresponding root-edge
-coordinates. -/
-lemma cutIncidenceVector_apply_succPair_eq_of_root_values {n : ℕ}
-    (W : Finset (Fin (n + 1))) {u v : Fin n} (huv : u ≠ v) :
-    cutIncidenceVector W (succPairEdge u v huv) =
-      if cutIncidenceVector W (rootEdge u) = cutIncidenceVector W (rootEdge v) then 0 else 1 := by
-  -- Specialize the root-xor formula at the distinguished vertex `0`.
-  simpa [succPairEdge, rootEdge] using
-    (cutIncidenceVector_apply_pair_eq_of_root_values W
-      (r := (0 : Fin (n + 1))) (u := u.succ) (v := v.succ)
-      (Ne.symm (Fin.succ_ne_zero u))
-      (Ne.symm (Fin.succ_ne_zero v))
-      (fun h ↦ huv (Fin.succ_injective _ h)))
+/- The standalone LinearFunctional module also exports Fin-indexed versions.
+Keep the helpers for general finite coordinate types in their own namespace. -/
 
 /-- Helper for Theorem 2.3: the coefficient vector `c` defines the linear functional
 `x ↦ c ⬝ᵥ x` on a finite coordinate space. -/
@@ -397,6 +314,10 @@ lemma add_mem_travelingSalesmanDegreeConstraintSet_of_incident_sum_zero
     _ = 2 + 0 := by rw [hx i, hw i]
     _ = 2 := by ring
 
+end Theorem23Coordinates
+
+open Theorem23Coordinates
+
 /-- The canonical `Fin`-coordinate view of `travelingSalesmanPolytope n`, obtained by reindexing
 the native edge-coordinate space along `Fintype.equivFin (complete_graph_edges n)`. -/
 noncomputable def travelingSalesmanPolytopeReindexed (n : ℕ) :
@@ -454,29 +375,28 @@ lemma travelingSalesmanPolytopeReindexed_isPolytope (n : ℕ) :
   simpa [travelingSalesmanPolytopeReindexed, e] using
     isPolytope_image_continuousLinearEquiv e hnative
 
-/-- Helper for Theorem 2.3: the subtour-elimination left-hand side is the cut-incidence dot
-product. Keeping this owner local avoids the broken Chapter 7 import chain while preserving the
-proof surface used later in the file. -/
-def subtour_elimination_value
+/-- Use the dot product representation in Chapter 2. Chapter 7 also supplies
+the equality with the sum over the cut. -/
+def Theorem23Coordinates.subtour_elimination_value
     {n : ℕ} (S : Finset (Fin n)) (x : complete_graph_edges n → ℝ) : ℝ :=
   cutIncidenceVector S ⬝ᵥ x
 
 /-- Helper for Theorem 2.3: `subtour_elimination_value` unfolds to the corresponding cut-incidence
 dot product. -/
-theorem subtour_elimination_value_eq_dotProduct
+theorem Theorem23Coordinates.subtour_elimination_value_eq_dotProduct
     {n : ℕ} (S : Finset (Fin n)) (x : complete_graph_edges n → ℝ) :
     subtour_elimination_value S x = cutIncidenceVector S ⬝ᵥ x :=
   rfl
 
 /-- Helper for Theorem 2.3: the subtour face is the traveling-salesman equality face cut out by
 the canonical cut functional. -/
-def subtour_elimination_face (n : ℕ) (S : Finset (Fin n)) :
+def Theorem23Coordinates.subtour_elimination_face (n : ℕ) (S : Finset (Fin n)) :
     Set (complete_graph_edges n → ℝ) :=
   {x | x ∈ travelingSalesmanPolytope n ∧ subtour_elimination_value S x = 2}
 
 /-- Helper for Theorem 2.3: membership in the subtour face means TSP membership together with
 equality in the cut-incidence equation. -/
-theorem mem_subtour_elimination_face_iff
+theorem Theorem23Coordinates.mem_subtour_elimination_face_iff
     {n : ℕ} (S : Finset (Fin n)) (x : complete_graph_edges n → ℝ) :
     x ∈ subtour_elimination_face n S ↔
       x ∈ travelingSalesmanPolytope n ∧ subtour_elimination_value S x = 2 :=
@@ -484,7 +404,7 @@ theorem mem_subtour_elimination_face_iff
 
 /-- Helper for Theorem 2.3: the subtour face can also be read as the equality set of the negated
 cut-incidence inequality. -/
-theorem mem_subtour_elimination_face_iff_neg_cutIncidence
+theorem Theorem23Coordinates.mem_subtour_elimination_face_iff_neg_cutIncidence
     {n : ℕ} (S : Finset (Fin n)) (x : complete_graph_edges n → ℝ) :
     x ∈ subtour_elimination_face n S ↔
       x ∈ travelingSalesmanPolytope n ∧ (-cutIncidenceVector S) ⬝ᵥ x = -2 := by
@@ -2658,7 +2578,7 @@ private lemma subtourCut_existsNormalizingDirection
 /-- Helper for Theorem 2.3: the subtour equality face is a facet whenever the corresponding
 subtour inequality is facet-defining. This local owner replaces the broken transitive import edge
 from Chapter 7. -/
-theorem subtour_elimination_face_isFacetOf
+theorem Theorem23Coordinates.subtour_elimination_face_isFacetOf
     {n : ℕ}
     (hn : 4 ≤ n)
     (S : Finset (Fin n))

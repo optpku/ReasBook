@@ -6,7 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_definition_3_8_extra_3
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_8_1.ch4_sec4_8_1_theorem_4_34.LinearForm
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_8_1.ch4_sec4_8_1_theorem_4_34
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_8_1.ch4_sec4_8_1_proposition_4_33
 
 open scoped BigOperators Matrix
@@ -22,6 +22,13 @@ open scoped BigOperators Matrix
 section Exercise721
 
 variable {n : ℕ}
+
+namespace Facet721
+@[simp] private lemma zeroAux721 (b : Fin n → ℚ) (r : ℝ) (s : List (Fin n)) :
+    mixingInequalityTypeOneCoeffAux b r s 0 = 0 := by
+  induction s generalizing r with
+  | nil => rfl
+  | cons i l ih => simp [mixingInequalityTypeOneCoeffAux, Ne.symm (Fin.succ_ne_zero i), ih]
 
 /-- Helper for `remote integer-programming sorry cleanup
 Integer/Chapters/Chap07/section_7_7/ch7_sec7_7_exercise_7_21.lean`: the recursive floor
@@ -77,17 +84,6 @@ private noncomputable def chap4MixingInequalityTypeOneCoeffAux
       fun j ↦
         (if j = i.succ then -(mixingFractionalPart b i - prev) else 0) +
           chap4MixingInequalityTypeOneCoeffAux b (mixingFractionalPart b i) is j
-
-/-- Helper for `remote integer-programming sorry cleanup
-Integer/Chapters/Chap07/section_7_7/ch7_sec7_7_exercise_7_21.lean`: a list of indices is
-admissible for the mixing inequalities when it is nonempty, strictly increasing, and has strictly
-increasing positive fractional parts. -/
-def IsMixingIndexSequence (b : Fin n → ℚ) : List (Fin n) → Prop
-  | [] => False
-  | i :: is =>
-      0 < mixingFractionalPart b i ∧
-        (i :: is).IsChain (· < ·) ∧
-        (i :: is).IsChain (fun j k ↦ mixingFractionalPart b j < mixingFractionalPart b k)
 
 /-- Helper for `remote integer-programming sorry cleanup
 Integer/Chapters/Chap07/section_7_7/ch7_sec7_7_exercise_7_21.lean`: the source mixing
@@ -1768,7 +1764,7 @@ private lemma typeOneContainingFaceFunctional_eq_smulCoeff
           (mixingInequalityTypeOneRhs b (first :: tail)) ⊆
         face_set (mixingHull b) d β) :
     d = (-d 0) • mixingInequalityTypeOneCoeff b (first :: tail) := by
-  rcases hsSeq with ⟨hfirst_pos, hindexChain, hfracChain⟩
+  have ⟨hfirst_pos, hindexChain, hfracChain⟩ := hsSeq
   have hxZeroFace :
       mixingSliceWitness b 0 ∈
         face_set
@@ -1803,12 +1799,13 @@ private lemma typeOneContainingFaceFunctional_eq_smulCoeff
     symm
     calc
       ((-d 0) • mixingInequalityTypeOneCoeff b (first :: tail)) 0 = (-d 0) * (-1 : ℝ) := by
-        simp [mixingInequalityTypeOneCoeff, smul_eq_mul]
+        simp [mixingInequalityTypeOneCoeff, smul_eq_mul, zeroAux721, Ne.symm (Fin.succ_ne_zero first)]
       _ = d 0 := by ring
   · intro i
     by_cases his : i ∈ first :: tail
-    · rcases List.mem_cons.mp his with rfl | hiTail
-      · have hxFirstFace :
+    · rcases List.mem_cons.mp his with hiFirst | hiTail
+      · subst i
+        have hxFirstFace :
             mixingSliceWitness b (mixingFractionalPart b first) ∈
               face_set
                 (mixingHull b)
@@ -1868,7 +1865,7 @@ private lemma typeOneContainingFaceFunctional_eq_smulCoeff
                 (mixingInequalityTypeOneRhs b (first :: tail)) := by
           simpa using
             mixingSliceWitness_mem_mixingInequalityTypeOne_face_of_mem b (first :: tail) hsSeq
-              (by simp)
+              his
         have hxPrevG :
             mixingSliceWitness b (mixingFractionalPart b prev) ∈ face_set (mixingHull b) d β :=
           hsubsetFace hxPrevFace
@@ -1886,7 +1883,7 @@ private lemma typeOneContainingFaceFunctional_eq_smulCoeff
                     symm
                     simpa [hsplit] using
                       mixingSliceWitnessAdjacentSelectedStep_dot_eq_of_offSupportZero b pre prev i
-                        suffix hsAdj hoff
+                        suffix hsAdj (d := d) (by rw [← hsplit]; exact hoff)
             _ = 0 := by
               simpa using faceSet_dot_sub_eq_zero_of_two_mem hxCurrG hxPrevG
         have hdCurr :
@@ -1980,7 +1977,10 @@ lemma mixingInequalityTypeOne_face_eq_of_subset_proper_face
               obtain ⟨x, hxGmem⟩ := hG_nonempty
               have hβ_zero : β = 0 := by
                 -- Any point on the face forces the rhs to vanish once the exposing vector is zero.
-                simpa [hd_zero] using ((mem_face_set_iff.mp (by simpa [hG_eq] using hxGmem)).2).symm
+                rw [hG_eq] at hxGmem
+                have h := (mem_face_set_iff.mp hxGmem).2
+                rw [hd_zero, zero_dotProduct] at h
+                exact h.symm
               have hG_all :
                   G = mixingHull b := by
                 -- The zero functional cuts out the whole polyhedron.
@@ -1998,7 +1998,7 @@ lemma mixingInequalityTypeOne_face_eq_of_subset_proper_face
                 _ =
                     ((-d 0) • mixingInequalityTypeOneCoeff b (first :: tail)) ⬝ᵥ
                       mixingSliceWitness b 0 := by
-                        rw [hd_eq]
+                        exact congrArg (fun a => a ⬝ᵥ _) hd_eq
                 _ =
                     (-d 0) *
                       (mixingInequalityTypeOneCoeff b (first :: tail) ⬝ᵥ
@@ -2017,7 +2017,7 @@ lemma mixingInequalityTypeOne_face_eq_of_subset_proper_face
                     (mixingHull b)
                     ((-d 0) • mixingInequalityTypeOneCoeff b (first :: tail))
                     ((-d 0) * mixingInequalityTypeOneRhs b (first :: tail)) := by
-                      rw [hd_eq, hβ_eq]
+                      exact congrArg₂ (face_set (mixingHull b)) hd_eq hβ_eq
               _ =
                   face_set
                     (mixingHull b)
@@ -2155,7 +2155,7 @@ private lemma chap4MixingInequalityTypeOneSumAux_last_le_sliceWitness
                   exact mixingFractionalPart_le_of_mem_chain b hchain hk_tail
                 linarith
             have htel :=
-              chap4MixingInequalityTypeOneSumAux_eq_last_sub_prev_of_all_gt
+              mixingInequalityTypeOneSumAux_eq_last_sub_prev_of_all_gt
                 (b := b) hc_nonneg hc_lt_one (prev := prev) (s := i :: is) hall_gt hchain
             cases hrev : (i :: is).reverse with
             | nil =>
@@ -2643,7 +2643,7 @@ lemma mixingInequalitiesRegion_subset_exercise_3_29_polyhedron
     have hsum_single :
         chap4MixingInequalityTypeOneSum b [i] x =
           mixingFractionalPart b i * (x i.succ - (⌊b i⌋ : ℝ)) := by
-      simp [mixingInequalityTypeOneSum, chap4MixingInequalityTypeOneSumAux]
+      simp [chap4MixingInequalityTypeOneSum, chap4MixingInequalityTypeOneSumAux]
     have hsrc :
         mixingFractionalPart b i ≤
           x 0 + (mixingFractionalPart b i) * (x i.succ - (⌊b i⌋ : ℝ)) +
@@ -3532,7 +3532,7 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
           (mixingInequalityTypeTwoRhs b (first :: tail)) ⊆
         face_set (mixingHull b) d β) :
     d = (-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail) := by
-  rcases hsSeq with ⟨hfirst_pos, hindexChain, hfracChain⟩
+  have ⟨hfirst_pos, hindexChain, hfracChain⟩ := hsSeq
   have hxFirstFace :
       mixingSliceWitness b (mixingFractionalPart b first) ∈
         face_set
@@ -3620,7 +3620,7 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
               (mixingInequalityTypeTwoRhs b (first :: tail)) := by
         simpa using
           mixingSliceWitness_mem_mixingInequalityTypeTwo_face_of_mem b (first :: tail) hsSeq
-            (by simp)
+            (by simp [hiTail])
       have hxPrevG :
           mixingSliceWitness b (mixingFractionalPart b prev) ∈ face_set (mixingHull b) d β :=
         hsubsetFace hxPrevFace
@@ -3638,7 +3638,7 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
                   symm
                   simpa [hsplit] using
                     mixingSliceWitnessAdjacentSelectedStep_dot_eq_of_offSupportZero b pre prev i
-                      suffix hsAdj hoff
+                      suffix hsAdj (d := d) (by rw [← hsplit]; exact hoff)
           _ = 0 := by
             simpa using faceSet_dot_sub_eq_zero_of_two_mem hxCurrG hxPrevG
       have hdCurr : d i.succ = (mixingFractionalPart b i - mixingFractionalPart b prev) * d 0 := by
@@ -3686,11 +3686,11 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
   · symm
     calc
       ((-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) 0 = (-d 0) * (-1 : ℝ) := by
-        simp [mixingInequalityTypeTwoCoeff, hrev, mixingInequalityTypeOneCoeff, smul_eq_mul]
+        simp [mixingInequalityTypeTwoCoeff, hrev, mixingInequalityTypeOneCoeff, smul_eq_mul, zeroAux721, Ne.symm (Fin.succ_ne_zero first)]
       _ = d 0 := by ring
   · intro i
     by_cases hiFirst : i = first
-    · subst hiFirst
+    · subst i
       have hscaled_ray_zero :
           ((-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) ⬝ᵥ
               exercise_3_29_ray (0 : Fin (n + 1)) = 0 := by
@@ -3711,7 +3711,6 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
               (d - (-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) k.succ =
             (d - (-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) first.succ := by
         rw [Fintype.sum_eq_single first]
-        · rfl
         · intro k hk
           have hk_eq :
               d k.succ = ((-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) k.succ :=
@@ -3726,10 +3725,10 @@ private lemma typeTwoContainingFaceFunctional_eq_smulCoeff
           ring
         have hhead_zero :
             (d - (-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) 0 = 0 := by
-          simp [mixingInequalityTypeTwoCoeff, hrev, mixingInequalityTypeOneCoeff, smul_eq_mul]
+          simp [mixingInequalityTypeTwoCoeff, hrev, mixingInequalityTypeOneCoeff, smul_eq_mul, zeroAux721, Ne.symm (Fin.succ_ne_zero first)]
         rw [dotProduct_exercise_3_29_ray_zero, hsum_rest, hhead_zero] at hdiff_ray_zero
         linarith
-      linarith
+      exact sub_eq_zero.mp hfirst_zero
     · exact hsucc_eq_of_ne_first hiFirst
 
 /-- Helper for Exercise 7.21: any proper face containing the equality set of mixing inequality
@@ -3800,7 +3799,10 @@ lemma mixingInequalityTypeTwo_face_eq_of_subset_proper_face
               obtain ⟨x, hxGmem⟩ := hG_nonempty
               have hβ_zero : β = 0 := by
                 -- Any point on the face forces the rhs to vanish once the exposing vector is zero.
-                simpa [hd_zero] using ((mem_face_set_iff.mp (by simpa [hG_eq] using hxGmem)).2).symm
+                rw [hG_eq] at hxGmem
+                have h := (mem_face_set_iff.mp hxGmem).2
+                rw [hd_zero, zero_dotProduct] at h
+                exact h.symm
               have hG_all :
                   G = mixingHull b := by
                 -- The zero functional cuts out the whole polyhedron.
@@ -3819,7 +3821,7 @@ lemma mixingInequalityTypeTwo_face_eq_of_subset_proper_face
                 _ =
                     ((-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail)) ⬝ᵥ
                       mixingSliceWitness b (mixingFractionalPart b first) := by
-                        rw [hd_eq]
+                        exact congrArg (fun a => a ⬝ᵥ _) hd_eq
                 _ =
                     (-d 0) *
                       (mixingInequalityTypeTwoCoeff b (first :: tail) ⬝ᵥ
@@ -3838,7 +3840,7 @@ lemma mixingInequalityTypeTwo_face_eq_of_subset_proper_face
                     (mixingHull b)
                     ((-d 0) • mixingInequalityTypeTwoCoeff b (first :: tail))
                     ((-d 0) * mixingInequalityTypeTwoRhs b (first :: tail)) := by
-                      rw [hd_eq, hβ_eq]
+                      exact congrArg₂ (face_set (mixingHull b)) hd_eq hβ_eq
               _ =
                   face_set
                     (mixingHull b)
@@ -3890,5 +3892,19 @@ theorem exercise_7_21_mixing_inequality_4_30_facet_defining
   -- Route correction: the facet assembly is complete; the remaining work is isolated in the
   -- maximal-face lemma for containing proper faces.
   simpa [P, F] using mixingInequalityTypeTwo_face_eq_of_subset_proper_face b s hs hG hsubset
+
+end Facet721
+
+theorem exercise_7_21_mixing_inequality_4_29_facet_defining
+    (b : Fin n → ℚ) (s : List (Fin n)) (hs : IsMixingIndexSequence b s) :
+    facet_defining_inequality (mixingHull b)
+      (mixingInequalityTypeOneCoeff b s) (mixingInequalityTypeOneRhs b s) :=
+  Facet721.exercise_7_21_mixing_inequality_4_29_facet_defining b s hs
+
+theorem exercise_7_21_mixing_inequality_4_30_facet_defining
+    (b : Fin n → ℚ) (s : List (Fin n)) (hs : IsMixingIndexSequence b s) :
+    facet_defining_inequality (mixingHull b)
+      (mixingInequalityTypeTwoCoeff b s) (mixingInequalityTypeTwoRhs b s) :=
+  Facet721.exercise_7_21_mixing_inequality_4_30_facet_defining b s hs
 
 end Exercise721

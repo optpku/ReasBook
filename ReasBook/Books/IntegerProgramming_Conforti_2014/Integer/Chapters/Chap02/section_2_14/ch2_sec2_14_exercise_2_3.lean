@@ -8,6 +8,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 module
 
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Set.Card
 public import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap02.section_2_2.ch2_sec2_2_definition_2_4.Cover
 
@@ -104,5 +105,15 @@ theorem exercise_2_3_unit_weight_knapsack_minimal_covers_card
   -- Count the fixed-cardinality powerset using the standard binomial formula.
   rw [hCovers, Set.ncard_coe_finset, Finset.card_powersetCard,
     Finset.card_univ, Fintype.card_fin]
+
+/-- Exponential growth in the number of variables n = 2m, even after
+dividing the number of all subsets by the polynomial factor m. -/
+theorem exercise_2_3_growth (m : ℕ) (hm : 4 ≤ m) :
+    2 ^ (2 * m) < m * {C : Finset (Fin (2 * m)) |
+        IsMinimalKnapsackCover
+          (exercise_2_3_unit_weight_knapsack_weights m)
+          (exercise_2_3_unit_weight_knapsack_capacity m) C}.ncard := by
+  rw [exercise_2_3_unit_weight_knapsack_minimal_covers_card m (by omega), pow_mul]
+  exact Nat.four_pow_lt_mul_centralBinom m hm
 
 end

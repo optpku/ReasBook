@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import Mathlib
 import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.List.Count
@@ -192,5 +193,160 @@ theorem exercise_9_20_enumeration_tree_size_with_isomorphism_pruning
     (n : ℕ) :
     (exercise_9_20_isomorphism_pruned_nodes n).card = (n / 2 + 1) * (n / 2 + 3) := by
   simpa using exercise_9_20_isomorphism_pruned_nodes_card n
+
+end Exercise920
+
+namespace Exercise920
+
+/-- Even the next level after floor(n/2) is present. -/
+theorem real_exponent_bound (n : ℕ) (ho : Odd n)
+    {nodes : Finset Exercise920PartialAssignment}
+    (ht : IsExercise920VariableBranchingTreeWithoutIsomorphismPruning n nodes) :
+    (2:ℝ) ^ ((n:ℝ)/2) ≤ (nodes.card : ℝ) := by
+  obtain ⟨k,rfl⟩ := ho
+  have hk : (2*k+1)/2 = k := by omega
+  have hsub : (Finset.univ.image (fun f : Fin (k+1) → Bool => List.ofFn f)) ⊆ nodes := by
+    rintro σ hσ
+    obtain ⟨f,_,rfl⟩ := Finset.mem_image.mp hσ
+    generalize he : List.ofFn f = l
+    have hl : l.length = k+1 := by simp [← he]
+    induction l using List.reverseRecOn with
+    | nil => simp at hl
+    | append_singleton l b _ =>
+      have hlen : l.length = k := by simpa using hl
+      have hmem := exercise_9_20_shallow_partial_assignments_survive _ (odd_two_mul_add_one k)
+        ht (σ := l) (by omega)
+      have hop : exercise_9_20_lp_relaxation_still_open (2*k+1) l :=
+        ⟨(List.count_le_length).trans (by omega),(List.count_le_length).trans (by omega),by omega⟩
+      cases b
+      · exact (ht.2 hmem hop).1
+      · exact (ht.2 hmem hop).2
+  have hh := Finset.card_le_card hsub
+  rw [exercise_9_20_binary_lists_of_length_card] at hh
+  calc
+    _ ≤ (2:ℝ) ^ ((k+1:ℕ):ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by push_cast; linarith)
+    _ = (2:ℝ) ^ (k+1) := Real.rpow_natCast _ _
+    _ ≤ _ := by exact_mod_cast hh
+
+/-- LP at a node with a ones, b zeros, r free coordinates. -/
+def zeroRelaxation (a r n : ℕ) : Prop :=
+  ∃ x : Fin r → ℝ, (∀ i, 0 ≤ x i ∧ x i ≤ 1) ∧ 2 * ((a:ℝ) + ∑ i, x i) = n
+
+theorem lp_criterion {a b r k : ℕ} (hs : a+b+r = 2*k+1) :
+    zeroRelaxation a r (2*k+1) ↔ a ≤ k ∧ b ≤ k := by
+  have he : (a:ℝ)+b+r = 2*k+1 := by exact_mod_cast hs
+  constructor
+  · rintro ⟨x,hx,hh⟩
+    have lo := Finset.sum_nonneg (s := Finset.univ) (fun i _ => (hx i).1)
+    have hi := Finset.sum_le_sum (s := Finset.univ) (fun i _ => (hx i).2)
+    simp at hi
+    push_cast at hh
+    have ha : (a:ℝ) < k+1 := by linarith
+    have hb : (b:ℝ) < k+1 := by linarith
+    exact ⟨Nat.le_of_lt_succ (by exact_mod_cast ha), Nat.le_of_lt_succ (by exact_mod_cast hb)⟩
+  · rintro ⟨ha,hb⟩
+    have hr : (0:ℝ) < r := by exact_mod_cast (show 0 < r by omega)
+    have h₁ : (a:ℝ) ≤ k := by exact_mod_cast ha
+    have h₂ : (b:ℝ) ≤ k := by exact_mod_cast hb
+    refine ⟨fun _ => ((k:ℝ)+1/2-a)/r,fun i => ⟨div_nonneg (by linarith) hr.le,
+      (div_le_iff₀ hr).mpr (by linarith)⟩,?_⟩
+    simp [mul_div_cancel₀ _ hr.ne']
+    <;> linarith
+
+/-- Branch from each surviving count pair and merge identical pairs. -/
+inductive Visit (k : ℕ) : ℕ → ℕ → Prop
+  | root : Visit k 0 0
+  | one {a b} : Visit k a b → a ≤ k → b ≤ k → Visit k (a+1) b
+  | zero {a b} : Visit k a b → a ≤ k → b ≤ k → Visit k a (b+1)
+
+theorem visit_iff (k a b : ℕ) :
+    Visit k a b ↔ (a,b) ∈ exercise_9_20_isomorphism_pruned_nodes (2*k+1) := by
+  have e : (2*k+1)/2 = k := by omega
+  simp [exercise_9_20_isomorphism_pruned_nodes,e,Finset.mem_erase,ne_eq,
+    Prod.mk.injEq,Finset.mem_product,Finset.mem_range]
+  constructor
+  · intro h
+    induction h <;> omega
+  · intro h
+    have inside (i j : ℕ) (hi : i ≤ k) (hj : j ≤ k) : Visit k i j := by
+      induction j with
+      | zero =>
+        induction i with
+        | zero => exact .root
+        | succ i ih => exact .one (ih (by omega)) (by omega) hj
+      | succ j ih => exact .zero (ih (by omega)) hi (by omega)
+    by_cases ha : a ≤ k
+    · by_cases hb : b ≤ k
+      · exact inside a b ha hb
+      · rw [show b=k+1 by omega]; exact .zero (inside a k ha le_rfl) ha le_rfl
+    · have hb : b ≤ k := by omega
+      rw [show a=k+1 by omega]; exact .one (inside k b le_rfl hb) le_rfl hb
+
+theorem visit_count (k : ℕ) :
+    ∃ nodes : Finset (ℕ × ℕ), (∀ a b, (a,b) ∈ nodes ↔ Visit k a b) ∧
+      nodes.card = (k+1)*(k+3) := by
+  refine ⟨exercise_9_20_isomorphism_pruned_nodes (2*k+1),fun a b => (visit_iff k a b).symm,?_⟩
+  rw [exercise_9_20_isomorphism_pruned_nodes_card,show (2*k+1)/2 = k by omega]
+
+end Exercise920
+
+namespace Exercise920
+
+/-- Paths before identification. A step appends one decision to an open LP node. -/
+inductive Path (k : ℕ) : List Bool → Prop
+  | root : Path k []
+  | child {p} : Path k p → exercise_9_20_lp_relaxation_still_open (2*k+1) p →
+      ∀ b, Path k (p ++ [b])
+
+theorem counts (p : List Bool) : p.count true + p.count false = p.length := by
+  induction p with
+  | nil => rfl
+  | cons b p ih => cases b <;> simp <;> omega
+
+theorem perm_iff (p q : List Bool) :
+    p.Perm q ↔ p.count true = q.count true ∧ p.count false = q.count false := by
+  rw [List.perm_iff_count]
+  exact ⟨fun h => ⟨h true,h false⟩,fun h b => by cases b; exact h.2; exact h.1⟩
+
+theorem path_open (k : ℕ) (p : List Bool) :
+    exercise_9_20_lp_relaxation_still_open (2*k+1) p ↔
+      p.count true ≤ k ∧ p.count false ≤ k := by
+  unfold exercise_9_20_lp_relaxation_still_open
+  have := counts p
+  omega
+
+theorem path_iff_visit (k a b : ℕ) :
+    Visit k a b ↔ ∃ p, Path k p ∧ p.count true = a ∧ p.count false = b := by
+  constructor
+  · intro h
+    induction h with
+    | root => exact ⟨[],.root,rfl,rfl⟩
+    | one _ ha hb ih =>
+      obtain ⟨p,hp,rfl,rfl⟩ := ih
+      exact ⟨_,.child hp ((path_open _ _).mpr ⟨ha,hb⟩) true,by simp,by simp⟩
+    | zero _ ha hb ih =>
+      obtain ⟨p,hp,rfl,rfl⟩ := ih
+      exact ⟨_,.child hp ((path_open _ _).mpr ⟨ha,hb⟩) false,by simp,by simp⟩
+  · rintro ⟨p,hp,rfl,rfl⟩
+    induction hp with
+    | root => exact .root
+    | child _ h d ih =>
+      obtain ⟨ha,hb⟩ := (path_open _ _).mp h
+      cases d
+      · simpa using Visit.zero ih ha hb
+      · simpa using Visit.one ih ha hb
+
+theorem integer_gap {k a : ℕ} {z : ℝ} (hz : 0 ≤ z) (he : 2*(a:ℝ)+z=2*k+1) :
+    1 ≤ z := by
+  have h : (a:ℝ) < k+1 := by linarith
+  have ha : a < k+1 := by exact_mod_cast h
+  have hl : (a:ℝ) ≤ k := by exact_mod_cast Nat.le_of_lt_succ ha
+  linarith
+
+theorem pruned_count (k : ℕ) :
+    ∃ s : Finset (ℕ × ℕ), s.card = (k+1)*(k+3) ∧ ∀ a b,
+      (a,b) ∈ s ↔ ∃ p, Path k p ∧ p.count true = a ∧ p.count false = b := by
+  obtain ⟨s,hs,hc⟩ := visit_count k
+  exact ⟨s,hc,fun a b => (hs a b).trans (path_iff_visit k a b)⟩
 
 end Exercise920

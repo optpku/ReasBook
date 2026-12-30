@@ -2494,3 +2494,60 @@ theorem goemans_williamson_max_cut_ratio_gt
     (Matrix.toSym2Weight w) (Matrix.toSym2Weight_nonneg_of_isSymm w h_symm h_nonneg) hsdp_pos
 
 end Theorem103
+
+namespace Theorem103
+variable {n : ℕ}
+local notation "G" => (⊤ : SimpleGraph (Fin n))
+
+/-- A constant cut has value zero. The SDP dominates every cut. -/
+theorem sandwich (w : Sym2 (Fin n) → ℝ) :
+    0 ≤ max_cut_integer_value G w ∧
+    max_cut_integer_value G w ≤ goemans_williamson_value G w := by
+  constructor
+  · rw [max_cut_integer_value_eq_sSup]
+    apply le_csSup (maxCutNodeObjectiveValues_finite w).bddAbove
+    have h := boolPattern_maxCutNodeObjective_mem_values w (fun _ => false)
+    have hz : max_cut_node_objective G w (fun _ => 0) = 0 := by
+      unfold max_cut_node_objective
+      apply Finset.sum_eq_zero
+      intro e _
+      induction e using Sym2.ind with
+      | _ i j => simp
+    simpa [hz] using h
+  · rw [← max_cut_sdp'_value_eq_goemans_williamson_value]
+    exact max_cut_integer_value_le_max_cut_sdp'_value G w
+
+theorem zero_case (w : Sym2 (Fin n) → ℝ) (hz : goemans_williamson_value G w = 0) :
+    max_cut_integer_value G w = 0 ∧
+    ¬ max_cut_integer_value G w / goemans_williamson_value G w > (87856 : ℝ) / 100000 := by
+  obtain ⟨hl,hu⟩ := sandwich w
+  rw [hz] at hu ⊢
+  exact ⟨le_antisymm hu hl, by norm_num⟩
+
+theorem zero_weights : goemans_williamson_value G (fun _ => 0) = 0 := by
+  refine le_antisymm ?_ ((sandwich (n := n) (fun _ => 0)).1.trans (sandwich _).2)
+  rw [goemans_williamson_value_eq_sSup]
+  apply csSup_le (goemansWilliamsonObjectiveValues_nonempty _)
+  rintro _ ⟨X,_,rfl⟩
+  simp [goemans_williamson_objective]
+
+/-- Multiplication covers zero, while the strict ratio requires positive SDP value. -/
+theorem guarantee (w : Sym2 (Fin n) → ℝ) (hw : ∀ e, 0 ≤ w e) :
+    (87856 : ℝ) / 100000 * goemans_williamson_value G w ≤ max_cut_integer_value G w ∧
+    (max_cut_integer_value G w / goemans_williamson_value G w > (87856 : ℝ) / 100000 ↔
+      0 < goemans_williamson_value G w) := by
+  obtain ⟨hl,hu⟩ := sandwich w
+  rcases (hl.trans hu).eq_or_lt with hz | hp
+  · obtain ⟨hi,hr⟩ := zero_case w hz.symm
+    exact ⟨by rw [← hz,hi,mul_zero], iff_of_false hr (not_lt.mpr hz.ge)⟩
+  · have hr := goemans_williamson_max_cut_ratio_gt_of_sym2_nonneg w hw hp
+    exact ⟨((lt_div_iff₀ hp).mp hr).le,iff_of_true hr hp⟩
+
+theorem matrix_guarantee (w : Matrix (Fin n) (Fin n) ℝ)
+    (hs : w.IsSymm) (hw : ∀ i j, 0 ≤ w i j) :
+    let c := Matrix.toSym2Weight w
+    (87856 : ℝ) / 100000 * goemans_williamson_value G c ≤ max_cut_integer_value G c ∧
+    (max_cut_integer_value G c / goemans_williamson_value G c > (87856 : ℝ) / 100000 ↔
+      0 < goemans_williamson_value G c) :=
+  guarantee _ (Matrix.toSym2Weight_nonneg_of_isSymm w hs hw)
+end Theorem103

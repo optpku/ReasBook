@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_12.ch3_sec3_12_theorem_3_37
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_11.ch3_sec3_11_definition_3_11_extra_1
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_10.ch3_sec3_10_definition_3_10_extra_3
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_14.ch3_sec3_14_corollary_3_42
@@ -17,6 +18,7 @@ import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_1.ch
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_5_2.ch3_sec3_5_2_definition_3_5_2_extra_2
 
 open scoped BigOperators Matrix Pointwise
+open Exercise327
 
 /-- Helper for Exercise 3.37 (1): feasibility in the lifted `(x, λ, μ)` system attached to the
 vertex-ray presentation `(V, R)`. -/
@@ -140,7 +142,7 @@ lemma polyhedron_le_set_convex_local
       rw [← add_mul, hac, one_mul]
 
 /-- Helper for Exercise 3.37: every polyhedron is convex. -/
-lemma convex_of_is_polyhedron
+lemma convex_of_is_polyhedron_ex337
     {n : ℕ} {P : Set (Fin n → ℝ)} (hP : is_polyhedron P) :
     Convex ℝ P := by
   -- Unfold the polyhedral presentation and apply the matrix-inequality convexity lemma.
@@ -158,7 +160,7 @@ lemma matrix_mulVec_eq_sum_transposeColumns
 
 /-- Helper for Exercise 3.37: the pointed-cone hull of a set agrees with the generated cone of the
 same set. -/
-lemma pointedConeHull_eq_cone
+lemma pointedConeHull_eq_cone_ex337
     {n : ℕ} (S : Set (Fin n → ℝ)) :
     (PointedCone.hull ℝ S : Set (Fin n → ℝ)) = cone S :=
   rfl
@@ -172,89 +174,9 @@ lemma singleton_ray_hull_self_mem
   -- This is the tiny adapter missing from the local pointed-cone API layer.
   exact PointedCone.subset_hull (by simp)
 
-/-- Helper for Exercise 3.37: membership in `finitely_generated_cone rays` is exactly a
-nonnegative linear combination of the listed generators. -/
-lemma mem_finitely_generated_cone_iff
-    {n q : ℕ} {rays : Fin q → Fin n → ℝ} {x : Fin n → ℝ} :
-    x ∈ finitely_generated_cone rays ↔
-      ∃ μ : Fin q → ℝ, (∀ i : Fin q, 0 ≤ μ i) ∧ x = ∑ i, μ i • rays i := by
-  -- Rewrite to the canonical matrix-column cone and unpack its coefficient description.
-  have hcone :
-      finitely_generated_cone rays =
-        (matrix_cone (fun i j ↦ rays j i) : Set (Fin n → ℝ)) := by
-    calc
-      finitely_generated_cone rays = cone (Set.range rays) := rfl
-      _ = (PointedCone.hull ℝ (Set.range rays) : Set (Fin n → ℝ)) := by
-            symm
-            exact pointedConeHull_eq_cone (Set.range rays)
-      _ = (matrix_cone (fun i j ↦ rays j i) : Set (Fin n → ℝ)) := rfl
-  rw [hcone]
-  constructor
-  · intro hx
-    rcases mem_matrix_cone_iff.mp hx with ⟨μ, hμ_nonneg, hmul⟩
-    refine ⟨μ, hμ_nonneg, ?_⟩
-    ext i
-    have hcoord := congrArg (fun v ↦ v i) hmul
-    simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, mul_comm] using hcoord.symm
-  · rintro ⟨μ, hμ_nonneg, hsum⟩
-    refine mem_matrix_cone_iff.mpr ⟨μ, hμ_nonneg, ?_⟩
-    ext i
-    rw [hsum]
-    simp [Matrix.mulVec, dotProduct, Pi.smul_apply, mul_comm]
-
-/-- Helper for Exercise 3.37: a point belongs to the convex hull of a finite indexed family
-exactly when it has nonnegative barycentric coordinates summing to `1`. -/
-lemma mem_convexHull_range_iff_exists_barycentric_weights
-    {n p : ℕ} {v : Fin p → Fin n → ℝ} {x : Fin n → ℝ} :
-    x ∈ convexHull ℝ (Set.range v) ↔
-      ∃ lam : Fin p → ℝ, (∀ i : Fin p, 0 ≤ lam i) ∧
-        (∑ i, lam i = 1) ∧ x = ∑ i, lam i • v i := by
-  constructor
-  · intro hx
-    -- Convert the finite-support affine-combination witness into full `Fin p` barycentric
-    -- coordinates by extending the weights with `0` off the support.
-    rw [convexHull_range_eq_exists_affineCombination] at hx
-    rcases hx with ⟨s, w, hw_nonneg, hw_sum, hx⟩
-    let lam : Fin p → ℝ := Set.indicator (↑s) w
-    have hlam_nonneg : 0 ≤ lam := by
-      intro j
-      by_cases hj : j ∈ s
-      · simp [lam, hj, hw_nonneg j hj]
-      · simp [lam, hj]
-    have hlam_sum : ∑ i : Fin p, lam i = 1 := by
-      classical
-      have hsum' : ∑ i : Fin p, lam i = s.sum w := by
-        simpa [lam] using
-          (Finset.sum_indicator_subset w (by simp : s ⊆ Finset.univ))
-      rw [hsum']
-      exact hw_sum
-    have hx' : ∑ i : Fin p, lam i • v i = x := by
-      have hsub : s ⊆ Finset.univ := by
-        intro i hi
-        simp
-      have hs :
-          s.affineCombination ℝ v w =
-            Finset.univ.affineCombination ℝ v lam := by
-        classical
-        simpa [lam] using
-          (Finset.affineCombination_indicator_subset
-            (k := ℝ) (w := w) (p := v) hsub)
-      calc
-        ∑ i : Fin p, lam i • v i = Finset.univ.affineCombination ℝ v lam := by
-          symm
-          exact Finset.affineCombination_eq_linear_combination Finset.univ v lam hlam_sum
-        _ = s.affineCombination ℝ v w := hs.symm
-        _ = x := hx
-    exact ⟨lam, fun i ↦ hlam_nonneg i, hlam_sum, hx'.symm⟩
-  · rintro ⟨lam, hlam_nonneg, hlam_sum, hlamx⟩
-    -- Package the full-index barycentric coordinates directly as a convex-hull witness.
-    exact
-      mem_convexHull_of_exists_fintype lam v hlam_nonneg hlam_sum
-        (fun i ↦ Set.mem_range_self i) (by simpa using hlamx.symm)
-
 /-- Helper for Exercise 3.37: a nonzero vector on the same ray as a listed generator of
 `finitely_generated_cone rays` also lies in that cone. -/
-lemma sameRay_mem_finitely_generated_cone_of_mem_of_nonzero
+lemma sameRay_mem_finitely_generated_cone_of_mem_of_nonzero_ex337
     {n q : ℕ}
     {rays : Fin q → Fin n → ℝ}
     {x y : Fin n → ℝ}
@@ -265,38 +187,6 @@ lemma sameRay_mem_finitely_generated_cone_of_mem_of_nonzero
   -- The nonzero endpoint lets us rewrite `x` as a nonnegative scalar multiple of `y`.
   rcases hxy.exists_nonneg_right hy_nonzero with ⟨a, ha, rfl⟩
   exact cone_smul_mem hy ha
-
-/-- Helper for Exercise 3.37: the cone generated by `rays` is closed under adding a nonnegative
-multiple of another point of the same cone. -/
-lemma finitely_generated_cone_add_smul_mem
-    {n q : ℕ} (rays : Fin q → Fin n → ℝ)
-    {y r : Fin n → ℝ}
-    (hy : y ∈ finitely_generated_cone rays)
-    (hr : r ∈ finitely_generated_cone rays)
-    {a : ℝ} (ha : 0 ≤ a) :
-    y + a • r ∈ finitely_generated_cone rays := by
-  -- Expand both cone memberships into nonnegative coefficient families.
-  rcases (mem_finitely_generated_cone_iff.mp hy) with ⟨μ, hμ_nonneg, rfl⟩
-  rcases (mem_finitely_generated_cone_iff.mp hr) with ⟨ν, hν_nonneg, rfl⟩
-  refine mem_finitely_generated_cone_iff.mpr ⟨fun i ↦ μ i + a * ν i, ?_, ?_⟩
-  · -- The updated coefficients remain nonnegative.
-    intro i
-    exact add_nonneg (hμ_nonneg i) (mul_nonneg ha (hν_nonneg i))
-  · -- Distribute the new coefficients across the generating rays.
-    calc
-      (∑ i, μ i • rays i) + a • ∑ i, ν i • rays i
-          = (∑ i, μ i • rays i) + ∑ i, (a * ν i) • rays i := by
-              congr 1
-              rw [Finset.smul_sum]
-              apply Finset.sum_congr rfl
-              intro i hi
-              rw [smul_smul]
-      _ = ∑ i, (μ i • rays i + (a * ν i) • rays i) := by
-            rw [← Finset.sum_add_distrib]
-      _ = ∑ i, (μ i + a * ν i) • rays i := by
-            apply Finset.sum_congr rfl
-            intro i hi
-            rw [add_smul]
 
 /-- Helper for Exercise 3.37: every extreme ray of `P` lies in the cone generated by the listed
 representatives `Rᵀ` once those representatives cover all pointed extreme rays up to
@@ -326,7 +216,7 @@ lemma extremeRay_mem_listedCone
     exact subset_cone (Set.range Rᵀ) (Set.mem_range_self j)
   have hlisted_ne : Rᵀ j ≠ 0 := by
     exact extremeRay_ne_zero (IsExtremeRayOfPointedPolyhedron.isExtremeRay (hR_extreme j))
-  exact sameRay_mem_finitely_generated_cone_of_mem_of_nonzero hlisted_ne hsame hlisted_mem
+  exact sameRay_mem_finitely_generated_cone_of_mem_of_nonzero_ex337 hlisted_ne hsame hlisted_mem
 
 /-- Helper for Exercise 3.37: a nonnegative combination of extreme rays of `P` belongs to the
 cone generated by any listed representative family `Rᵀ` of those rays up to `SameRay ℝ`. -/
@@ -416,7 +306,7 @@ lemma listedVertexCombination_mem_polyhedron
       exact Set.mem_range_self i
     exact extremePoints_subset hvertex_mem
   -- Then use convexity of the ambient polyhedron.
-  exact convexHull_min hvertices_subset (convex_of_is_polyhedron hpolyhedron) hconv_mem
+  exact convexHull_min hvertices_subset (convex_of_is_polyhedron_ex337 hpolyhedron) hconv_mem
 
 /-- Helper for Exercise 3.37: a nonnegative combination of the listed extreme rays is a recession
 direction of `P`. -/
@@ -521,7 +411,7 @@ lemma existsListedVertexRayWeightDecompositionOfSplit
   -- Rewrite the ray part as a finite conic combination of extreme rays, then transport that
   -- combination to the listed representative family `Rᵀ`.
   have hrayPart_cone : rayPart ∈ cone {r | IsExtremeRayOfPolyhedron P r} := by
-    simpa [pointedConeHull_eq_cone] using hrayPart
+    simpa [pointedConeHull_eq_cone_ex337] using hrayPart
   rcases (mem_cone_iff.mp hrayPart_cone) with ⟨q', r, hr_source, hray_comb⟩
   rcases isConicCombination_iff.mp hray_comb with ⟨coeff, hcoeff_nonneg, hray_repr⟩
   have hr_extreme : ∀ j : Fin q', IsExtremeRayOfPolyhedron P (r j) := by
@@ -1494,7 +1384,7 @@ lemma sum_tight_implies_component_tight
 
 /-- Helper for Exercise 3.37: the direction of an equality face lies in the kernel of the
 exposing dot-product functional. -/
-lemma face_set_direction_le_dotProduct_ker
+lemma face_set_direction_le_dotProduct_ker_ex337
     {n : ℕ}
     {P : Set (Fin n → ℝ)}
     {α x₀ : Fin n → ℝ}
@@ -1707,7 +1597,7 @@ lemma common_facet_direction_eq_kernel_of_valid_inequality
   have hdir_le :
       (affineSpan ℝ (face_set (polyhedron_le_set A b) c δ)).direction ≤
         LinearMap.ker (dotProductStrongDual c).toLinearMap :=
-    face_set_direction_le_dotProduct_ker hx₀
+    face_set_direction_le_dotProduct_ker_ex337 hx₀
   have hc_ne : c ≠ 0 := by
     intro hc
     have hδ_zero : δ = 0 := by
@@ -2429,7 +2319,7 @@ lemma faceSet_codim_of_extremeRay_and_tightVertex
   have hdir_le :
       (affineSpan ℝ (face_set P α β)).direction ≤
         LinearMap.ker (dotProductStrongDual α).toLinearMap :=
-    face_set_direction_le_dotProduct_ker hx0
+    face_set_direction_le_dotProduct_ker_ex337 hx0
   have hker_finrank :
       Module.finrank ℝ (LinearMap.ker (dotProductStrongDual α).toLinearMap) = n - 1 := by
     have hker_add_one :
@@ -2751,3 +2641,94 @@ theorem facet_defining_iff_extreme_ray_of_vertex_ray_polyhedron
         A b hP_nonempty (face_set (polyhedron_le_set A b) α β)
         (isExposed_face_set_of_valid_inequality hvalid)).2
         ⟨hface_nonempty', hcodim⟩
+
+namespace HalfLine337
+
+lemma vertices : Set.range (0 : Matrix (Fin 1) (Fin 1) ℝ)ᵀ = P.extremePoints ℝ := by
+  ext x
+  rw [mem_extremePoints_iff_left]
+  constructor
+  · rintro ⟨i, rfl⟩
+    refine ⟨zero, ?_⟩
+    rintro y hy z hz ⟨a,b,ha,hb,_,h⟩
+    have hy' : 0 ≤ y 0 := hy
+    have hz' : 0 ≤ z 0 := hz
+    have he : a * y 0 + b * z 0 = 0 := congrFun h 0
+    have h0 := (add_eq_zero_iff_of_nonneg (mul_nonneg ha.le hy')
+      (mul_nonneg hb.le hz')).mp he
+    ext j
+    fin_cases j
+    exact (mul_eq_zero.mp h0.1).resolve_left ha.ne'
+  · rintro ⟨hx, h⟩
+    have he : (0 : Fin 1 → ℝ) = x :=
+      h 0 zero (x+x) (show 0 ≤ x 0 + x 0 from add_nonneg hx hx)
+        ⟨1/2,1/2,by norm_num,by norm_num,by norm_num,by module⟩
+    exact ⟨0, he⟩
+
+lemma rec_hull :
+    recessionCone P =
+      (PointedCone.hull ℝ ({1} : Set (Fin 1 → ℝ)) : Set (Fin 1 → ℝ)) := by
+  rw [rec_eq]
+  ext d
+  rw [mem_singletonRayHull_iff]
+  constructor
+  · intro hd
+    refine ⟨d 0, hd, ?_⟩
+    ext i
+    fin_cases i
+    simp
+  · rintro ⟨a,ha,rfl⟩
+    change 0 ≤ a * 1
+    simpa
+
+lemma ray_one : IsExtremeRayOfPointedPolyhedron P 1 := by
+  refine ⟨⟨0, zero⟩, poly, pointed, ?_⟩
+  rw [isExtremeRayOfCone_iff, ← rec_hull, rec_eq]
+  exact ⟨convex_of_is_polyhedron_ex337 poly, (IsExposed.refl P).isExtreme, dim⟩
+
+/-- The dual vertical ray of the nonnegative half-line exposes no point. All the supplied
+columns are genuine vertices and ray generators and cover the vertices and extreme rays. -/
+theorem vertex_ray_facet_counterexample :
+    ∃ (S : Set (Fin 1 → ℝ)) (V R : Matrix (Fin 1) (Fin 1) ℝ),
+      is_polyhedron S ∧ affineSpan ℝ S = ⊤ ∧ is_pointed S ∧
+      Set.range Vᵀ = S.extremePoints ℝ ∧
+      (∀ i, IsExtremeRayOfPointedPolyhedron S (Rᵀ i)) ∧
+      (∀ r, IsExtremeRayOfPointedPolyhedron S r → ∃ j, SameRay ℝ r (Rᵀ j)) ∧
+      IsExtremeRayOfCone (vertex_ray_dual_cone V R) (0, 1) ∧
+      ¬ facet_defining_inequality S 0 1 := by
+  let R : Matrix (Fin 1) (Fin 1) ℝ := Matrix.of fun _ _ ↦ 1
+  refine ⟨P, 0, R, poly, full, pointed, vertices, fun _ ↦ ray_one, ?_, ?_, ?_⟩
+  · intro r hr
+    have h := isExtremeRayOfPointedPolyhedron_mem_recessionCone hr
+    rw [rec_hull] at h
+    exact ⟨0, sameRayOfMemSingletonRayHull one_ne_zero h⟩
+  · have hmem : (0, 1) ∈ vertex_ray_dual_cone (p := 1) 0 R := by
+      constructor <;> intro i <;> simp
+    have hne : ((0 : Fin 1 → ℝ), (1 : ℝ)) ≠ 0 := by simp
+    apply (isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
+      (vertex_ray_dual_cone_as_pointedCone (p := 1) 0 R) hmem hne).mpr
+    rintro ⟨u,v,hu,hv,_,_,hnot,a,b,ha,hb,he⟩
+    have hsign (w : (Fin 1 → ℝ) × ℝ) (hw : w ∈ vertex_ray_dual_cone (p := 1) 0 R) :
+        0 ≤ w.2 ∧ w.1 0 ≤ 0 := by
+      constructor
+      · simpa using hw.1 0
+      · simpa [R, Matrix.vecMul, dotProduct] using hw.2 0
+    obtain ⟨hu', hu''⟩ := hsign u hu
+    obtain ⟨hv', hv''⟩ := hsign v hv
+    have heq : 0 = a * u.1 0 + b * v.1 0 := congrArg (fun w ↦ w.1 0) he
+    have hu0 : u.1 0 = 0 := by nlinarith
+    have hv0 : v.1 0 = 0 := by nlinarith
+    have hs (w : (Fin 1 → ℝ) × ℝ) (h : 0 ≤ w.2) (h0 : w.1 0 = 0) :
+        SameRay ℝ w (0, (1 : ℝ)) := by
+      refine sameRayOfMemSingletonRayHull hne (mem_singletonRayHull_iff.mpr ⟨w.2,h,?_⟩)
+      ext i
+      · fin_cases i
+        simpa using h0
+      · simp
+    exact hnot (SameRay.trans (hs u hu' hu0) (hs v hv' hv0).symm (fun h ↦ (hne h).elim))
+  · intro hfacet
+    obtain ⟨x,hx⟩ := (is_proper_face_iff.mp (is_facet_to_is_proper_face
+      (facet_defining_inequality_is_facet hfacet))).2.1
+    simpa using (mem_face_set_iff.mp hx).2
+
+end HalfLine337

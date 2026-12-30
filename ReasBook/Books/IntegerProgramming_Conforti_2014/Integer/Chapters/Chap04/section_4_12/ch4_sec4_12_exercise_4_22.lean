@@ -6,6 +6,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_21
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_4.ch4_sec4_4_theorem_4_18
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_10
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_11
@@ -19,21 +20,8 @@ attribute [local instance] Classical.propDecidable
 open scoped BigOperators
 open SimpleGraph
 
--- Semantic search note: `lean_leansearch` was unavailable in this session, so this file keeps the
--- needed `SimpleGraph.Subgraph.IsEdgeCover` definition local and reuses mathlib's
--- `SimpleGraph.lineGraph`, `SimpleGraph.chromaticNumber`, `SimpleGraph.Subgraph.IsMatching`,
--- `SimpleGraph.Subgraph.IsPerfectMatching`, and `SimpleGraph.minDegree`/`maxDegree` APIs by
--- local inspection.
-
+-- Exercise 4.21 supplies the common edge-cover definition.
 universe u
-
-namespace SimpleGraph.Subgraph
-
-/-- A subgraph of `G` is an edge cover when every vertex of `G` is incident to one of its edges. -/
-def IsEdgeCover {V : Type u} {G : SimpleGraph V} (H : G.Subgraph) : Prop :=
-  H.support = Set.univ
-
-end SimpleGraph.Subgraph
 
 section Exercise_4_22
 

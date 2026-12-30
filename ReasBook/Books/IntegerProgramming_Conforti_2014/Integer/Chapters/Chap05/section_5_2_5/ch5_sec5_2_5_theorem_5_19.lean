@@ -8,6 +8,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.Constructions
 import Mathlib.Order.PiLex
+import Mathlib.Data.Int.LeastGreatest
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2_4.ch5_sec5_2_4_definition_5_2_4_extra_1
 
 -- Domain-style sampling for this refine pass:
@@ -360,5 +361,172 @@ theorem gomory_lexicographic_cutting_plane_method_terminates
   intro k
   obtain ⟨z, hz⟩ := hT k (Fin.le_last k)
   exact ⟨z, (hz T le_rfl).symm⟩
+
+/-! The tableau version below does not require either progress field of the
+abstract execution above. Project onto rows 0,...,n. For a nonbasic original
+variable include its identity xᵢ - xᵢ = 0 as a row. The lexicographic basis
+rule (first nonzero column entry positive, earlier than the column index)
+then implies that every negative entry has a positive entry above it,
+including in such identity rows. The number of nonbasic columns can vary. -/
+
+namespace GomoryTableau
+
+variable {n : ℕ}
+
+/-- The equations of the old tableau evaluated at a new feasible point.
+The entries of z are the values at this point of the old nonbasic variables
+(including cut slacks). The projected tableau can have zero columns. -/
+structure Pivot (x y : Fin (n + 1) → ℝ) where
+  m : ℕ
+  a : Fin (n + 1) → Fin m → ℝ
+  z : Fin m → ℝ
+  nonneg : ∀ j, 0 ≤ z j
+  lexBasis : ∀ j, (∀ i, a i j = 0) ∨
+    ∃ h, 0 < a h j ∧ ∀ i, i < h → a i j = 0
+  tableau : ∀ i, y i + ∑ j, a i j * z j = x i
+  row : Fin (n + 1)
+  fractional : x row ∉ Set.range (Int.cast : ℤ → ℝ)
+  first : ∀ i, i < row → x i ∈ Set.range (Int.cast : ℤ → ℝ)
+
+/-- Append (5.29) with its nonnegative slack eliminated. -/
+structure Step (x y : Fin (n + 1) → ℝ) extends Pivot x y where
+  cut : y row + ∑ j, (⌊a row j⌋ : ℝ) * z j ≤ (⌊x row⌋ : ℝ)
+
+variable {x y : Fin (n + 1) → ℝ}
+
+/-- No column active in the next point can have a negative entry in row
+k if the preceding coordinates agree. A positive entry above it would
+contribute strictly positively to an earlier row with zero total. -/
+theorem Pivot.active_nonneg (s : Pivot x y) (k : Fin (n + 1))
+    (hfix : ∀ i, i < k → y i = x i) :
+    ∀ j, 0 < s.z j → 0 ≤ s.a k j := by
+  induction k using WellFoundedLT.induction with
+  | ind k ih =>
+    intro j hj
+    by_contra! hneg
+    rcases s.lexBasis j with hz | ⟨i,hpos,hfirst⟩
+    · exact hneg.ne (hz k)
+    have hi : i < k := by
+      rcases lt_trichotomy i k with h | h | h
+      · exact h
+      · subst i; exact (hneg.not_ge hpos.le).elim
+      · exact (hneg.ne (hfirst k h)).elim
+    have hn : ∀ l ∈ Finset.univ, 0 ≤ s.a i l * s.z l := by
+      intro l _
+      rcases (s.nonneg l).eq_or_lt with he | hl
+      · rw [← he, mul_zero]
+      · exact mul_nonneg (ih i hi (fun r hr => hfix r (hr.trans hi)) l hl) hl.le
+    have he := s.tableau i
+    rw [hfix i hi, add_eq_left] at he
+    exact (mul_pos hpos hj).ne' ((Finset.sum_eq_zero_iff_of_nonneg hn).mp he j
+      (Finset.mem_univ _))
+
+theorem Pivot.coord_le (s : Pivot x y) (k : Fin (n + 1))
+    (hfix : ∀ i, i < k → y i = x i) : y k ≤ x k := by
+  rw [← s.tableau k]
+  apply le_add_of_nonneg_right
+  refine Finset.sum_nonneg ?_
+  intro j _
+  rcases (s.nonneg j).eq_or_lt with he | hj
+  · rw [← he, mul_zero]
+  · exact mul_nonneg (s.active_nonneg k hfix j hj) hj.le
+
+theorem Step.floor_le (s : Step x y)
+    (hfix : ∀ i, i < s.row → y i = x i) : y s.row ≤ (⌊x s.row⌋ : ℝ) := by
+  refine le_trans (le_add_of_nonneg_right ?_) s.cut
+  refine Finset.sum_nonneg ?_
+  intro j _
+  rcases (s.nonneg j).eq_or_lt with he | hj
+  · rw [← he, mul_zero]
+  · have h := Int.floor_nonneg.mpr (s.active_nonneg _ hfix j hj)
+    exact mul_nonneg (by exact_mod_cast h) hj.le
+
+theorem Step.strict (s : Step x y) : toLex y < toLex x := by
+  have hle : toLex y ≤ toLex x := by
+    by_contra! h
+    obtain ⟨k, he, hlt⟩ := h
+    exact (s.coord_le k (fun i hi => (he i hi).symm)).not_gt hlt
+  refine lt_of_le_of_ne hle ?_
+  intro he
+  have hy : y = x := toLex.injective he
+  have h := s.floor_le (fun i _ => congrFun hy i)
+  rw [congrFun hy s.row] at h
+  exact s.fractional ⟨_, le_antisymm (Int.floor_le _) h⟩
+
+/-- The common stabilization argument for fractional and mixed cuts. -/
+theorem no_infinite_pivots {P : Set (Fin (n + 1) → ℝ)} (hb : Bornology.IsBounded P)
+    (v : ℕ → Fin (n + 1) → ℝ) (hv : ∀ t, v t ∈ P)
+    (step : ∀ t, Pivot (v t) (v (t + 1)))
+    (rounded : ∀ t, (∀ i, i < (step t).row → v (t+1) i = v t i) →
+      v (t+1) (step t).row ≤ (⌊v t (step t).row⌋ : ℝ)) : False := by
+  have stable (k : Fin (n + 1)) :
+      ∃ T : ℕ, ∀ i ≤ k, ∃ z : ℤ, ∀ t ≥ T, v t i = (z : ℝ) := by
+    induction k using WellFoundedLT.induction with
+    | ind k ih =>
+      have hprefix : ∃ T : ℕ, ∀ i < k, ∃ z : ℤ, ∀ t ≥ T, v t i = (z : ℝ) := by
+        by_cases h : k = 0
+        · subst k
+          exact ⟨0, fun i hi => (not_lt_of_ge (Fin.zero_le i) hi).elim⟩
+        · let r : Fin (n + 1) := ⟨k.val - 1, by omega⟩
+          have hk : 0 < k.val := Nat.pos_of_ne_zero (fun h0 => h (Fin.ext h0))
+          obtain ⟨T, ht⟩ := ih r (by change k.val - 1 < k.val; omega)
+          exact ⟨T, fun i hi => ht i (by change i.val ≤ k.val - 1; omega)⟩
+      obtain ⟨T, ht⟩ := hprefix
+      have hfix (t : ℕ) (h : T ≤ t) (i : Fin (n + 1)) (hi : i < k) :
+          v (t + 1) i = v t i := by
+        obtain ⟨z, hz⟩ := ht i hi
+        rw [hz t h, hz _ (by omega)]
+      obtain ⟨R, hR⟩ := hb.subset_ball (v T)
+      have hp : 0 < R := by
+        have h : v T ∈ Metric.ball (v T) R := hR (hv T)
+        simpa using h
+      let F : ℤ → Prop := fun m => ∃ t ≥ T, ⌊v t k⌋ = m
+      have hbd : ∃ b : ℤ, ∀ m, F m → b ≤ m := by
+        refine ⟨⌊v T k - R⌋, ?_⟩
+        rintro _ ⟨t, _, rfl⟩
+        have hd := (dist_pi_lt_iff hp).mp (hR (hv t)) k
+        rw [Real.dist_eq, abs_lt] at hd
+        exact Int.floor_mono (by linarith)
+      obtain ⟨m, ⟨t, htT, htm⟩, hmin⟩ :=
+        Int.exists_least_of_bdd hbd ⟨_, T, le_rfl, rfl⟩
+      have hnext : v (t + 1) k ≤ (m : ℝ) := by
+        by_cases hi : v t k ∈ Set.range (Int.cast : ℤ → ℝ)
+        · obtain ⟨z, hz⟩ := hi
+          rw [← htm, ← hz, Int.floor_intCast, hz]
+          exact (step t).coord_le k (hfix t htT)
+        · have hrow : (step t).row = k := by
+            rcases lt_trichotomy (step t).row k with h | h | h
+            · obtain ⟨z,hz⟩ := ht _ h
+              exact ((step t).fractional ⟨z, (hz t htT).symm⟩).elim
+            · exact h
+            · exact (hi ((step t).first k h)).elim
+          rw [← htm, ← hrow]
+          exact rounded t (by rw [hrow]; exact hfix t htT)
+      refine ⟨t + 1, ?_⟩
+      intro i hi
+      rcases hi.eq_or_lt with rfl | h
+      · refine ⟨m, ?_⟩
+        intro u hu
+        have hu' : v u i ≤ (m : ℝ) := by
+          induction u, hu using Nat.le_induction with
+          | base => exact hnext
+          | succ u hu ihu => exact ((step u).coord_le i (hfix u (by omega))).trans ihu
+        exact le_antisymm hu' ((Int.cast_le.mpr (hmin _ ⟨u, by omega, rfl⟩)).trans
+          (Int.floor_le _))
+      · obtain ⟨z, hz⟩ := ht _ h
+        exact ⟨z, fun u hu => hz u (by omega)⟩
+  obtain ⟨T, ht⟩ := stable (Fin.last n)
+  obtain ⟨z, hz⟩ := ht (step T).row (Fin.le_last _)
+  exact (step T).fractional ⟨z, (hz T le_rfl).symm⟩
+
+/-- Theorem 5.19 in the form excluding an infinite sequence of nonterminal
+tableau steps. An infeasible next LP already ends such a sequence. -/
+theorem no_infinite_run {P : Set (Fin (n + 1) → ℝ)} (hb : Bornology.IsBounded P)
+    (v : ℕ → Fin (n + 1) → ℝ) (hv : ∀ t, v t ∈ P)
+    (step : ∀ t, Step (v t) (v (t + 1))) : False :=
+  no_infinite_pivots hb v hv (fun t => (step t).toPivot)
+    (fun t => (step t).floor_le)
+
+end GomoryTableau
 
 end Theorem519

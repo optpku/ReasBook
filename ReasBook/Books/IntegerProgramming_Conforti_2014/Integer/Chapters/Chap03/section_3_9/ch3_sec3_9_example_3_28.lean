@@ -21,7 +21,7 @@ section Example_3_28
 
 variable {V : Type} [Fintype V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance example328VertexDecidableEq : DecidableEq V := Classical.decEq V
 
 private lemma stableSetIndicator_empty :
     stableSetIndicator (∅ : Finset V) = 0 := by
@@ -49,14 +49,8 @@ private lemma stableSetIndicator_pair_of_ne {v w : V} (hvw : v ≠ w) :
 
 variable (G : SimpleGraph V)
 
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance example328AdjDecidableRel : DecidableRel G.Adj := Classical.decRel G.Adj
 
-private lemma stableSetIndicator_mem_stableSetPolytope {s : Finset V} (hs : G.IsIndepSet s) :
-    stableSetIndicator s ∈ stableSetPolytope G := by
-  rw [stableSetPolytope_eq_convexHull]
-  apply subset_convexHull
-  rw [mem_stableSetVertices_iff]
-  exact ⟨s, hs, rfl⟩
 
 section FullDimensional
 
@@ -394,54 +388,21 @@ private lemma eq_set_eq_toExposed_of_mem
       simpa [hx₀_eq] using hvalid hx.1
     exact (le_antisymm hx_le hx₀_le).trans hx₀_eq
 
-/-- The coefficient vector `c` defines the linear functional `x ↦ c ⬝ᵥ x`. -/
-private def dotProductLinearMap (c : V → ℝ) : (V → ℝ) →ₗ[ℝ] ℝ :=
-  ∑ v, c v • LinearMap.proj v
-
-/-- `dotProductLinearMap c` evaluates as the dot product with `c`. -/
-private lemma dotProductLinearMap_apply (c x : V → ℝ) :
-    dotProductLinearMap c x = c ⬝ᵥ x := by
-  simp [dotProductLinearMap, dotProduct]
-
-/-- A nonempty valid equality face is exposed. -/
-private lemma face_set_eq_toExposed_of_mem
-    {P : Set (V → ℝ)} {c x₀ : V → ℝ} {δ : ℝ}
-    (hvalid : ∀ ⦃x : V → ℝ⦄, x ∈ P → c ⬝ᵥ x ≤ δ)
-    (hx₀ : x₀ ∈ face_set P c δ) :
-    face_set P c δ =
-      (⟨dotProductLinearMap c, (dotProductLinearMap c).continuous_of_finiteDimensional⟩ :
-        (V → ℝ) →L[ℝ] ℝ).toExposed P := by
-  have hx₀P : x₀ ∈ P := (mem_face_set_iff P c δ x₀).1 hx₀ |>.1
-  have hx₀_eq : dotProductLinearMap c x₀ = δ := by
-    simpa [dotProductLinearMap_apply] using (mem_face_set_iff P c δ x₀).1 hx₀ |>.2
-  have hvalid' : ∀ ⦃x : V → ℝ⦄, x ∈ P → dotProductLinearMap c x ≤ δ := by
-    intro x hx
-    simpa [dotProductLinearMap_apply] using hvalid hx
-  calc
-    face_set P c δ = {x : V → ℝ | x ∈ P ∧ dotProductLinearMap c x = δ} := by
-      ext x
-      rw [mem_face_set_iff]
-      simp [dotProductLinearMap_apply]
-    _ = (⟨dotProductLinearMap c, (dotProductLinearMap c).continuous_of_finiteDimensional⟩ :
-          (V → ℝ) →L[ℝ] ℝ).toExposed P := by
-      exact eq_set_eq_toExposed_of_mem hvalid' hx₀P hx₀_eq
-
 /-- Example 3.28 (3) private codimension calculation: for a maximal clique, the clique equality
 face has affine-span direction of dimension `|V| - 1`. -/
 private lemma maximal_clique_clique_face_finrank
     (K : Finset V) (hK : Maximal G.IsClique K) :
     Module.finrank ℝ
-        (affineSpan ℝ (face_set (stableSetPolytope G) (stableSetIndicator K) 1)).direction =
+        (affineSpan ℝ ({x : V → ℝ | x ∈ stableSetPolytope G ∧ K.sum x = 1})).direction =
       Fintype.card V - 1 := by
-  let F : Set (V → ℝ) := face_set (stableSetPolytope G) (stableSetIndicator K) 1
+  let F : Set (V → ℝ) := {x : V → ℝ | x ∈ stableSetPolytope G ∧ K.sum x = 1}
   obtain ⟨W, hW_indep, hW_tight, hW_affine⟩ := maximal_clique_clique_inequality_witness G hK
   let p : V → V → ℝ := fun v ↦ stableSetIndicator (W v)
   have hp_mem : Set.range p ⊆ F := by
     intro x hx
     rcases hx with ⟨v, rfl⟩
-    rw [mem_face_set_iff]
     refine ⟨stableSetIndicator_mem_stableSetPolytope G (hW_indep v), ?_⟩
-    simpa [dotProduct, p, sum_stableSetIndicator_mul] using hW_tight v
+    exact hW_tight v
   have hspan_le : affineSpan ℝ (Set.range p) ≤ affineSpan ℝ F :=
     affineSpan_mono ℝ hp_mem
   have hp_dim :
@@ -479,10 +440,9 @@ private lemma maximal_clique_clique_face_finrank
       rw [AffineSubspace.mem_mk']
       refine LinearMap.mem_ker.2 ?_
       have hx_eq : cliqueLinearMap K x = 1 := by
-        rw [mem_face_set_iff] at hx
-        simpa [dotProduct, cliqueLinearMap_apply, sum_stableSetIndicator_mul] using hx.2
+        simpa [cliqueLinearMap_apply] using hx.2
       have hv₀_eq : cliqueLinearMap K (p v₀) = 1 := by
-        simpa [dotProduct, p, cliqueLinearMap_apply, sum_stableSetIndicator_mul] using hW_tight v₀
+        simpa [p, cliqueLinearMap_apply] using hW_tight v₀
       simp [vsub_eq_sub, hx_eq, hv₀_eq]
     have h_aff_le : affineSpan ℝ F ≤ H := (affineSpan_le).2 hF_le_H
     simpa [H] using AffineSubspace.direction_le h_aff_le
@@ -500,7 +460,7 @@ section Example_3_28
 
 variable {V : Type} (G : SimpleGraph V) [Nonempty V]
 
-noncomputable local instance : DecidableEq V := Classical.decEq V
+noncomputable local instance example328FacetVertexDecidableEq : DecidableEq V := Classical.decEq V
 
 attribute [local instance] Fintype.ofFinite in
 /-- Example 3.28 (3): if `K` is a maximal clique, then the clique equality face is a facet of the
@@ -508,25 +468,26 @@ stable set polytope. -/
 theorem maximal_clique_clique_face_isFacetOf [Finite V]
     (K : Finset V) (hK : Maximal G.IsClique K) :
     IsFacetOf (stableSetPolytope G)
-      (face_set (stableSetPolytope G) (stableSetIndicator K) 1) := by
+      ({x : V → ℝ | x ∈ stableSetPolytope G ∧ K.sum x = 1}) := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
-  let F : Set (V → ℝ) := face_set (stableSetPolytope G) (stableSetIndicator K) 1
-  have hfacetDef :
-      facet_defining_inequality (stableSetPolytope G) (stableSetIndicator K) 1 :=
-    (exercise_7_19_clique_inequality_facet_defining_iff_maximal_clique G K hK.prop).2 hK
-  have hF_nonempty : F.Nonempty := by
-    simpa [F] using hfacetDef.facet.nonempty
+  let F : Set (V → ℝ) := {x : V → ℝ | x ∈ stableSetPolytope G ∧ K.sum x = 1}
+  obtain ⟨W, hW, htight, _⟩ := maximal_clique_clique_inequality_witness G hK
+  obtain ⟨v⟩ := ‹Nonempty V›
+  have hx := stableSetIndicator_mem_stableSetPolytope G (hW v)
+  have hF_nonempty : F.Nonempty := ⟨_, hx, htight v⟩
   have hF_exposed : IsExposed ℝ (stableSetPolytope G) F := by
-    rcases hfacetDef.facet.eq_face with ⟨c, δ, hvalid, hface_eq⟩
-    rcases hfacetDef.facet.nonempty with ⟨x₀, hx₀⟩
-    have hx₀_face : x₀ ∈ face_set (stableSetPolytope G) c δ := by
-      simpa [F, hface_eq] using hx₀
-    have hface_exposed :
-        IsExposed ℝ (stableSetPolytope G) (face_set (stableSetPolytope G) c δ) := by
-      rw [face_set_eq_toExposed_of_mem hvalid hx₀_face]
-      exact ContinuousLinearMap.toExposed.isExposed
-    simpa [F, hface_eq] using hface_exposed
+    have hvalid : ∀ ⦃x : V → ℝ⦄, x ∈ stableSetPolytope G → cliqueLinearMap K x ≤ 1 := by
+      intro x hx'
+      rw [cliqueLinearMap_apply]
+      exact clique_sum_le_one_of_mem_stableSetPolytope G K hK.prop x hx'
+    have heq : cliqueLinearMap K (stableSetIndicator (W v)) = 1 := by
+      rw [cliqueLinearMap_apply]
+      exact htight v
+    have hF : F = {x | x ∈ stableSetPolytope G ∧ cliqueLinearMap K x = 1} := by
+      simp [F, cliqueLinearMap_apply]
+    rw [hF, eq_set_eq_toExposed_of_mem hvalid hx heq]
+    exact ContinuousLinearMap.toExposed.isExposed
   have hface_dim :
       Module.finrank ℝ (affineSpan ℝ F).direction = Fintype.card V - 1 := by
     simpa [F] using maximal_clique_clique_face_finrank G K hK

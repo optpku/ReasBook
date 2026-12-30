@@ -757,6 +757,14 @@ theorem pi2NotExtremeAtCounterexample :
   -- Extremality would identify the two components, contradicting their peak values.
   exact pi2CounterexampleComponents_ne (hOne.symm.trans hNegOne)
 
+/-- The printed lower bound includes a nonextreme example. -/
+theorem exercise_6_18_printed_statement_false :
+    ¬ (∀ t f : ℝ, 0 < t → 1 / 2 + t ≤ f → f < 1 →
+      pure_integer_extreme_valid_function_on_R f (example_6_23_pi2 t f)) := by
+  intro hall
+  exact pi2NotExtremeAtCounterexample
+    (hall (3 / 10) (9 / 10) (by norm_num) (by norm_num) (by norm_num))
+
 end Exercise618Counterexample
 
 #print axioms pi2NotExtremeAtCounterexample

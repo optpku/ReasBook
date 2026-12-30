@@ -5,110 +5,95 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
-import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_theorem_9_7
-
--- Declarations for this item will be appended below by the statement pipeline.
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_2_theorem_9_7.Algorithm
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap09.section_9_1.ch9_sec9_1_3_lemma_9_11
 
 open scoped Matrix
 
--- Domain-style sampling for this refine pass:
--- * primary domain: fixed-dimension integer feasibility for rational polyhedra
--- * sampled owner declarations: Chapter 9.1.2 `rational_linear_system_encoding_size`,
---   `rational_matrix_polyhedron`, and `IntegralPointCertificate`, together with Chapter 9.1.3's
---   box-reduction owner `PolynomiallyBoundedBoxReduction`
--- * owner abstraction: a witness-producing run map returning an `IntegralPointCertificate` for the
---   canonical polyhedron owner `rational_matrix_polyhedron A b`
--- * primitive data: run map, running-time function, completeness on integral-point inputs
--- * derived API: soundness of returned outputs from the certificate type itself
+namespace FlatnessBits
 
-section Exercise910
+variable {m n k : ℕ}
 
-variable {m n : ℕ}
+/-- Executable reconstruction in (9.9), given the translation and tail columns
+retained at elimination time. -/
+def restore (D : Matrix (Fin n) (Fin k) ℤ) (x₀ : Fin n → ℤ) (y : Fin k → ℤ) :
+    Fin n → ℤ := x₀ + D *ᵥ y
 
-/-- A witness-producing algorithm for fixed-dimension integral feasibility returns an explicit
-integral-point certificate for the rational polyhedron `rational_matrix_polyhedron A b` whenever
-that polyhedron contains an integral point, and it runs in time polynomial in the encoding size of
-the input system. -/
-structure IntegralFeasibilityAlgorithm (n : ℕ) where
-  run {m : ℕ}
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ) :
-      Option (IntegralPointCertificate (rational_matrix_polyhedron A b))
-  runTime {m : ℕ}
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ) :
-      ℕ
-  complete {m : ℕ}
-      (A : Matrix (Fin m) (Fin n) ℚ)
-      (b : Fin m → ℚ)
-      (hP : _root_.contains_integral_point (rational_matrix_polyhedron A b)) :
-      ∃ point : IntegralPointCertificate (rational_matrix_polyhedron A b),
-        run A b = some point
-  polynomial_time :
-    ∃ p : Polynomial ℕ,
-      ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        runTime A b ≤ p.eval (rational_linear_system_encoding_size A b)
+/-- Each node of a backtracking path carries the inclusion needed to
+reconstruct a solution. Proof arguments are erased by the evaluator. -/
+structure Recovery (Q : Set (Fin k → ℝ)) (P : Set (Fin n → ℝ)) where
+  recover : (Fin k → ℤ) → (Fin n → ℤ)
+  correct : ∀ y, Int.cast ∘ y ∈ Q → Int.cast ∘ recover y ∈ P
 
-namespace IntegralFeasibilityAlgorithm
+def Recovery.done (P : Set (Fin n → ℝ)) : Recovery P P := ⟨id, fun _ h ↦ h⟩
 
-/-- A witness-producing integral-feasibility algorithm satisfies its explicit polynomial
-running-time bound, uniformly in the number of inequalities. -/
-theorem runTime_le
-    (algorithm : IntegralFeasibilityAlgorithm n) :
-    ∃ p : Polynomial ℕ,
-      ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
-        algorithm.runTime A b ≤ p.eval (rational_linear_system_encoding_size A b) :=
-  algorithm.polynomial_time
+def Recovery.step {Q : Set (Fin k → ℝ)} {R : Set (Fin n → ℝ)} {P : Set (Fin (n + 1) → ℝ)}
+    (prev : Recovery Q R) (D : Matrix (Fin (n + 1)) (Fin n) ℤ) (x₀ : Fin (n + 1) → ℤ)
+    (correct : ∀ y, Int.cast ∘ y ∈ R → Int.cast ∘ restore D x₀ y ∈ P) : Recovery Q P :=
+  ⟨fun y ↦ restore D x₀ (prev.recover y), fun y hy ↦ correct _ (prev.correct y hy)⟩
 
-/-- If the input rational polyhedron contains an integral point, then a witness-producing
-integral-feasibility algorithm returns an explicit integral-point certificate. -/
-theorem output_spec
-    (algorithm : IntegralFeasibilityAlgorithm n)
-    (A : Matrix (Fin m) (Fin n) ℚ)
-    (b : Fin m → ℚ)
-    (hP : _root_.contains_integral_point (rational_matrix_polyhedron A b)) :
-    ∃ point : IntegralPointCertificate (rational_matrix_polyhedron A b),
-      algorithm.run A b = some point :=
-  algorithm.complete A b hP
+/-- Every reduced-system witness yields both the original inequalities
+and the branching hyperplane, including the nonzero translation. -/
+theorem restore_spec (A : Matrix (Fin m) (Fin (k + 1)) ℚ) (b : Fin m → ℚ)
+    (α : Fin (k + 1) → ℤ) (β : ℤ)
+    (D : Matrix (Fin (k + 1)) (Fin k) ℤ) (x₀ : Fin (k + 1) → ℤ)
+    (param : {x : Fin (k + 1) → ℤ | α ⬝ᵥ x = β} =
+      Set.range (fun y : Fin k → ℤ ↦ x₀ + D *ᵥ y)) (y : Fin k → ℤ)
+    (hy : Int.cast ∘ y ∈ rational_matrix_polyhedron (A * D.map (Int.castRingHom ℚ))
+      (fun i ↦ b i - (A *ᵥ fun j ↦ (x₀ j : ℚ)) i)) :
+    Int.cast ∘ restore D x₀ y ∈ rational_matrix_polyhedron A b ∩ integer_hyperplane α (β : ℚ) := by
+  refine ⟨(tailColumnsPolyhedronMembership_iff A b D x₀ y).2 hy,
+    (cast_mem_integer_hyperplane_iff α β _).2 ?_⟩
+  change restore D x₀ y ∈ {x : Fin (k + 1) → ℤ | α ⬝ᵥ x = β}
+  rw [param]
+  exact ⟨y, rfl⟩
 
-/-- An explicit integral-point certificate witnesses that the input rational polyhedron contains
-an integral point. -/
-theorem certificate_spec
-    (A : Matrix (Fin m) (Fin n) ℚ)
-    (b : Fin m → ℚ)
-    (point : IntegralPointCertificate (rational_matrix_polyhedron A b)) :
-    _root_.contains_integral_point (rational_matrix_polyhedron A b) := by
-  exact point.contains_integral_point
+theorem extend_recovery (A : Matrix (Fin m) (Fin (n + 1)) ℚ) (b : Fin m → ℚ)
+    (α : Fin (n + 1) → ℤ) (β : ℤ) (hα : is_primitive_integer_vector α) :
+    ∃ (D : Matrix (Fin (n + 1)) (Fin n) ℤ) (x₀ : Fin (n + 1) → ℤ),
+      ∀ {k : ℕ} {Q : Set (Fin k → ℝ)},
+      Recovery Q (rational_matrix_polyhedron (A * D.map (Int.castRingHom ℚ))
+        (fun i ↦ b i - (A *ᵥ fun j ↦ (x₀ j : ℚ)) i)) →
+      Nonempty (Recovery Q (rational_matrix_polyhedron A b)) := by
+  obtain ⟨D, x₀, hp⟩ := primitiveHyperplaneSolutionSet_eq_range_tailColumns α β hα
+  refine ⟨D, x₀, ?_⟩
+  intro k Q path
+  exact ⟨.step path D x₀ (fun y hy ↦ (restore_spec A b α β D x₀ hp y hy).1)⟩
 
-end IntegralFeasibilityAlgorithm
+/-- A decision tag alone is insufficient on positive inputs. The machine
+must write every bit of an actual witness. -/
+def FeasibilityCorrect (s : Solver) (n : ℕ) : Prop :=
+  ∀ {m : ℕ} (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ),
+    (∃ z : IntegralPointCertificate (rational_matrix_polyhedron A b),
+      s.Produces (system A b) (false :: vector z.1)) ∨
+    (¬ contains_integral_point (rational_matrix_polyhedron A b) ∧
+      s.Produces (system A b) [true])
 
-/-- remote integer-programming sorry cleanup Integer/Chapters/Chap09/section_9_5/ch9_sec9_5_exercise_9_10.lean
-Exercise 9.10. For each fixed dimension `n`, Lenstra's algorithm can be modified so that, given a
-rational system `A x ≤ b`, it computes an integral solution whenever one exists; the modified
-algorithm still runs in time polynomial in the encoding size of `(A, b)`. -/
-theorem lenstra_algorithm_computes_integral_solution
-    (n : ℕ) :
-    Nonempty (IntegralFeasibilityAlgorithm n) := by
-  classical
-  -- Construct the modified algorithm by choosing a certificate exactly in the feasible case.
-  refine ⟨{
-    run := fun {m} A b ↦
-      if hP : _root_.contains_integral_point (rational_matrix_polyhedron A b) then
-        some (Classical.choice (existsIntegralPointCertificate_of_containsIntegralPoint hP))
-      else
-        none
-    runTime := fun {m} _ _ ↦ 0
-    complete := ?_
-    polynomial_time := ?_
-  }⟩
-  · intro m A b hP
-    -- Reuse the Chapter 9.1.2 certificate existence theorem to pick an explicit witness.
-    refine ⟨Classical.choice (existsIntegralPointCertificate_of_containsIntegralPoint hP), ?_⟩
-    -- The solver definition collapses to the positive branch under the same feasibility proof.
-    simp [hP]
-  · -- The runtime is constantly zero, so the zero polynomial is an immediate upper bound.
-    refine ⟨0, ?_⟩
-    intro m A b
-    simp
+theorem witness_of_feasible {s : Solver} (h : FeasibilityCorrect s n)
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ)
+    (hf : contains_integral_point (rational_matrix_polyhedron A b)) :
+    ∃! z : Fin n → ℤ, Int.cast ∘ z ∈ rational_matrix_polyhedron A b ∧
+      s.Produces (system A b) (false :: vector z) := by
+  rcases h A b with ⟨z, hz⟩ | ⟨hn, _⟩
+  · refine ⟨z.1, ⟨z.2, hz⟩, ?_⟩
+    intro w hw
+    exact vector_injective (List.cons.inj (Produces.unique hw.2 hz)).2
+  · exact (hn hf).elim
 
-end Exercise910
+theorem negative_iff {s : Solver} (h : FeasibilityCorrect s n)
+    (A : Matrix (Fin m) (Fin n) ℚ) (b : Fin m → ℚ) :
+    s.Produces (system A b) [true] ↔
+      ¬ contains_integral_point (rational_matrix_polyhedron A b) := by
+  rcases h A b with ⟨z, hz⟩ | ⟨hn, ht⟩
+  · constructor
+    · intro ht
+      cases Produces.unique ht hz
+    · intro hn
+      exact (hn (contains_integral_point_iff.mpr ⟨z.1, z.2⟩)).elim
+  · exact iff_of_true ht hn
+
+/-- Open computational goal of Exercise 9.10, including the search and
+the cost of producing the elimination data and writing the final witness. -/
+def LenstraSearch (n : ℕ) : Prop := ∃ s : Solver, FeasibilityCorrect s n
+
+end FlatnessBits

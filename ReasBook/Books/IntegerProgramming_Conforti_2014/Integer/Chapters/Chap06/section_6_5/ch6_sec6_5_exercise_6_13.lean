@@ -78,7 +78,7 @@ theorem integerAffineMap_apply_integerVector
   -- Collapse the real-side coordinate formula back to the corresponding integer matrix product.
   funext i
   fin_cases i <;>
-    simp [integerAffineMap_apply, Matrix.mulVec, dotProduct]
+    simp [integerAffineMap_apply, Matrix.mulVec, dotProduct] <;> rfl
 
 /-- Helper for Exercise 6.13: if both coordinates of an integer vector are even, then its
 coordinate gcd is divisible by `2`. -/
@@ -404,7 +404,7 @@ lemma chosenHalfEdge_coefficientGcd_eq_one
     funext j
     have hpj : p j = (zp j : ℝ) := by
       simpa [p, hp_eq] using congrFun hp_eq j
-    rw [hmid_eq, hpj, Int.cast_add]
+    simp only [hmid_eq, hpj, Function.comp_apply,Int.cast_add]
   have hmid_intr :
       midpoint ℝ p q ∈ intrinsicInterior ℝ (segment ℝ p q) := by
     -- The midpoint is the edge line-map value at parameter `1 / 2`.
@@ -414,13 +414,8 @@ lemma chosenHalfEdge_coefficientGcd_eq_one
   rcases hseg with ⟨x, hx, huniq⟩
   have hmid_unique : midpoint ℝ p q = x := huniq _ ⟨hmid_intr, hmid_int⟩
   by_contra hg_one
-  have hg_eq :
-      coefficientGcd u = (Int.gcd (u 0) (u 1) : ℤ) := by
-    rw [← Fin.cons_self_tail u, coefficientGcd_cons]
-    simp
-  have hg_nonneg : 0 ≤ coefficientGcd u := by
-    rw [hg_eq]
-    exact_mod_cast Nat.zero_le (Int.gcd (u 0) (u 1))
+  have hg_nonneg : 0 ≤ coefficientGcd u :=
+    Int.nonneg_of_normalize_eq_self (Finset.normalize_gcd (s := Finset.univ) (f := u))
   have hg_ne_zero : coefficientGcd u ≠ 0 := coefficientGcd_ne_zero_of_nonzero u hu_nonzero
   have hg_gt_one : 1 < coefficientGcd u := by
     omega
@@ -488,7 +483,8 @@ lemma chosenHalfEdge_coefficientGcd_eq_one
     rcases hu_nonzero_coord with h0 | h1
     · have hzu : z 0 = u 0 := by
         have hcoord := congrFun hy_mid 0
-        simpa [y, hmid_eq] using hcoord
+        rw [hmid_eq] at hcoord
+        simpa [y] using hcoord
       have hgu : coefficientGcd u * u 0 = u 0 := by
         calc
           coefficientGcd u * u 0 = coefficientGcd u * z 0 := by rw [hzu]
@@ -503,7 +499,8 @@ lemma chosenHalfEdge_coefficientGcd_eq_one
       · exact h0 hu0
     · have hzu : z 1 = u 1 := by
         have hcoord := congrFun hy_mid 1
-        simpa [y, hmid_eq] using hcoord
+        rw [hmid_eq] at hcoord
+        simpa [y] using hcoord
       have hgu : coefficientGcd u * u 1 = u 1 := by
         calc
           coefficientGcd u * u 1 = coefficientGcd u * z 1 := by rw [hzu]
@@ -580,6 +577,7 @@ lemma triangleImage_eq_standard_of_vertex_images
     _ = exercise_6_13_standard_triangle_region := by
       simpa [exercise_6_13_standard_triangle_region, hmap]
 
+set_option maxHeartbeats 800000 in
 /-- Exercise 6.13. Let `T` be a maximal lattice-free triangle in `ℝ²` whose vertices are integral
 and such that each facet contains exactly one integral point in its relative interior. Then there
 exists an integral translation and a unimodular integer matrix sending `T` to the triangle with
@@ -616,34 +614,21 @@ by
   have h02_half : ∃ u : Z2, v2 - v0 = fun i ↦ (2 : ℝ) * (u i : ℝ) := by
     -- The same midpoint-reflection argument supplies the second adjacent doubled half-edge.
     exact segmentHalfEdge_eq_two_integer_of_uniqueInteriorIntegerPoint hv0_int hv2_int hedges.2.1
-  have h12_half : ∃ u : Z2, v2 - v1 = fun i ↦ (2 : ℝ) * (u i : ℝ) := by
-    -- The opposite edge also has a doubled integer half-edge, which is the remaining arithmetic
-    -- input needed for the primitive-parity route.
-    exact segmentHalfEdge_eq_two_integer_of_uniqueInteriorIntegerPoint hv1_int hv2_int hedges.2.2
-  rcases h01_half with ⟨u, hu⟩
-  rcases h02_half with ⟨w, hw⟩
-  rcases h12_half with ⟨s, hs⟩
-  have hu_gcd : coefficientGcd u = 1 := by
-    -- Upgrade the chosen base half-edge to a primitive vector before normalizing it.
-    simpa [v0, v1] using
-      (chosenHalfEdge_coefficientGcd_eq_one (t := t) (i := 2) hverts hu hedges.1)
-  have hw_gcd : coefficientGcd w = 1 := by
-    -- The second adjacent half-edge is primitive for the same unique-segment reason.
-    simpa [v0, v2] using
-      (chosenHalfEdge_coefficientGcd_eq_one (t := t) (i := 1) hverts hw hedges.2.1)
-  have hs_gcd : coefficientGcd s = 1 := by
-    -- The third edge contributes the second primitive pair needed for the later odd-height step.
-    simpa [v1, v2] using
-      (chosenHalfEdge_coefficientGcd_eq_one (t := t) (i := 0) hverts hs hedges.2.2)
+  obtain ⟨u, hu⟩ := h01_half
+  obtain ⟨w, hw⟩ := h02_half
   rcases (mem_integerVectors_iff).1 hv0_int with ⟨z0, hz0⟩
   rcases (mem_integerVectors_iff).1 hv1_int with ⟨z1, hz1⟩
   rcases (mem_integerVectors_iff).1 hv2_int with ⟨z2, hz2⟩
+  have hv0 : t.points 0 = Int.cast ∘ z0 := hz0
+  have hv1 : t.points 1 = Int.cast ∘ z1 := hz1
+  have hv2 : t.points 2 = Int.cast ∘ z2 := hz2
   let b : Z2 := z0 + 2 • u
   let c' : Z2 := z0 + 2 • w
   have hz1_eq : z1 = b := by
     -- Compare the first doubled half-edge identity in integer coordinates.
     funext i
     have hi := congrFun hu i
+    simp only [Pi.sub_apply,hz1,hz0, Function.comp_apply] at hi
     have hi' : z1 i - z0 i = 2 * u i := by
       exact_mod_cast hi
     simp [b]
@@ -652,6 +637,7 @@ by
     -- The second doubled half-edge gives the same coordinate formula for `z2`.
     funext i
     have hi := congrFun hw i
+    simp only [Pi.sub_apply,hz2,hz0, Function.comp_apply] at hi
     have hi' : z2 i - z0 i = 2 * w i := by
       exact_mod_cast hi
     simp [c']
@@ -675,26 +661,14 @@ by
       -- integral point `q` in the original triangle.
       funext i
       fin_cases i <;>
-        simp [q, S, AffineMap.homothety_eq_lineMap, AffineMap.lineMap_apply_module]
-    have hSsmall :
-        S '' Set.range smallVerts = Set.range t.points := by
-      -- The homothety doubles the half-edge triangle back to the original triangle vertices.
-      rw [← Set.range_comp]
-      apply congrArg Set.range
-      funext i
-      fin_cases i
-      · simpa [S, smallVerts, aSmall, hz0, AffineMap.homothety_eq_lineMap,
-          AffineMap.lineMap_apply_module]
-      · ext j
-        fin_cases j <;>
-          simp [S, smallVerts, bSmall, v1, hz0, hz1_eq, b, AffineMap.homothety_eq_lineMap,
-            AffineMap.lineMap_apply_module] <;>
-          ring
-      · ext j
-        fin_cases j <;>
-          simp [S, smallVerts, cSmall, v2, hz0, hz2_eq, c', AffineMap.homothety_eq_lineMap,
-            AffineMap.lineMap_apply_module] <;>
-          ring
+        simp [q, S, AffineMap.homothety_eq_lineMap, AffineMap.lineMap_apply_module] <;> ring
+    have hmap : S ∘ smallVerts = t.points := by
+      funext i j
+      fin_cases i <;>
+        simp [S,smallVerts,aSmall,bSmall,cSmall,hv0,hv1,hv2,hz1_eq,hz2_eq,b,c',
+          AffineMap.homothety_eq_lineMap,AffineMap.lineMap_apply_module] <;> ring
+    have hSsmall : S '' Set.range smallVerts = Set.range t.points := by
+      rw [← Set.range_comp,hmap]
     have hqT : S (Int.cast ∘ p : R2) ∈ T := by
       -- Membership in the small convex hull transports to membership in the original triangle.
       have himage : S (Int.cast ∘ p : R2) ∈ S '' convexHull ℝ (Set.range smallVerts) :=
@@ -712,28 +686,18 @@ by
     by_cases hp2 : p = cSmall
     · exact Or.inr (Or.inr hp2)
     have hq_not_vertex : ∀ i : Fin 3, S (Int.cast ∘ p : R2) ≠ t.points i := by
-      -- A small-triangle nonvertex cannot double to an original-triangle vertex.
-      intro i
+      intro i h
+      rw [← hmap, Function.comp_apply] at h
+      have e : (Int.cast ∘ p : R2) = smallVerts i :=
+        AffineMap.homothety_injective _ (by norm_num : (2 : ℝ) ≠ 0) h
+      have inj : Function.Injective (fun u : Z2 => (Int.cast ∘ u : R2)) := by
+        intro u v e
+        funext r
+        exact_mod_cast (show (u r : ℝ) = v r from congrFun e r)
       fin_cases i
-      · intro hq0
-        apply hp0
-        funext j
-        have hj := congrFun (hqCast.trans hq0) j
-        exact_mod_cast hj
-      · intro hq1
-        apply hp1
-        funext j
-        have hj := congrFun (hqCast.trans hq1) j
-        have hj' : 2 * p j - z0 j = z1 j := by exact_mod_cast hj
-        simp [bSmall, hz1_eq, b]
-        omega
-      · intro hq2
-        apply hp2
-        funext j
-        have hj := congrFun (hqCast.trans hq2) j
-        have hj' : 2 * p j - z0 j = z2 j := by exact_mod_cast hj
-        simp [cSmall, hz2_eq, c']
-        omega
+      · exact hp0 (inj e)
+      · exact hp1 (inj e)
+      · exact hp2 (inj e)
     have hq_not_interior : S (Int.cast ∘ p : R2) ∉ t.interior := by
       -- Any interior lattice point of the original triangle contradicts lattice-freeness.
       intro hqInt'
@@ -752,87 +716,32 @@ by
         S (Int.cast ∘ p : R2) ∈ intrinsicInterior ℝ (triangle_opposite_facet t i) := by
       rw [triangleOppositeFacet_intrinsicInterior_eq_faceInterior]
       exact hq_face
-    exfalso
-    fin_cases i
-    · have hq_seg :
-          S (Int.cast ∘ p : R2) ∈ intrinsicInterior ℝ (segment ℝ v1 v2) := by
-        simpa [v1, v2, triangleOppositeFacet_eq_segment] using hq_intr
-      have hmid_intr :
-          (Int.cast ∘ (z0 + u + w) : R2) ∈ intrinsicInterior ℝ (segment ℝ v1 v2) := by
-        simpa [v1, v2, midpoint, hz1_eq, hz2_eq, b, c', AffineMap.lineMap_apply_module] using
-          (triangleEdge_lineMap_mem_intrinsicInterior (t := t) (i := 0) (r := (1 / 2 : ℝ))
-            (by constructor <;> norm_num))
-      have hmid_int : (Int.cast ∘ (z0 + u + w) : R2) ∈ ℤ^2 := by
-        exact (mem_integerVectors_iff).2 ⟨z0 + u + w, rfl⟩
-      have hq_mid :
-          S (Int.cast ∘ p : R2) = (Int.cast ∘ (z0 + u + w) : R2) := by
-        rcases hedges.2.2 with ⟨x, hx, huniq⟩
-        exact huniq _ ⟨hq_seg, hqInt⟩
-      have hs_even : ∀ j : Fin 2, Even (s j) := by
-        intro j
-        have hj := congrFun (hqCast.trans hq_mid) j
-        refine ⟨p j - z0 j - u j, ?_⟩
-        have hj' : 2 * p j - z0 j = z0 j + u j + w j := by
-          exact_mod_cast hj
-        omega
-      have htwo := two_dvd_coefficientGcd_of_even s hs_even
-      rw [hs_gcd] at htwo
-      norm_num at htwo
-    · have hq_seg :
-          S (Int.cast ∘ p : R2) ∈ intrinsicInterior ℝ (segment ℝ v0 v2) := by
-        simpa [v0, v2, triangleOppositeFacet_eq_segment] using hq_intr
-      have hq_mid :
-          S (Int.cast ∘ p : R2) = (Int.cast ∘ cSmall : R2) := by
-        rcases hedges.2.1 with ⟨x, hx, huniq⟩
-        have hmid_intr :
-            (Int.cast ∘ cSmall : R2) ∈ intrinsicInterior ℝ (segment ℝ v0 v2) := by
-          simpa [v0, v2, cSmall, midpoint, hz0, hz2_eq, c', AffineMap.lineMap_apply_module] using
-            (triangleEdge_lineMap_mem_intrinsicInterior (t := t) (i := 1) (r := (1 / 2 : ℝ))
-              (by constructor <;> norm_num))
-        have hmid_int : (Int.cast ∘ cSmall : R2) ∈ ℤ^2 := by
-          exact (mem_integerVectors_iff).2 ⟨cSmall, rfl⟩
-        exact huniq _ ⟨hq_seg, hqInt⟩
-      have hw_even : ∀ j : Fin 2, Even (w j) := by
-        intro j
-        have hj := congrFun (hqCast.trans hq_mid) j
-        refine ⟨p j - z0 j, ?_⟩
-        have hj' : 2 * p j - z0 j = z0 j + w j := by
-          exact_mod_cast hj
-        omega
-      have htwo := two_dvd_coefficientGcd_of_even w hw_even
-      rw [hw_gcd] at htwo
-      norm_num at htwo
-    · have hq_seg :
-          S (Int.cast ∘ p : R2) ∈ intrinsicInterior ℝ (segment ℝ v0 v1) := by
-        simpa [v0, v1, triangleOppositeFacet_eq_segment] using hq_intr
-      have hq_mid :
-          S (Int.cast ∘ p : R2) = (Int.cast ∘ bSmall : R2) := by
-        rcases hedges.1 with ⟨x, hx, huniq⟩
-        have hmid_intr :
-            (Int.cast ∘ bSmall : R2) ∈ intrinsicInterior ℝ (segment ℝ v0 v1) := by
-          simpa [v0, v1, bSmall, midpoint, hz0, hz1_eq, b, AffineMap.lineMap_apply_module] using
-            (triangleEdge_lineMap_mem_intrinsicInterior (t := t) (i := 2) (r := (1 / 2 : ℝ))
-              (by constructor <;> norm_num))
-        have hmid_int : (Int.cast ∘ bSmall : R2) ∈ ℤ^2 := by
-          exact (mem_integerVectors_iff).2 ⟨bSmall, rfl⟩
-        exact huniq _ ⟨hq_seg, hqInt⟩
-      have hu_even : ∀ j : Fin 2, Even (u j) := by
-        intro j
-        have hj := congrFun (hqCast.trans hq_mid) j
-        refine ⟨p j - z0 j, ?_⟩
-        have hj' : 2 * p j - z0 j = z0 j + u j := by
-          exact_mod_cast hj
-        omega
-      have htwo := two_dvd_coefficientGcd_of_even u hu_even
-      rw [hu_gcd] at htwo
-      norm_num at htwo
+    -- All three vertices have the same parity as q. Hence the midpoint
+    -- with either endpoint gives a second interior lattice point on this facet.
+    have evenV (j : Fin 3) : ∃ d : Z2, t.points j = fun k => (z0 k : ℝ) + 2 * d k := by
+      fin_cases j
+      · exact ⟨0,by funext k; simp [hv0]⟩
+      · exact ⟨u,by funext k; simp [hv1,hz1_eq,b]⟩
+      · exact ⟨w,by funext k; simp [hv2,hz2_eq,c']⟩
+    obtain ⟨d,hd⟩ := evenV (i.succAbove 0)
+    obtain ⟨hmid,ne⟩ := triangleMidpoint_edgeEndpoint_mem_intrinsicInterior_ne 0 hq_intr
+    have mint : midpoint ℝ (t.points (i.succAbove 0)) (S (Int.cast ∘ p)) ∈ ℤ^2 := by
+      rw [hd,← hqCast]
+      refine mem_integerVectors_iff.mpr ⟨p+d,?_⟩
+      funext k
+      simp [q,midpoint,AffineMap.lineMap_apply_module]
+      ring
+    obtain ⟨x,hx,uniq⟩ := hT_facets _ (triangleOppositeFacet_isFacetOf_local ht i)
+    exact (ne ((uniq _ ⟨hmid,mint⟩).trans (uniq _ ⟨hq_intr,hqInt⟩).symm)).elim
   have hsmall_det_ne :
       triangle_determinant2 (Int.cast ∘ aSmall : R2) (Int.cast ∘ bSmall : R2)
         (Int.cast ∘ cSmall : R2) ≠ 0 := by
     -- The half-edge triangle is nondegenerate because doubling it recovers the original triangle.
     intro hzero
     have hbig_aff : AffineIndependent ℝ ![v0, v1, v2] := by
-      simpa [v0, v1, v2] using t.independent
+      have e : ![v0,v1,v2] = t.points := by funext i; fin_cases i <;> rfl
+      rw [e]
+      exact t.independent
     have hbig_not_collinear : ¬ Collinear ℝ ({v0, v1, v2} : Set R2) :=
       (affineIndependent_iff_not_collinear_set).1 hbig_aff
     have hbig_det_ne : triangle_determinant2 v0 v1 v2 ≠ 0 :=
@@ -841,7 +750,7 @@ by
         triangle_determinant2 v0 v1 v2 =
           (4 : ℝ) * triangle_determinant2 (Int.cast ∘ aSmall : R2)
             (Int.cast ∘ bSmall : R2) (Int.cast ∘ cSmall : R2) := by
-      simp [triangle_determinant2, v0, v1, v2, aSmall, bSmall, cSmall, hz0, hz1_eq, hz2_eq, b,
+      simp [triangle_determinant2, aSmall, bSmall, cSmall, hz0,hz1,hz2, hz1_eq, hz2_eq, b,
         c']
       ring
     apply hbig_det_ne
@@ -859,65 +768,53 @@ by
     -- On the half-edge triangle, the signed area is the determinant of the two primitive
     -- half-edge columns.
     simp [triangle_determinant2, D, aSmall, bSmall, cSmall]
-    push_cast
-    ring
   have hDabs : |(D : ℝ)| = 1 := by
     simpa [hDreal] using hdet_abs
-  have hDne : D ≠ 0 := by
-    intro hDzero
-    have : ((D : ℤ) : ℝ) = 0 := by simp [hDzero]
-    rw [hDreal] at this
-    have : (0 : ℝ) = 1 := by simpa [this] using hDabs
-    norm_num at this
-  have hDlower : (-1 : ℤ) ≤ D := by
-    have hAbsLe : |(D : ℝ)| ≤ 1 := by simpa [hDabs]
-    exact_mod_cast (abs_le.mp hAbsLe).1
-  have hDupper : D ≤ 1 := by
-    have hAbsLe : |(D : ℝ)| ≤ 1 := by simpa [hDabs]
-    exact_mod_cast (abs_le.mp hAbsLe).2
   have hDcases : D = 1 ∨ D = -1 := by
-    interval_cases D <;> simp_all
+    have h : |D| = 1 := by exact_mod_cast hDabs
+    exact abs_eq_abs.mp (h.trans (abs_one : |(1 : ℤ)| = 1).symm)
+  have sq : D * D = 1 := by rcases hDcases with e|e <;> rw [e] <;> norm_num
   let M : Matrix (Fin 2) (Fin 2) ℤ := D • !![w 1, -w 0; -u 1, u 0]
   have hMu : M *ᵥ u = ![1, 0] := by
-    -- The adjugate-style matrix sends the first primitive half-edge to the first basis vector.
     ext i
-    fin_cases i
-    · rcases hDcases with hD | hD <;> simp [M, D, hD, Matrix.mulVec, dotProduct] <;> ring
-    · simp [M, Matrix.mulVec, dotProduct]
+    fin_cases i <;> simp [M,Matrix.mulVec,dotProduct] <;> first | ring1 | (unfold D at sq ⊢; linarith only [sq])
   have hMw : M *ᵥ w = ![0, 1] := by
-    -- The same matrix sends the second primitive half-edge to the second basis vector.
     ext i
-    fin_cases i
-    · simp [M, Matrix.mulVec, dotProduct]
-    · rcases hDcases with hD | hD <;> simp [M, D, hD, Matrix.mulVec, dotProduct] <;> ring
+    fin_cases i <;> simp [M,Matrix.mulVec,dotProduct] <;> first | ring1 | (unfold D at sq ⊢; linarith only [sq])
   have hMdet_eq : M.det = D := by
-    -- The normalization matrix has determinant `D`, hence determinant `±1`.
     rw [Matrix.det_fin_two]
-    simp [M, D]
-    ring
+    simp [M]
+    calc
+      _ = D * D * (u 0 * w 1 - u 1 * w 0) := by ring
+      _ = D := by rw [sq,one_mul]
   have hMdet : IsUnit M.det := by
     rw [hMdet_eq]
     rcases hDcases with hD | hD <;> simp [hD]
-  let c : Z2 := fun i ↦ -(M *ᵥ z0) i
+  let c : Z2 := -(M *ᵥ z0)
   have hfv0 : integerAffineMap c M v0 = (![0, 0] : R2) := by
     -- The chosen translation cancels the image of the base vertex.
     rw [hz0, integerAffineMap_apply_integerVector]
-    ext i
-    fin_cases i <;> simp [c]
+    rw [show M *ᵥ z0 + c = 0 by exact add_neg_cancel _]
+    funext i; fin_cases i <;> simp
   have hfv1 : integerAffineMap c M v1 = (![2, 0] : R2) := by
     -- The first doubled half-edge becomes the horizontal unit edge after normalization.
     rw [hz1, hz1_eq, integerAffineMap_apply_integerVector]
-    simp [b, c, Matrix.mulVec_add, Matrix.mulVec_smul, hMu]
+    unfold b c
+    rw [Matrix.mulVec_add,Matrix.mulVec_smul,hMu,add_comm (M *ᵥ z0),add_assoc, add_neg_cancel,add_zero]
+    funext i; fin_cases i <;> norm_num
   have hfv2 : integerAffineMap c M v2 = (![0, 2] : R2) := by
     -- The second doubled half-edge becomes the vertical unit edge after normalization.
     rw [hz2, hz2_eq, integerAffineMap_apply_integerVector]
-    simp [c', c, Matrix.mulVec_add, Matrix.mulVec_smul, hMw]
+    unfold c' c
+    rw [Matrix.mulVec_add,Matrix.mulVec_smul,hMw,add_comm (M *ᵥ z0),add_assoc,add_neg_cancel,add_zero]
+    funext i; fin_cases i <;> norm_num
   let A : Matrix (Fin 2) (Fin 2) ℝ := (Int.castRingHom ℝ).mapMatrix M
   have hAunit : IsUnit A := by
     -- Over `ℝ`, unit determinant makes the cast matrix invertible.
     refine (Matrix.isUnit_iff_isUnit_det A).2 ?_
     have hmap : IsUnit ((Int.castRingHom ℝ) M.det) := hMdet.map (Int.castRingHom ℝ)
-    simpa [A, RingHom.map_det] using hmap
+    rw [RingHom.map_det] at hmap
+    exact hmap
   have hlinear_inj : Function.Injective A.mulVec :=
     (Matrix.mulVec_injective_iff_isUnit).2 hAunit
   have hf : Function.Injective (integerAffineMap c M) := by

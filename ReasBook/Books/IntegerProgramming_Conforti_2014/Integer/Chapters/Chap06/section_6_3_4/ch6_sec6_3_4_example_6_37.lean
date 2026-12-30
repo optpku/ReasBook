@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_2.ch6_sec6_2_example_6_10
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_3_1.ch6_sec6_3_1_theorem_6_27
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_2_1.ch6_sec6_2_1_theorem_6_16
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_3_3.ch6_sec6_3_3_theorem_6_34
@@ -21,15 +22,15 @@ noncomputable section
 section Example637
 
 /-- The translated interval `B - f = [-f, 1 - f]` from Example 6.37, viewed on `ℝ`. -/
-def example_6_37_shifted_interval (f : ℚ) : Set ℝ :=
-  Set.Icc (-(f : ℝ)) (1 - (f : ℝ))
+def example_6_37_shifted_interval (f : ℝ) : Set ℝ :=
+  Set.Icc (-f) (1 - f)
 
 /-- `example_6_37_shifted_interval f` is the translate of `B = [0,1]` by `-f`, written as the
 displayed interval condition on `ℝ`. -/
 theorem example_6_37_shifted_interval_eq
-    (f : ℚ) :
+    (f : ℝ) :
     example_6_37_shifted_interval f =
-      {r : ℝ | 0 ≤ r + (f : ℝ) ∧ r + (f : ℝ) ≤ 1} := by
+      {r : ℝ | 0 ≤ r + f ∧ r + f ≤ 1} := by
   ext r
   constructor
   · rintro ⟨hleft, hright⟩
@@ -42,51 +43,51 @@ theorem example_6_37_shifted_interval_eq
     · linarith
 
 /-- The gauge formula `ψ(r) = max {r / (1 - f), -r / f}` from Example 6.37, written on `ℝ`. -/
-def example_6_37_psi (f : ℚ) : ℝ → ℝ :=
-  fun r ↦ max (r / (1 - (f : ℝ))) (-r / (f : ℝ))
+def example_6_37_psi (f : ℝ) : ℝ → ℝ :=
+  fun r ↦ max (r / (1 - f)) (-r / f)
 
 /-- Expanding `example_6_37_psi f` recovers the displayed maximum formula from Example 6.37. -/
 @[simp] theorem example_6_37_psi_apply
-    (f : ℚ)
+    (f : ℝ)
     (r : ℝ) :
-    example_6_37_psi f r = max (r / (1 - (f : ℝ))) (-r / (f : ℝ)) :=
+    example_6_37_psi f r = max (r / (1 - f)) (-r / f) :=
   rfl
 
 /-- The trivial lifting `π̄` from Example 6.37, written as the displayed piecewise formula on the
 fractional part of a real argument. -/
-def example_6_37_bar_pi (f : ℚ) : ℝ → ℝ :=
+def example_6_37_bar_pi (f : ℝ) : ℝ → ℝ :=
   fun r ↦
     let u : ℝ := r - (Int.floor r : ℝ)
-    if u ≤ 1 - (f : ℝ) then
-      u / (1 - (f : ℝ))
+    if u ≤ 1 - f then
+      u / (1 - f)
     else
-      ((Int.ceil r : ℝ) - r) / (f : ℝ)
+      ((Int.ceil r : ℝ) - r) / f
 
 /-- Expanding `example_6_37_bar_pi f` recovers the displayed floor/ceiling formula for the
 trivial lifting `π̄` in Example 6.37. -/
 @[simp] theorem example_6_37_bar_pi_apply
-    (f : ℚ)
+    (f : ℝ)
     (r : ℝ) :
     example_6_37_bar_pi f r =
       let u : ℝ := r - (Int.floor r : ℝ)
-      if u ≤ 1 - (f : ℝ) then
-        u / (1 - (f : ℝ))
+      if u ≤ 1 - f then
+        u / (1 - f)
       else
-        ((Int.ceil r : ℝ) - r) / (f : ℝ) :=
+        ((Int.ceil r : ℝ) - r) / f :=
   rfl
 
 /-- Helper for remote integer-programming sorry cleanup
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the displayed
 maximum defining `example_6_37_psi` is sublinear. -/
 lemma example_6_37_psi_sublinear
-    {f : ℚ} :
+    {f : ℝ} :
     (example_6_37_psi f).Sublinear := by
-  have hleft : (fun r : ℝ ↦ r / (1 - (f : ℝ))).Subadditive := by
+  have hleft : (fun r : ℝ ↦ r / (1 - f)).Subadditive := by
     intro r s
     dsimp
     ring_nf
     exact le_rfl
-  have hright : (fun r : ℝ ↦ -r / (f : ℝ)).Subadditive := by
+  have hright : (fun r : ℝ ↦ -r / f).Subadditive := by
     intro r s
     dsimp
     ring_nf
@@ -96,9 +97,9 @@ lemma example_6_37_psi_sublinear
   -- Positive scalar multiplication distributes through both slopes and their maximum.
   rw [example_6_37_psi_apply, example_6_37_psi_apply]
   simp only [smul_eq_mul]
-  have hleft_scale : c * r / (1 - (f : ℝ)) = c * (r / (1 - (f : ℝ))) := by
+  have hleft_scale : c * r / (1 - f) = c * (r / (1 - f)) := by
     ring
-  have hright_scale : -(c * r) / (f : ℝ) = c * (-r / (f : ℝ)) := by
+  have hright_scale : -(c * r) / f = c * (-r / f) := by
     ring
   rw [hleft_scale, hright_scale, ← mul_max_of_nonneg _ _ hc.le]
 
@@ -106,14 +107,14 @@ lemma example_6_37_psi_sublinear
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the displayed
 gauge formula is pointwise nonnegative. -/
 lemma example_6_37_psi_nonneg
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1)
     (r : ℝ) :
     0 ≤ example_6_37_psi f r := by
-  have hf0_real : 0 < (f : ℝ) := by exact_mod_cast hf0
-  have hgap : 0 < 1 - (f : ℝ) := by
-    have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
+  have hf0_real : 0 < f := hf0
+  have hgap : 0 < 1 - f := by
+    have hf1_real : f < 1 := hf1
     linarith
   rw [example_6_37_psi_apply]
   by_cases hr : 0 ≤ r
@@ -183,19 +184,19 @@ lemma scalarSublinearGaugeUnitSublevelSet_eq
 /-- Example 6.37 (1). For `q = 1`, `0 < f < 1`, and `B = [0,1]`, if `ψ` is the gauge of `B - f`,
 then the explicit function `example_6_37_psi f` agrees with that gauge. -/
 theorem example_6_37_psi_eq_gauge
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1) :
     example_6_37_psi f = gauge (example_6_37_shifted_interval f) := by
-  have hf0_real : 0 < (f : ℝ) := by exact_mod_cast hf0
-  have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
-  have hgap : 0 < 1 - (f : ℝ) := by linarith
+  have hf0_real : 0 < f := hf0
+  have hf1_real : f < 1 := hf1
+  have hgap : 0 < 1 - f := by linarith
   have hsublevel :
       {r : ℝ | example_6_37_psi f r ≤ 1} = example_6_37_shifted_interval f := by
     ext r
     rw [Set.mem_setOf_eq]
-    change max (r / (1 - (f : ℝ))) (-r / (f : ℝ)) ≤ 1 ↔
-      r ∈ Set.Icc (-(f : ℝ)) (1 - (f : ℝ))
+    change max (r / (1 - f)) (-r / f) ≤ 1 ↔
+      r ∈ Set.Icc (-f) (1 - f)
     rw [max_le_iff]
     constructor
     · rintro ⟨hright, hleft⟩
@@ -221,22 +222,22 @@ theorem example_6_37_psi_eq_gauge
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the
 floor/ceiling formula for `example_6_37_bar_pi` has the canonical fractional-part form. -/
 lemma example_6_37_bar_pi_eq_fract
-    {f : ℚ}
+    {f : ℝ}
     (hf1 : f < 1)
     (r : ℝ) :
     example_6_37_bar_pi f r =
-      if Int.fract r ≤ 1 - (f : ℝ) then
-        Int.fract r / (1 - (f : ℝ))
+      if Int.fract r ≤ 1 - f then
+        Int.fract r / (1 - f)
       else
-        (1 - Int.fract r) / (f : ℝ) := by
+        (1 - Int.fract r) / f := by
   rw [example_6_37_bar_pi_apply]
-  change (if Int.fract r ≤ 1 - (f : ℝ) then
-      Int.fract r / (1 - (f : ℝ))
-    else ((Int.ceil r : ℝ) - r) / (f : ℝ)) = _
-  by_cases hu : Int.fract r ≤ 1 - (f : ℝ)
+  change (if Int.fract r ≤ 1 - f then
+      Int.fract r / (1 - f)
+    else ((Int.ceil r : ℝ) - r) / f) = _
+  by_cases hu : Int.fract r ≤ 1 - f
   · rw [if_pos hu, if_pos hu]
-  · have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
-    have hzero_le_gap : 0 ≤ 1 - (f : ℝ) := by linarith
+  · have hf1_real : f < 1 := hf1
+    have hzero_le_gap : 0 ≤ 1 - f := by linarith
     have hu_ne : Int.fract r ≠ 0 := by
       intro hu_zero
       rw [hu_zero] at hu
@@ -249,20 +250,20 @@ lemma example_6_37_bar_pi_eq_fract
 `example_6_37_bar_pi f r` is the attained least value of `example_6_37_psi f` on the
 integer-translation orbit of `r`. -/
 lemma example_6_37_bar_pi_isLeast_integerTranslate
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1)
     (r : ℝ) :
     IsLeast
       (Set.range (fun z : ℤ ↦ example_6_37_psi f (r + (z : ℝ))))
       (example_6_37_bar_pi f r) := by
-  have hf0_real : 0 < (f : ℝ) := by exact_mod_cast hf0
-  have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
-  have hgap : 0 < 1 - (f : ℝ) := by linarith
+  have hf0_real : 0 < f := hf0
+  have hf1_real : f < 1 := hf1
+  have hgap : 0 < 1 - f := by linarith
   have hu0 : 0 ≤ Int.fract r := Int.fract_nonneg r
   have hu1 : Int.fract r < 1 := Int.fract_lt_one r
   constructor
-  · by_cases hu : Int.fract r ≤ 1 - (f : ℝ)
+  · by_cases hu : Int.fract r ≤ 1 - f
     · refine ⟨-Int.floor r, ?_⟩
       change example_6_37_psi f (r + ((-Int.floor r : ℤ) : ℝ)) =
         example_6_37_bar_pi f r
@@ -284,9 +285,9 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
         ring
       rw [htranslate, example_6_37_psi_apply,
         example_6_37_bar_pi_eq_fract hf1, if_neg hu]
-      have hleft_nonpos : (Int.fract r - 1) / (1 - (f : ℝ)) ≤ 0 :=
+      have hleft_nonpos : (Int.fract r - 1) / (1 - f) ≤ 0 :=
         div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hu1.le) hgap.le
-      have hright_nonneg : 0 ≤ -(Int.fract r - 1) / (f : ℝ) :=
+      have hright_nonneg : 0 ≤ -(Int.fract r - 1) / f :=
         div_nonneg (neg_nonneg.mpr (sub_nonpos.mpr hu1.le)) hf0_real.le
       rw [max_eq_right (hleft_nonpos.trans hright_nonneg)]
       ring
@@ -300,7 +301,7 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
       nth_rewrite 1 [← Int.fract_add_floor (r + (z : ℝ))]
       rw [hyfract]
     rw [example_6_37_bar_pi_eq_fract hf1, example_6_37_psi_apply]
-    by_cases hu : Int.fract r ≤ 1 - (f : ℝ)
+    by_cases hu : Int.fract r ≤ 1 - f
     · rw [if_pos hu]
       by_cases hy : 0 ≤ r + (z : ℝ)
       · have hfloor_nonneg : 0 ≤ Int.floor (r + (z : ℝ)) :=
@@ -310,11 +311,11 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
           exact_mod_cast hfloor_nonneg
         have hu_le_y : Int.fract r ≤ r + (z : ℝ) := by linarith
         calc
-          Int.fract r / (1 - (f : ℝ)) ≤
-              (r + (z : ℝ)) / (1 - (f : ℝ)) :=
+          Int.fract r / (1 - f) ≤
+              (r + (z : ℝ)) / (1 - f) :=
             (div_le_div_iff_of_pos_right hgap).2 hu_le_y
-          _ ≤ max ((r + (z : ℝ)) / (1 - (f : ℝ)))
-              (-(r + (z : ℝ)) / (f : ℝ)) := le_max_left _ _
+          _ ≤ max ((r + (z : ℝ)) / (1 - f))
+              (-(r + (z : ℝ)) / f) := le_max_left _ _
       · have hy_neg : r + (z : ℝ) < 0 := lt_of_not_ge hy
         have hfloor_le : Int.floor (r + (z : ℝ)) ≤ -1 :=
           Int.floor_le_neg_one_iff.mpr hy_neg
@@ -323,17 +324,17 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
           exact_mod_cast hfloor_le
         have hcomp_le : 1 - Int.fract r ≤ -(r + (z : ℝ)) := by linarith
         have hbranch_le :
-            Int.fract r / (1 - (f : ℝ)) ≤ (1 - Int.fract r) / (f : ℝ) := by
+            Int.fract r / (1 - f) ≤ (1 - Int.fract r) / f := by
           rw [div_le_div_iff₀ hgap hf0_real]
           nlinarith
         calc
-          Int.fract r / (1 - (f : ℝ)) ≤
-              (1 - Int.fract r) / (f : ℝ) := hbranch_le
-          _ ≤ -(r + (z : ℝ)) / (f : ℝ) := by
+          Int.fract r / (1 - f) ≤
+              (1 - Int.fract r) / f := hbranch_le
+          _ ≤ -(r + (z : ℝ)) / f := by
             rw [div_le_div_iff_of_pos_right hf0_real]
             exact hcomp_le
-          _ ≤ max ((r + (z : ℝ)) / (1 - (f : ℝ)))
-              (-(r + (z : ℝ)) / (f : ℝ)) := le_max_right _ _
+          _ ≤ max ((r + (z : ℝ)) / (1 - f))
+              (-(r + (z : ℝ)) / f) := le_max_right _ _
     · rw [if_neg hu]
       by_cases hy : 0 ≤ r + (z : ℝ)
       · have hfloor_nonneg : 0 ≤ Int.floor (r + (z : ℝ)) :=
@@ -343,17 +344,17 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
           exact_mod_cast hfloor_nonneg
         have hu_le_y : Int.fract r ≤ r + (z : ℝ) := by linarith
         have hbranch_le :
-            (1 - Int.fract r) / (f : ℝ) ≤
-              Int.fract r / (1 - (f : ℝ)) := by
+            (1 - Int.fract r) / f ≤
+              Int.fract r / (1 - f) := by
           rw [div_le_div_iff₀ hf0_real hgap]
           nlinarith [lt_of_not_ge hu]
         calc
-          (1 - Int.fract r) / (f : ℝ) ≤
-              Int.fract r / (1 - (f : ℝ)) := hbranch_le
-          _ ≤ (r + (z : ℝ)) / (1 - (f : ℝ)) :=
+          (1 - Int.fract r) / f ≤
+              Int.fract r / (1 - f) := hbranch_le
+          _ ≤ (r + (z : ℝ)) / (1 - f) :=
             (div_le_div_iff_of_pos_right hgap).2 hu_le_y
-          _ ≤ max ((r + (z : ℝ)) / (1 - (f : ℝ)))
-              (-(r + (z : ℝ)) / (f : ℝ)) := le_max_left _ _
+          _ ≤ max ((r + (z : ℝ)) / (1 - f))
+              (-(r + (z : ℝ)) / f) := le_max_left _ _
       · have hy_neg : r + (z : ℝ) < 0 := lt_of_not_ge hy
         have hfloor_le : Int.floor (r + (z : ℝ)) ≤ -1 :=
           Int.floor_le_neg_one_iff.mpr hy_neg
@@ -362,17 +363,17 @@ lemma example_6_37_bar_pi_isLeast_integerTranslate
           exact_mod_cast hfloor_le
         have hcomp_le : 1 - Int.fract r ≤ -(r + (z : ℝ)) := by linarith
         calc
-          (1 - Int.fract r) / (f : ℝ) ≤ -(r + (z : ℝ)) / (f : ℝ) := by
+          (1 - Int.fract r) / f ≤ -(r + (z : ℝ)) / f := by
             rw [div_le_div_iff_of_pos_right hf0_real]
             exact hcomp_le
-          _ ≤ max ((r + (z : ℝ)) / (1 - (f : ℝ)))
-              (-(r + (z : ℝ)) / (f : ℝ)) := le_max_right _ _
+          _ ≤ max ((r + (z : ℝ)) / (1 - f))
+              (-(r + (z : ℝ)) / f) := le_max_right _ _
 
 /-- Helper for remote integer-programming sorry cleanup
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the trivial lifting is
 pointwise bounded above by the gauge formula. -/
 lemma example_6_37_bar_pi_le_psi
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1)
     (r : ℝ) :
@@ -387,7 +388,7 @@ lemma example_6_37_bar_pi_le_psi
 integer translates and sublinearity of `example_6_37_psi` make `example_6_37_bar_pi`
 subadditive. -/
 lemma example_6_37_bar_pi_subadditive
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1) :
     (example_6_37_bar_pi f).Subadditive := by
@@ -419,7 +420,7 @@ lemma example_6_37_bar_pi_subadditive
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the fractional-part
 formula makes `example_6_37_bar_pi` invariant under integer translation. -/
 lemma example_6_37_bar_pi_add_intCast
-    {f : ℚ}
+    {f : ℝ}
     (hf1 : f < 1)
     (r : ℝ)
     (z : ℤ) :
@@ -432,41 +433,41 @@ lemma example_6_37_bar_pi_add_intCast
 `Integer/Chapters/Chap06/section_6_3_4/ch6_sec6_3_4_example_6_37.lean`: the two branches of
 `example_6_37_bar_pi` add to one at symmetry mates. -/
 lemma example_6_37_bar_pi_symmetry
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1)
     (r : ℝ) :
-    example_6_37_bar_pi f r + example_6_37_bar_pi f (-(f : ℝ) - r) = 1 := by
-  have hf0_real : 0 < (f : ℝ) := by exact_mod_cast hf0
-  have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
-  have hgap : 0 < 1 - (f : ℝ) := by linarith
+    example_6_37_bar_pi f r + example_6_37_bar_pi f (-f - r) = 1 := by
+  have hf0_real : 0 < f := hf0
+  have hf1_real : f < 1 := hf1
+  have hgap : 0 < 1 - f := by linarith
   have hu0 : 0 ≤ Int.fract r := Int.fract_nonneg r
   have hu1 : Int.fract r < 1 := Int.fract_lt_one r
   rw [example_6_37_bar_pi_eq_fract hf1, example_6_37_bar_pi_eq_fract hf1]
-  by_cases hu : Int.fract r ≤ 1 - (f : ℝ)
-  · have hmate_nonneg : 0 ≤ 1 - (f : ℝ) - Int.fract r := by linarith
-    have hmate_lt_one : 1 - (f : ℝ) - Int.fract r < 1 := by linarith
+  by_cases hu : Int.fract r ≤ 1 - f
+  · have hmate_nonneg : 0 ≤ 1 - f - Int.fract r := by linarith
+    have hmate_lt_one : 1 - f - Int.fract r < 1 := by linarith
     have hfract_mate :
-        Int.fract (-(f : ℝ) - r) = 1 - (f : ℝ) - Int.fract r := by
+        Int.fract (-f - r) = 1 - f - Int.fract r := by
       rw [Int.fract_eq_iff]
       refine ⟨hmate_nonneg, hmate_lt_one, -Int.floor r - 1, ?_⟩
       rw [Int.cast_sub, Int.cast_neg, Int.cast_one]
       linarith [Int.fract_add_floor r]
-    have hmate_left : 1 - (f : ℝ) - Int.fract r ≤ 1 - (f : ℝ) := by
+    have hmate_left : 1 - f - Int.fract r ≤ 1 - f := by
       linarith
     rw [if_pos hu, hfract_mate, if_pos hmate_left]
     field_simp [hgap.ne']
     ring
-  · have hu_strict : 1 - (f : ℝ) < Int.fract r := lt_of_not_ge hu
-    have hmate_nonneg : 0 ≤ 2 - (f : ℝ) - Int.fract r := by linarith
-    have hmate_lt_one : 2 - (f : ℝ) - Int.fract r < 1 := by linarith
+  · have hu_strict : 1 - f < Int.fract r := lt_of_not_ge hu
+    have hmate_nonneg : 0 ≤ 2 - f - Int.fract r := by linarith
+    have hmate_lt_one : 2 - f - Int.fract r < 1 := by linarith
     have hfract_mate :
-        Int.fract (-(f : ℝ) - r) = 2 - (f : ℝ) - Int.fract r := by
+        Int.fract (-f - r) = 2 - f - Int.fract r := by
       rw [Int.fract_eq_iff]
       refine ⟨hmate_nonneg, hmate_lt_one, -Int.floor r - 2, ?_⟩
       rw [Int.cast_sub, Int.cast_neg, Int.cast_ofNat]
       linarith [Int.fract_add_floor r]
-    have hmate_not_left : ¬2 - (f : ℝ) - Int.fract r ≤ 1 - (f : ℝ) := by
+    have hmate_not_left : ¬2 - f - Int.fract r ≤ 1 - f := by
       linarith
     rw [if_neg hu, hfract_mate, if_neg hmate_not_left]
     field_simp [hf0_real.ne']
@@ -476,7 +477,7 @@ lemma example_6_37_bar_pi_symmetry
 displayed piecewise floor/ceiling formula, viewed through the canonical one-dimensional lifting
 owner on `ℝ`. -/
 theorem example_6_37_bar_pi_eq_trivial_lifting
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1) :
     example_6_37_bar_pi f = trivial_lifting_on_R (example_6_37_psi f) := by
@@ -501,20 +502,20 @@ theorem example_6_37_bar_pi_eq_trivial_lifting
 the pure-integer infinite relaxation `G_f`, stated in the repository's canonical `q = 1` owner
 on `ℝ`. -/
 theorem example_6_37_bar_pi_is_minimal_valid_pure_integer_function
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1) :
-    pure_integer_minimal_valid_function_on_R (f : ℝ) (example_6_37_bar_pi f) := by
-  have hf0_real : 0 < (f : ℝ) := by exact_mod_cast hf0
-  have hf1_real : (f : ℝ) < 1 := by exact_mod_cast hf1
-  have hgap : 0 < 1 - (f : ℝ) := by linarith
-  change pure_integer_minimal_valid_function (fun _ : Fin 1 ↦ (f : ℝ))
+    pure_integer_minimal_valid_function_on_R f (example_6_37_bar_pi f) := by
+  have hf0_real : 0 < f := hf0
+  have hf1_real : f < 1 := hf1
+  have hgap : 0 < 1 - f := by linarith
+  change pure_integer_minimal_valid_function (fun _ : Fin 1 ↦ f)
     (fun r : Fin 1 → ℝ ↦ example_6_37_bar_pi f (r 0))
   refine pure_integer_minimal_valid_function_of_zero_subadditive_periodic_symmetry
     ?_ ?_ ?_ ?_ ?_
   · intro r
     rw [example_6_37_bar_pi_eq_fract hf1]
-    by_cases hu : Int.fract (r 0) ≤ 1 - (f : ℝ)
+    by_cases hu : Int.fract (r 0) ≤ 1 - f
     · rw [if_pos hu]
       exact div_nonneg (Int.fract_nonneg _) hgap.le
     · rw [if_neg hu]
@@ -532,21 +533,21 @@ theorem example_6_37_bar_pi_is_minimal_valid_pure_integer_function
 /-- Under the source hypotheses of Example 6.37, `example_6_37_bar_pi f` is available through the
 canonical one-dimensional pure-integer minimal-valid-function instance. -/
 instance instExample637BarPiMinimalValidPureIntegerFunction
-    {f : ℚ} [Fact (0 < f)] [Fact (f < 1)] :
-    pure_integer_minimal_valid_function_on_R (f : ℝ) (example_6_37_bar_pi f) :=
+    {f : ℝ} [Fact (0 < f)] [Fact (f < 1)] :
+    pure_integer_minimal_valid_function_on_R f (example_6_37_bar_pi f) :=
   example_6_37_bar_pi_is_minimal_valid_pure_integer_function
     ‹Fact (0 < f)›.out ‹Fact (f < 1)›.out
 
 /-- Example 6.37 (4). The same function `π̄` is a minimal lifting of `ψ`, viewed through the
 canonical one-dimensional lifting owner on `ℝ`. -/
 theorem example_6_37_bar_pi_is_minimal_lifting
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1) :
-    IsMinimalLiftingOfOnR (f : ℝ) (example_6_37_bar_pi f) (example_6_37_psi f) := by
+    IsMinimalLiftingOfOnR f (example_6_37_bar_pi f) (example_6_37_psi f) := by
   have hbar_min := example_6_37_bar_pi_is_minimal_valid_pure_integer_function hf0 hf1
   have hbar_valid :
-      pure_integer_valid_function (fun _ : Fin 1 ↦ (f : ℝ))
+      pure_integer_valid_function (fun _ : Fin 1 ↦ f)
         (fun r : Fin 1 → ℝ ↦ example_6_37_bar_pi f (r 0)) :=
     { nonneg := hbar_min.nonneg
       one_le_sum := hbar_min.one_le_sum }
@@ -558,7 +559,7 @@ theorem example_6_37_bar_pi_is_minimal_lifting
     · intro r c hc
       simpa using example_6_37_psi_sublinear.2 (r 0) c hc
   have hvalid :
-      IsValidGomoryJohnsonPair (fun _ : Fin 1 ↦ (f : ℝ))
+      IsValidGomoryJohnsonPair (fun _ : Fin 1 ↦ f)
         (fun r : Fin 1 → ℝ ↦ example_6_37_bar_pi f (r 0))
         (fun r : Fin 1 → ℝ ↦ example_6_37_psi f (r 0)) :=
     mixedIntegerValidPair_of_pureIntegerValid_sublinear_le
@@ -573,8 +574,8 @@ theorem example_6_37_bar_pi_is_minimal_lifting
 /-- Under the source hypotheses of Example 6.37, `example_6_37_bar_pi f` is available through the
 canonical minimal-lifting instance on `ℝ`. -/
 instance instExample637BarPiMinimalLifting
-    {f : ℚ} [Fact (0 < f)] [Fact (f < 1)] :
-    IsMinimalLiftingOfOnR (f : ℝ) (example_6_37_bar_pi f) (example_6_37_psi f) :=
+    {f : ℝ} [Fact (0 < f)] [Fact (f < 1)] :
+    IsMinimalLiftingOfOnR f (example_6_37_bar_pi f) (example_6_37_psi f) :=
   example_6_37_bar_pi_is_minimal_lifting
     ‹Fact (0 < f)›.out ‹Fact (f < 1)›.out
 
@@ -583,15 +584,15 @@ instance instExample637BarPiMinimalLifting
 Example 6.37 (5). In this one-dimensional case, `π̄` is the unique minimal lifting of `ψ`;
 equivalently, every minimal lifting of `ψ` on `ℝ` is equal to `π̄`. -/
 theorem example_6_37_eq_bar_pi_of_minimal_lifting
-    {f : ℚ}
+    {f : ℝ}
     (hf0 : 0 < f)
     (hf1 : f < 1)
     {π : ℝ → ℝ}
-    (hπ : IsMinimalLiftingOfOnR (f : ℝ) π (example_6_37_psi f)) :
+    (hπ : IsMinimalLiftingOfOnR f π (example_6_37_psi f)) :
     π = example_6_37_bar_pi f := by
   have hvector_le :=
     minimal_lifting_le_trivial_lifting
-      (fun _ : Fin 1 ↦ (f : ℝ))
+      (fun _ : Fin 1 ↦ f)
       (fun r : Fin 1 → ℝ ↦ example_6_37_psi f (r 0))
       (fun r : Fin 1 → ℝ ↦ π (r 0)) hπ
   have hle : ∀ r : ℝ, π r ≤ example_6_37_bar_pi f r := by
@@ -612,3 +613,19 @@ theorem example_6_37_eq_bar_pi_of_minimal_lifting
 end Example637
 
 #print axioms example_6_37_eq_bar_pi_of_minimal_lifting
+
+/-- The actual functions in (6.16), including integral arguments and the breakpoint. -/
+theorem example_6_37_eq_gomory {f : ℝ} (h0 : 0 < f) (h1 : f < 1) :
+    example_6_37_psi f = gomory_continuous_function f ∧
+      example_6_37_bar_pi f = gomory_integer_function f := by
+  refine ⟨rfl,?_⟩
+  funext r
+  rw [example_6_37_bar_pi_eq_fract h1,gomory_integer_function_def,
+    show (⌊r⌋ : ℝ) + 1 - r = 1 - Int.fract r by unfold Int.fract; ring]
+  have ha := sub_pos.mpr h1
+  have eq : Int.fract r / (1-f) ≤ (1-Int.fract r)/f ↔ Int.fract r ≤ 1-f := by
+    rw [div_le_div_iff₀ ha h0]
+    constructor <;> intro h <;> nlinarith
+  split_ifs with h
+  · exact (min_eq_left (eq.mpr h)).symm
+  exact (min_eq_right (le_of_not_ge (mt eq.mp h))).symm

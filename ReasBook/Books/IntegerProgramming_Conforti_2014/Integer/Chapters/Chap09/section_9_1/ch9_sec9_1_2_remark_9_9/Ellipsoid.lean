@@ -47,3 +47,44 @@ def rational_ellipsoid_encoding_size
 -/
 def ellipsoid_flatness_bound (n : ℕ) : ℝ :=
   (n : ℝ) * Real.rpow 2 ((((n : ℝ) * ((n : ℝ) - 1))) / 4)
+
+open scoped DirectionalWidthNotation
+
+/-- A certified flat direction for `E ⊆ ℝ^n` is a Chapter 9 flat-direction certificate whose
+width `w_{d}(E)` satisfies the sharper ellipsoid flatness bound. -/
+def EllipsoidFlatDirectionCertificate (E : Set (Fin n → ℝ)) :=
+  {direction : FlatDirectionCertificate E //
+    w_{direction.1}(E) ≤ ellipsoid_flatness_bound n}
+
+namespace EllipsoidFlatDirectionCertificate
+
+/-- An ellipsoid flat-direction certificate forgets to the ambient Chapter 9 certificate. -/
+def toFlatDirectionCertificate
+    {E : Set (Fin n → ℝ)}
+    (direction : EllipsoidFlatDirectionCertificate E) :
+    FlatDirectionCertificate E :=
+  direction.1
+
+/-- The underlying integer direction of a flat-direction certificate is nonzero. -/
+theorem ne_zero
+    {E : Set (Fin n → ℝ)}
+    (direction : EllipsoidFlatDirectionCertificate E) :
+    direction.toFlatDirectionCertificate.1 ≠ 0 :=
+  direction.toFlatDirectionCertificate.2.1
+
+/-- A flat-direction certificate carries the promised width bound for `E`. -/
+theorem width_le
+    {E : Set (Fin n → ℝ)}
+    (direction : EllipsoidFlatDirectionCertificate E) :
+    w_{direction.toFlatDirectionCertificate.1}(E) ≤ ellipsoid_flatness_bound n :=
+  direction.2
+
+/-- An ellipsoid flat-direction certificate is in particular a Chapter 9 flat-direction
+certificate. -/
+theorem width_le_flat_direction_bound
+    {E : Set (Fin n → ℝ)}
+    (direction : EllipsoidFlatDirectionCertificate E) :
+    w_{direction.toFlatDirectionCertificate.1}(E) ≤ flat_direction_bound n :=
+  direction.toFlatDirectionCertificate.2.2
+
+end EllipsoidFlatDirectionCertificate

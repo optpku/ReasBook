@@ -6,6 +6,12 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 -/
 
 import Mathlib
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_5.ch6_sec6_5_exercise_6_5.Scaling
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap06.section_6_5.ch6_sec6_5_exercise_6_5.Counterexamples
+
+/-! Compatibility layer: the older feasible set below requires only the
+nonbasic variables to be integers. For the textbook use Exercise65.bookRegion,
+Exercise65.Program.Tableau, and the results following the legacy section. -/
 
 open scoped BigOperators Matrix
 
@@ -372,7 +378,7 @@ theorem pure_gomory_basis_tableau_data.basic_coordinates_nonnegative_of_optimal_
 
 /-- remote integer-programming sorry cleanup Integer/Chapters/Chap06/section_6_5/ch6_sec6_5_exercise_6_5.lean
 
-Exercise 6.5. Consider a pure integer linear program
+Legacy variant of Exercise 6.5, with continuous basic variables. Consider a pure integer linear program
 `max c x`, `A x = b`, `x_j ∈ ℤ≥0`, where the columns are partitioned as
 `A = (A_B, A_N)` and `c = (c_B, c_N)`. Let `Ā = A_B⁻¹ A_N`,
 `b̄ = A_B⁻¹ b`, and `c̄_N = c_B A_B⁻¹ A_N - c_N`, and assume the basis is dual feasible in the
@@ -433,3 +439,139 @@ theorem ch6_sec6_5_exercise_6_5
       (pure_gomory_basis_reduced_costs AB AN cB cN) hdet rowMax hrowMax hstrictFromDual hbound
 
 end Exercise65
+
+namespace Exercise65
+noncomputable section
+variable {B N : Type} [Fintype N]
+
+/-- The omitted condition in the old domain is exactly basic integrality. -/
+def bookRegion (a : B → N → ℚ) (r : B → ℚ) : Set (B ⊕ N → ℝ) :=
+  pure_gomory_relaxation_feasible_region a r ∩ Exercise65Core.tableau_mixed_integer_lattice
+
+def point (z : B → ℤ) (y : N → ℤ) : B ⊕ N → ℝ :=
+  Sum.elim (fun i => (z i : ℝ)) (fun j => (y j : ℝ))
+
+namespace Program
+variable [Fintype B] [DecidableEq B] (P : Program B N)
+
+theorem point_iff (z : B → ℤ) (y : N → ℤ) :
+    point z y ∈ bookRegion (pure_gomory_basis_abar P.A P.C)
+      (pure_gomory_basis_bbar P.A P.b) ↔ P.Tableau z y := by
+  constructor
+  · rintro ⟨⟨⟨eq,nn⟩,_⟩,_⟩
+    constructor
+    · intro j
+      have h : (0:ℝ) ≤ y j := nn j
+      exact_mod_cast h
+    intro i
+    have e : (z i : ℝ) = (P.rhs i : ℝ) - ∑ j, (P.coeff i j : ℝ) * (y j : ℝ) := eq i
+    exact_mod_cast e
+  rintro ⟨nn,eq⟩
+  refine ⟨⟨⟨?_,?_⟩,fun j => ⟨y j,rfl⟩⟩,fun i => ⟨z i,rfl⟩⟩
+  · intro i
+    change (z i : ℝ) = (P.rhs i : ℝ) - ∑ j, (P.coeff i j : ℝ) * (y j : ℝ)
+    exact_mod_cast eq i
+  intro j
+  change (0:ℝ) ≤ y j
+  exact_mod_cast nn j
+
+theorem bookRegion_iff (x : B ⊕ N → ℝ) :
+    x ∈ bookRegion (pure_gomory_basis_abar P.A P.C) (pure_gomory_basis_bbar P.A P.b) ↔
+      ∃ z y, x = point z y ∧ P.Tableau z y := by
+  constructor
+  · intro hx
+    choose z hz using hx.2
+    choose y hy using hx.1.2
+    have e : x = point z y := by
+      funext i
+      cases i with
+      | inl i => exact hz i
+      | inr j => exact hy j
+    exact ⟨z,y,e,(P.point_iff z y).mp (e ▸ hx)⟩
+  rintro ⟨z,y,rfl,h⟩
+  exact (P.point_iff z y).mpr h
+
+/-- The minimization printed in the book, with real costs and both
+integrality restrictions, agrees with the integer-block optimum. -/
+def BookBest (x : B ⊕ N → ℝ) : Prop :=
+  let F := bookRegion (pure_gomory_basis_abar P.A P.C) (pure_gomory_basis_bbar P.A P.b)
+  x ∈ F ∧ ∀ x' ∈ F, ∑ j, P.reduced j * x (.inr j) ≤ ∑ j, P.reduced j * x' (.inr j)
+
+theorem point_best_iff (z : B → ℤ) (y : N → ℤ) :
+    P.BookBest (point z y) ↔ P.Best z y := by
+  constructor
+  · intro h
+    exact ⟨(P.point_iff _ _).mp h.1,fun w v hw => h.2 _ ((P.point_iff _ _).mpr hw)⟩
+  intro h
+  refine ⟨(P.point_iff _ _).mpr h.1,?_⟩
+  intro x hx
+  obtain ⟨w,v,rfl,hw⟩ := (P.bookRegion_iff _).mp hx
+  exact h.2 w v hw
+
+theorem strict_book (hd : P.A.det ≠ 0) (pos : ∀ j, 0 < P.reduced j)
+    (bound : P.Bound) (x : B ⊕ N → ℝ) (opt : P.BookBest x) :
+    (∀ i, 0 ≤ x (.inl i)) ∧ ∃ z y, x = point z y ∧ P.Solves z y ∧
+      ∑ j, y j ≤ (P.A.det.natAbs : ℤ)-1 := by
+  obtain ⟨z,y,rfl,_⟩ := (P.bookRegion_iff _).mp opt.1
+  obtain ⟨sol,le⟩ := P.strict hd pos bound ((P.point_best_iff z y).mp opt)
+  refine ⟨?_,z,y,rfl,sol,le⟩
+  intro i
+  change (0:ℝ) ≤ z i
+  exact_mod_cast sol.2.1 i
+end Program
+
+omit [Fintype N] in
+theorem reduced_eq_legacy [Fintype B] [DecidableEq B]
+    (A : Matrix B B ℤ) (C : Matrix B N ℤ) (b c : B → ℤ) (d : N → ℤ) (j : N) :
+    (Program.mk A C b (fun i => (c i : ℝ)) (fun l => (d l : ℝ))).reduced j =
+      (pure_gomory_basis_reduced_costs A C c d j : ℝ) := by
+  simp [Program.reduced,Program.coeff,pure_gomory_basis_reduced_costs,Matrix.vecMul,dotProduct]
+
+/-- Recheck the historical Check65 point directly in the textbook model. -/
+theorem check65_book :
+    let x : I ⊕ I → ℝ := Sum.elim (fun _ => -1) (fun _ => 2)
+    tie.BookBest x ∧ x (.inl 0) < 0 := by
+  intro x
+  have e : x = point ![-1] ![2] := by
+    funext i
+    cases i with
+    | inl i => fin_cases i; norm_num [x,point]
+    | inr j => fin_cases j; norm_num [x,point]
+  rw [e]
+  exact ⟨(tie.point_best_iff _ _).mpr tied_optima.2.2.2.2.2.2.2.1,by norm_num [point]⟩
+end
+end Exercise65
+
+namespace Exercise65.Program
+variable {B N : Type} [Fintype B] [DecidableEq B] [Fintype N] (P : Program B N)
+
+/-- The corrected all-optima criterion in the original coordinates. -/
+theorem every_book_iff (hd : P.A.det ≠ 0) (dual : 0 ≤ P.reduced)
+    (bound : P.Bound)
+    (feas : (bookRegion (pure_gomory_basis_abar P.A P.C)
+      (pure_gomory_basis_bbar P.A P.b)).Nonempty) :
+    (∀ x, P.BookBest x → ∀ i, 0 ≤ x (.inl i)) ↔ P.Safe := by
+  obtain ⟨x,hx⟩ := feas
+  obtain ⟨w,v,_,hw⟩ := (P.bookRegion_iff x).mp hx
+  rw [← P.every_iff hd dual bound ⟨w,v,hw⟩]
+  constructor
+  · intro all z y hy i
+    have h : (0:ℝ) ≤ z i := all _ ((P.point_best_iff z y).mpr hy) i
+    exact_mod_cast h
+  intro all p hp i
+  obtain ⟨z,y,rfl,_⟩ := (P.bookRegion_iff p).mp hp.1
+  change (0:ℝ) ≤ z i
+  exact_mod_cast all z y ((P.point_best_iff _ _).mp hp) i
+
+/-- The existence repair, keeping the printed nonnegative reduced costs. -/
+theorem exists_book (hd : P.A.det ≠ 0) (dual : 0 ≤ P.reduced)
+    (bound : P.Bound)
+    (feas : (bookRegion (pure_gomory_basis_abar P.A P.C)
+      (pure_gomory_basis_bbar P.A P.b)).Nonempty) :
+    ∃ z y, P.BookBest (point z y) ∧ P.Solves z y ∧
+      ∑ j, y j ≤ (P.A.det.natAbs : ℤ)-1 := by
+  obtain ⟨x,hx⟩ := feas
+  obtain ⟨w,v,_,hw⟩ := (P.bookRegion_iff x).mp hx
+  obtain ⟨z,y,h,sol,le⟩ := P.exists_solving_best hd dual bound ⟨w,v,hw⟩
+  exact ⟨z,y,(P.point_best_iff _ _).mpr h,sol,le⟩
+end Exercise65.Program

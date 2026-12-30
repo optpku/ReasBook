@@ -8,34 +8,11 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_1.ch1_sec1_1_definition_1_4.MixedSpace
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_1.ch5_sec5_1_definition_5_1_extra_1
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap05.section_5_2_2.ch5_sec5_2_2_definition_5_2_2_extra_1
+
 open scoped IntegerVectorNotation Matrix
 
 variable {n : ℕ}
-
-/-- The pure-integer points of a set `P ⊆ ℝ^n`.
-
-This local owner keeps Exercise 5.22 independent of the heavier Chapter 5
-Chvátal-rank import graph. -/
-def pure_integer_points (P : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  P ∩ ℤ^n
-
-/-- The pure-integer hull `P_I`, represented as the convex hull of the pure-integer points of
-`P`.
-
-This local owner is the only part of the broader Chapter 5 API used by
-Exercise 5.22. -/
-def pure_integer_hull (P : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  convexHull ℝ (pure_integer_points P)
-
--- Domain-style sampling for this refine pass:
--- * primary domain: split closures and integer hulls of polyhedra in `Fin n → ℝ`;
--- * core/canonical owners inspected upstream: `ℤ^n`, `pure_integer_points`,
---   `pure_integer_hull`, `split_hull`, `split_closure`, and the source-faithful local owner
---   `two_side_split_closure`;
--- * source-facing layer kept here: the concrete Exercise 5.22 polyhedron and its set
---   `S = P ∩ ℤ²`;
--- * bridge/view layer kept here: the source-faithful identification of `pure_integer_hull P`
---   with the textbook notation `conv(S)`, via the canonical owner `pure_integer_points`.
 
 noncomputable section Exercise522
 

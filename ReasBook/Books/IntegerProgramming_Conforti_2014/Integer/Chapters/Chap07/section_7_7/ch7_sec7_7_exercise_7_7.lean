@@ -237,71 +237,9 @@ lemma sequentialLiftingFeasibleFrom_append_iff
       -- Peel off the head stage and recurse on the remaining pre.
       simp [sequentialLiftingFeasibleFrom, ih, and_assoc]
 
--- Local declaration justification (macro): the owner recursion in `Coefficients.lean` is a
--- private imported declaration, so a tiny `mkIdent` bridge is required to reference it from this
--- item file.
-open Lean in
-local macro "importedSequentialLiftingCoefficientsAuxTerm" : term =>
-  let base :=
-    Name.str
-      (Name.str
-        (Name.str
-          (Name.str
-            (Name.str
-              (Name.str
-                (Name.str Name.anonymous "_private")
-                "Integer")
-              "Chapters")
-            "Chap07")
-          "section_7_7")
-        "ch7_sec7_7_exercise_7_7")
-      "Coefficients"
-  let base := Name.num base 0
-  pure <| mkIdent <| Name.str base "sequential_lifting_coefficientsAux"
-
-/-- Helper for Exercise 7.7: source-level handle for the imported private sequential-lifting
-coefficient recursion. -/
-private abbrev importedSequentialLiftingCoefficientsAux
-    [Fintype ι]
-    (S : Set (ι → ℝ))
-    (C : Finset ι)
-    (β : ℝ)
-    (L : Finset ι)
-    (c : ι → ℝ)
-    (σ : List ι) : ι → ℝ :=
-  importedSequentialLiftingCoefficientsAuxTerm S C β L c σ
-
--- Local declaration justification (macro): the owner feasibility recursion in `Order.lean` is a
--- private imported declaration, so a tiny `mkIdent` bridge is required to reference it here.
-open Lean in
-local macro "importedFeasibleSequentialLiftingOrderAuxTerm" : term =>
-  let base :=
-    Name.str
-      (Name.str
-        (Name.str
-          (Name.str
-            (Name.str
-              (Name.str
-                (Name.str Name.anonymous "_private")
-                "Integer")
-              "Chapters")
-            "Chap07")
-          "section_7_7")
-        "ch7_sec7_7_exercise_7_7")
-      "Order"
-  let base := Name.num base 0
-  pure <| mkIdent <| Name.str base "feasibleSequentialLiftingOrderAux"
-
-/-- Helper for Exercise 7.7: source-level handle for the imported private feasibility recursion. -/
-private abbrev importedFeasibleSequentialLiftingOrderAux
-    (S : Set (ι → ℝ))
-    (C L : Finset ι)
-    (σ : List ι) : Prop :=
-  importedFeasibleSequentialLiftingOrderAuxTerm S C L σ
-
-/-- Helper for Exercise 7.7: the imported private coefficient recursion agrees with the local
+/-- Helper for Exercise 7.7: the imported coefficient recursion agrees with the local
 mirror started from the same lifted set and coefficient vector. -/
-private lemma importedSequentialLiftingCoefficientsAux_eq_run
+private lemma sequential_lifting_coefficientsAux_eq_run
     [Fintype ι]
     (S : Set (ι → ℝ))
     (C : Finset ι)
@@ -309,7 +247,7 @@ private lemma importedSequentialLiftingCoefficientsAux_eq_run
     (L : Finset ι)
     (c : ι → ℝ)
     (σ : List ι) :
-    importedSequentialLiftingCoefficientsAux S C β L c σ =
+    sequential_lifting_coefficientsAux S C β L c σ =
       (sequentialLiftingRun S C β L c σ).2 := by
   induction σ generalizing L c with
   | nil =>
@@ -317,16 +255,16 @@ private lemma importedSequentialLiftingCoefficientsAux_eq_run
       rfl
   | cons j τ ih =>
       -- Both recursions perform the same one-step update before recursing on the tail.
-      simpa [importedSequentialLiftingCoefficientsAux, sequentialLiftingRun] using
+      simpa [sequential_lifting_coefficientsAux, sequentialLiftingRun] using
         ih (insert j L) (Function.update c j (next_sequential_lifting_coefficient S C L c β j))
 
-/-- Helper for Exercise 7.7: the imported private feasibility recursion agrees with the local
+/-- Helper for Exercise 7.7: the imported feasibility recursion agrees with the local
 stagewise nonemptiness mirror started from the same lifted set. -/
-private lemma importedFeasibleSequentialLiftingOrderAux_eq_local
+private lemma feasibleSequentialLiftingOrderAux_eq_local
     (S : Set (ι → ℝ))
     (C L : Finset ι)
     (σ : List ι) :
-    importedFeasibleSequentialLiftingOrderAux S C L σ ↔
+    feasibleSequentialLiftingOrderAux S C L σ ↔
       sequentialLiftingFeasibleFrom S C L σ := by
   induction σ generalizing L with
   | nil =>
@@ -335,7 +273,7 @@ private lemma importedFeasibleSequentialLiftingOrderAux_eq_local
   | cons j τ ih =>
       -- A cons-step asks for the current slice to be nonempty and then recurses after inserting
       -- `j` into the lifted set.
-      dsimp [importedFeasibleSequentialLiftingOrderAux, sequentialLiftingFeasibleFrom]
+      dsimp [feasibleSequentialLiftingOrderAux, sequentialLiftingFeasibleFrom]
       constructor
       · intro h
         exact ⟨h.1, (ih (insert j L)).1 h.2⟩
@@ -356,7 +294,7 @@ lemma sequentialLiftingRunEqPublic
   -- Rewrite the public definition to the imported owner recursion and then use the local bridge.
   rw [sequential_lifting_coefficients]
   simpa using
-    importedSequentialLiftingCoefficientsAux_eq_run
+    sequential_lifting_coefficientsAux_eq_run
       S C β ∅ (base_coefficients C α) σ
 
 /-- Helper for Exercise 7.7: the public feasibility predicate should agree with the local mirror
@@ -370,7 +308,7 @@ lemma sequentialLiftingFeasibleFromEqPublic
   -- Rewrite the public feasibility predicate to the imported owner recursion and then use the
   -- local bridge.
   rw [IsFeasibleSequentialLiftingOrder]
-  simpa using importedFeasibleSequentialLiftingOrderAux_eq_local S C ∅ σ
+  simpa using feasibleSequentialLiftingOrderAux_eq_local S C ∅ σ
 
 /-- Helper for Exercise 7.7: after splitting a run as `pre ++ j :: tail`, the `j`-coordinate
 of the final coefficient vector is exactly the stage coefficient chosen when `j` is processed. -/
@@ -870,5 +808,46 @@ theorem exercise_7_7_lifting_coefficient_minimal_when_last
           β
           j := lastStageCoefficientLeSplitStage S C α β hS_binary σ pre tail hσ hsplit hσ_feasible
     _ = (sequential_lifting_coefficients S C α β σ) j := hσcoord.symm
+
+
+/-- Section 7.2 assumptions make every order feasible. Full dimension supplies
+a point with coordinate j equal to one, and A ≥ 0 permits deleting all others. -/
+theorem exercise_7_7_sequential_lifting_bounds
+    [Fintype ι] {κ : Type*} (A : Matrix κ ι ℝ) (b : κ → ℝ)
+    (ha : ∀ i j, 0 ≤ A i j)
+    (S : Set (ι → ℝ)) (hs : S = {x | (∀ i, x i = 0 ∨ x i = 1) ∧ A *ᵥ x ≤ b})
+    (hfull : affineSpan ℝ S = ⊤) (C : Finset ι) (α : ι → ℝ) (β : ℝ)
+    (hb : is_valid_inequality {x | x ∈ S ∧ ∀ k, k ∉ C → x k = 0} (base_coefficients C α) β)
+    {j : ι} (hj : j ∉ C) (σ : List ι) (hσ : IsSequentialLiftingOrder C σ) :
+    let value := fun τ => (sequential_lifting_coefficients S C α β τ) j
+    value (σ.erase j ++ [j]) ≤ value σ ∧ value σ ≤ value (j :: σ.erase j) := by
+  have bin : S ⊆ {x | ∀ i, x i = 0 ∨ x i = 1} := by rw [hs]; exact fun _ h => h.1
+  have unit (k : ι) : Pi.single k (1:ℝ) ∈ S := by
+    have h : ∃ x ∈ S, x k = 1 := by
+      by_contra! he
+      have hu : Pi.single k (1:ℝ) ∈ affineSpan ℝ S := by rw [hfull]; trivial
+      have hn := affineSpan_induction (p := fun y => y k = 0) hu
+        (fun x hx => (bin hx k).resolve_right (he x hx))
+        (by intro c u v w h₁ h₂ h₃; simp [vsub_eq_sub,vadd_eq_add,h₁,h₂,h₃])
+      simp at hn
+    obtain ⟨x,hx,hk⟩ := h
+    rw [hs] at hx ⊢
+    refine ⟨fun i => ?_,fun i => le_trans ?_ (hx.2 i)⟩
+    · by_cases hi : i = k <;> simp [Pi.single_apply,hi]
+    · apply Finset.sum_le_sum
+      intro t _
+      apply mul_le_mul_of_nonneg_left _ (ha i t)
+      by_cases ht : t = k
+      · subst t; simp [hk]
+      rcases hx.1 t with h|h <;> simp [ht,h]
+  have aux (τ : List ι) (L : Finset ι) : feasibleSequentialLiftingOrderAux S C L τ := by
+    induction τ generalizing L with
+    | nil => trivial
+    | cons k l ih =>
+      refine ⟨⟨_,unit k,by simp,?_⟩,ih _⟩
+      intro t ht
+      exact Pi.single_eq_of_ne (show t ≠ k by intro he; simp [he] at ht) _
+  exact ⟨exercise_7_7_lifting_coefficient_minimal_when_last S C α β bin hb hj σ hσ (aux _ _) (aux _ _),
+    exercise_7_7_lifting_coefficient_maximal_when_first S C α β bin hb hj σ hσ (aux _ _) (aux _ _)⟩
 
 end Exercise77

@@ -290,7 +290,7 @@ theorem goemans_williamson_objective_complete_graph_unit_edge_weight_eq
       (1 / 4 : ℝ) * ∑ i : Fin n, ∑ j : Fin n, (1 - X i j) :=
 by
   classical
-  let _ : DecidableRel ((⊤ : SimpleGraph (Fin n)).Adj) := instDecidableRelAdj_integer_2 ⊤
+  let _ : DecidableRel ((⊤ : SimpleGraph (Fin n)).Adj) := ch10GoemansWilliamsonAdj ⊤
   have hQuarter :
       Finset.sum Finset.univ.offDiag (fun p : Fin n × Fin n ↦ (1 - X p.1 p.2) / 4) =
         (1 / 4 : ℝ) * Finset.sum Finset.univ.offDiag (fun p : Fin n × Fin n ↦ 1 - X p.1 p.2) := by
@@ -760,3 +760,30 @@ by
 end Exercise_10_6
 
 end
+
+/-- The simple complete graph with at most one vertex has no off-diagonal terms. -/
+theorem complete_graph_unit_weight_small {n : ℕ} (hn : n ≤ 1) :
+    goemans_williamson_value (⊤ : SimpleGraph (Fin n)) (complete_graph_unit_edge_weight n) = 0 := by
+  have hzero (X : Matrix (Fin n) (Fin n) ℝ) (hx : goemans_williamson_feasible X) :
+      goemans_williamson_objective (⊤ : SimpleGraph (Fin n)) (complete_graph_unit_edge_weight n) X = 0 := by
+    rw [goemans_williamson_objective_complete_graph_unit_edge_weight_eq n hx.2]
+    have he (i j : Fin n) : 1 - X i j = 0 := by
+      rw [show j = i from Fin.ext (by omega),hx.2,sub_self]
+    simp [he]
+  have he : goemans_williamson_objective_values (⊤ : SimpleGraph (Fin n))
+      (complete_graph_unit_edge_weight n) = {0} := by
+    ext z
+    constructor
+    · rintro ⟨X,hx,rfl⟩
+      exact hzero X hx
+    · rintro rfl
+      have h : goemans_williamson_feasible (1 : Matrix (Fin n) (Fin n) ℝ) :=
+        ⟨Matrix.PosSemidef.one,by simp⟩
+      exact ⟨1,h,hzero 1 h⟩
+  rw [goemans_williamson_value_eq_sSup,he,csSup_singleton]
+
+theorem complete_graph_singleton_counterexample :
+    goemans_williamson_value (⊤ : SimpleGraph (Fin 1)) (complete_graph_unit_edge_weight 1) ≠
+      ((1:ℝ)/2)^2 := by
+  rw [complete_graph_unit_weight_small le_rfl]
+  norm_num

@@ -141,3 +141,30 @@ theorem
       hQ
 
 end Corollary85
+
+/-- Corollary 8.5. Only A₁ is dualized.  The retained system A₂ may have
+a different number of rows. Nonemptiness is the standing assumption on p. 323. -/
+theorem lagrangian_dual_eq_lp_independent_rows
+    {m₁ m₂ n : ℕ} (A₁ : Matrix (Fin m₁) (Fin n) ℝ) (b₁ : Fin m₁ → ℝ)
+    (A₂ : Matrix (Fin m₂) (Fin n) ℝ) (b₂ : Fin m₂ → ℝ)
+    (Q : Set (Fin n → ℝ)) (hQ : convexHull ℝ Q = easy_block_feasible_set A₂ b₂)
+    (hf : (convex_hull_feasible_set A₁ b₁ Q).Nonempty) (c : Fin n → ℝ) :
+    lagrangian_dual_value A₁ b₁ c Q =
+      integer_program_value A₁ b₁ c (easy_block_feasible_set A₂ b₂) := by
+  rw [← hQ]
+  exact (lagrangian_polyhedral_hull_optima A₁ b₁ c Q _ _
+    (hQ.trans (easyBlockPolyhedron_eq A₂ b₂).symm) hf).1
+
+/-- Totally unimodular specialization, with no integrality or TU requirement on A₁. -/
+theorem lagrangian_dual_eq_lp_independent_rows_of_tu
+    {m₁ m₂ n : ℕ} (A₁ : Matrix (Fin m₁) (Fin n) ℝ) (b₁ : Fin m₁ → ℝ)
+    (A₂ : Matrix (Fin m₂) (Fin n) ℤ) (b₂ : Fin m₂ → ℤ)
+    (hA : A₂.IsTotallyUnimodular)
+    (hf : (convex_hull_feasible_set A₁ b₁
+      (pure_integer_points (nonnegative_matrix_polyhedron A₂ b₂))).Nonempty)
+    (c : Fin n → ℝ) :
+    lagrangian_dual_value A₁ b₁ c (pure_integer_points (nonnegative_matrix_polyhedron A₂ b₂)) =
+      integer_program_value A₁ b₁ c (nonnegative_matrix_polyhedron A₂ b₂) := by
+  exact lagrangian_dual_eq_lp_independent_rows A₁ b₁ (A₂.map (Int.castRingHom ℝ))
+    (fun i => (b₂ i : ℝ)) _ (pure_integer_hull_eq_nonnegative_matrix_polyhedron_of_totally_unimodular
+      A₂ b₂ hA) hf c

@@ -147,22 +147,16 @@ private lemma oddSupports_eq_of_commonStrictViolation
   · exact not_commonStrictViolation_of_mem_notMem c d T S j hTOdd hSOdd hjT hjS
       hvalid hTStrict hSStrict
 
-/-- remote integer-programming sorry cleanup Integer/Chapters/Chap02/section_2_14/ch2_sec2_14_proposition_2_29.lean
-
-Proposition 2.29. If a polyhedron `polyhedron_le_set A b` has pure-integer points exactly the
-even-parity vectors in `zero_one_cube n`, and each row of `A *ᵥ x ≤ b` defines a facet of that
-polyhedron, then the system has at least `2 ^ (n - 1)` inequalities. -/
-theorem row_count_lower_bound_of_evenParityZeroOneIntegerPoints
+/-- Exercise 2.28: an arbitrary description suffices. Different odd
+vertices have to violate different rows, even with redundant rows. -/
+theorem Parity228.positive
     {m n : ℕ}
     (hn : 1 ≤ n)
     (A : Matrix (Fin m) (Fin n) ℝ)
     (b : Fin m → ℝ)
     (hInt :
       pure_integer_points (polyhedron_le_set A b) =
-        {x ∈ zero_one_cube n | Even ((Finset.univ.filter fun i : Fin n ↦ x i = 1).card)})
-    (hfacetRows :
-      ∀ i : Fin m,
-        is_facet (polyhedron_le_set A b) (face_set (polyhedron_le_set A b) (A i) (b i))) :
+        {x ∈ zero_one_cube n | Even ((Finset.univ.filter fun i : Fin n ↦ x i = 1).card)}):
     2 ^ (n - 1) ≤ m := by
   classical
   cases n with
@@ -220,3 +214,20 @@ theorem row_count_lower_bound_of_evenParityZeroOneIntegerPoints
       have hCard := Fintype.card_le_of_injective selectedRow hSelectedRowInjective
       -- The domain is the power set of `Fin k`, so its cardinality is `2 ^ k`.
       simpa [Fintype.card_finset] using hCard
+
+
+/-- Compatibility with the older facet-only statement. -/
+theorem row_count_lower_bound_of_evenParityZeroOneIntegerPoints
+    {m n : ℕ}
+    (hn : 1 ≤ n)
+    (A : Matrix (Fin m) (Fin n) ℝ)
+    (b : Fin m → ℝ)
+    (hInt :
+      pure_integer_points (polyhedron_le_set A b) =
+        {x ∈ zero_one_cube n | Even ((Finset.univ.filter fun i : Fin n ↦ x i = 1).card)})
+    (hfacetRows :
+      ∀ i : Fin m,
+        is_facet (polyhedron_le_set A b) (face_set (polyhedron_le_set A b) (A i) (b i))) :
+    2 ^ (n - 1) ≤ m := by
+  clear hfacetRows
+  exact Parity228.positive hn A b hInt

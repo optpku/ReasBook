@@ -286,3 +286,22 @@ theorem exercise_4_31_exists_dual_feasible_of_even_maximizer
         simpa [P] using hObj
       _ = c ⬝ᵥ exercise_3_4_even_parity_optimizer (-c) j := by
         simpa [hEvenP] using hValue.symm
+
+/-- Exercise 4.31 for every cost vector, including the empty ground set. -/
+theorem exercise_4_31_primal_dual_certificate {n : ℕ} (c : Fin n → ℝ) :
+    ∃ x ∈ even_zero_one_vectors n, (∀ w ∈ even_zero_one_vectors n, c ⬝ᵥ w ≤ c ⬝ᵥ x) ∧
+      ∃ y : odd_subset n → ℝ, ∃ z : Fin n → ℝ,
+        exercise_4_31_dual_feasible c y z ∧ exercise_4_31_dual_objective y z = c ⬝ᵥ x := by
+  classical
+  cases n with
+  | zero =>
+    refine ⟨0,⟨fun i => Fin.elim0 i,by simp [one_coordinate_count]⟩,?_,0,0,?_,?_⟩
+    · intro w _
+      simp [dotProduct]
+    · exact ⟨fun _ => le_rfl,fun i => Fin.elim0 i,fun i => Fin.elim0 i⟩
+    · simp [exercise_4_31_dual_objective]
+  | succ n =>
+    obtain ⟨j,_,hj⟩ := Finset.exists_min_image Finset.univ (fun i => |c i|) Finset.univ_nonempty
+    have h : ∀ i, |c j| ≤ |c i| := fun i => hj i (Finset.mem_univ _)
+    obtain ⟨hx,hopt⟩ := exercise_4_31_even_maximizer_spec c j h
+    exact ⟨_,hx,hopt,exercise_4_31_exists_dual_feasible_of_even_maximizer c j h⟩

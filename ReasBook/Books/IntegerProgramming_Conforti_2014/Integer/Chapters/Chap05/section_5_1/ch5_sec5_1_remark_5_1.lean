@@ -400,3 +400,61 @@ theorem split_closure_eq_iInter_primitive_split_hulls
     exact hsubset hnormalized
 
 end Remark51
+
+section MixedRemark51
+variable {n : ℕ} {I : Finset (Fin n)}
+
+/-- Continuous columns contribute zeros to the gcd. -/
+theorem Split.gcd_integer_indices (s : Split I) :
+    I.gcd (fun j => (s j).natAbs) = Finset.univ.gcd (fun j => (s j).natAbs) := by
+  apply Nat.dvd_antisymm
+  · refine Finset.dvd_gcd fun j _ => ?_
+    by_cases hj : j ∈ I
+    · exact Finset.gcd_dvd hj
+    simp [s.coeff_eq_zero_of_not_mem hj]
+  exact Finset.dvd_gcd fun j _ => Finset.gcd_dvd (Finset.mem_univ j)
+
+/-- Primitive normalization preserves the same integer-coordinate set. -/
+theorem mixed_primitive_split_hull_subset (s : Split I) :
+    let g := I.gcd (fun j => (s j).natAbs)
+    ∃ t : Split I, t.π = (fun i => s i / (g : ℤ)) ∧ t.π0 = s.π0 / (g : ℤ) ∧
+      I.gcd (fun j => (t j).natAbs) = 1 ∧
+      ∀ P : Set (Fin n → ℝ), split_hull P t t.π0 ⊆ split_hull P s s.π0 := by
+  rw [s.gcd_integer_indices]
+  intro g
+  let v := fun i => s i / (g : ℤ)
+  have prim : Finset.univ.gcd (fun j => (v j).natAbs) = 1 :=
+    normalized_split_vector_gcd_eq_one s s.nonzero
+  have nz : v ≠ 0 := by
+    intro h
+    have z : Finset.univ.gcd (fun j => (v j).natAbs) = 0 :=
+      Finset.gcd_eq_zero_iff.mpr fun j _ => by simp [h]
+    omega
+  let t : Split I := ⟨v,s.π0 / g,nz,fun j hj => by simp [v,s.zero_on_continuous j hj]⟩
+  refine ⟨t,rfl,rfl,t.gcd_integer_indices.trans prim,fun P => ?_⟩
+  have h := primitive_split_hull_subset P s s.π0
+  dsimp only at h
+  rw [coordinate_gcd_int_cast_eq_nat_gcd_natAbs] at h
+  exact h
+
+theorem mixed_iInter_eq_primitive_split_hulls (I : Finset (Fin n)) (P : Set (Fin n → ℝ)) :
+    (⋂ s : Split I, split_hull P s s.π0) =
+      ⋂ s : {s : Split I // I.gcd (fun i => (s i).natAbs) = 1},
+        split_hull P s.val s.val.π0 := by
+  ext x
+  simp only [Set.mem_iInter]
+  constructor
+  · exact fun h s => h s.1
+  intro h s
+  obtain ⟨t,_,_,prim,sub⟩ := mixed_primitive_split_hull_subset s
+  exact sub P (h ⟨t,prim⟩)
+
+/-- The outer intersection with P also covers the empty integer block. -/
+theorem splitClosure_eq_primitive_split_hulls {m : ℕ}
+    (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ) (I : Finset (Fin n)) :
+    splitClosure A b I =
+      polyhedron_le_set A b ∩ ⋂ s : {s : Split I // I.gcd (fun i => (s i).natAbs) = 1},
+        split_polyhedron A b s.val := by
+  unfold splitClosure split_polyhedron
+  rw [mixed_iInter_eq_primitive_split_hulls]
+end MixedRemark51

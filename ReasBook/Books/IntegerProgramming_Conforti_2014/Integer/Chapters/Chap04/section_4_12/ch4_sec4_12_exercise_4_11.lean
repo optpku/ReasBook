@@ -5,6 +5,7 @@ Project-level attribution: TropicalFatFish/ReasBook-integer-programming@d380aaa2
 Attribution scope: project formalization contributors, confirmed by the submitter on 2026-11-04.
 -/
 
+import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap04.section_4_12.ch4_sec4_12_exercise_4_10
 import Mathlib.LinearAlgebra.Matrix.Integer
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap01.section_1_7.ch1_sec1_7_exercise_1_9
 import IntegerProgramming_Conforti_2014.Integer.Chapters.Chap03.section_3_8.ch3_sec3_8_proposition_3_25
@@ -757,15 +758,6 @@ theorem nonnegative_rational_polyhedron_is_integral_of_integer_decomposition_pro
     ⟨x, hxF, hxInt⟩
   have hxF' := mem_face_set_iff.mp hxF
   exact ⟨x, ⟨hxF'.1, hxInt⟩, hxF'.2⟩
-
-/-- Helper for Exercise 4.11: the sum of row `i` over the columns of `A` carrying color `c`. -/
-def column_color_sum
-    {k : ℕ}
-    (A : Matrix (Fin m) (Fin n) ℤ)
-    (κ : Fin n → Fin k)
-    (c : Fin k)
-    (i : Fin m) : ℤ :=
-  (Finset.univ.filter fun j : Fin n ↦ κ j = c).sum fun j ↦ A i j
 
 /-- Helper for Exercise 4.11: duplicating columns according to multiplicities preserves total
 unimodularity after reindexing the duplicated family by `Fin`. -/

@@ -65,7 +65,7 @@ section NodeObjective
 
 variable (G : SimpleGraph V) [Fintype V]
 
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance ch10MaxCutEdgeAdj : DecidableRel G.Adj := Classical.decRel G.Adj
 
 /-- The weighted max-cut objective written with `0/1` node variables `χ`. -/
 def max_cut_node_objective (G : SimpleGraph V) [Fintype V] (w : Sym2 V → ℝ) (χ : V → ℝ) : ℝ :=
@@ -196,7 +196,7 @@ section LiftedSdpObjective
 
 variable (G : SimpleGraph V) [Fintype V]
 
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance ch10MaxCutLiftAdj : DecidableRel G.Adj := Classical.decRel G.Adj
 
 /-- The objective of the lifted semidefinite relaxation. On feasible points, the symmetric edge
 term below is the textbook quantity `χ_i + χ_j - 2 z_ij`. -/
@@ -297,7 +297,7 @@ section GoemansWilliamsonObjective
 
 variable (G : SimpleGraph V) [Fintype V]
 
-noncomputable local instance : DecidableRel G.Adj := Classical.decRel G.Adj
+noncomputable local instance ch10GoemansWilliamsonAdj : DecidableRel G.Adj := Classical.decRel G.Adj
 
 /-- The Goemans-Williamson objective. On feasible matrices, the symmetric edge term below is the
 usual textbook quantity `(1 - X_ij) / 2`. -/

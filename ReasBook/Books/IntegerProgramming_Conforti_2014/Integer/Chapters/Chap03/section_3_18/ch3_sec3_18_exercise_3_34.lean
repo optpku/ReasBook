@@ -7,13 +7,15 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 import Mathlib
 
--- Declarations for this item will be appended below by the statement pipeline.
-
-/-
-Exercise 3.34. Projecting a convex hull to the `x`-coordinates is a direct specialization of
-mathlib's canonical linear-image theorem `LinearMap.image_convexHull`; the relevant projection map
-is `LinearMap.fst`.
--/
-
-#check LinearMap.fst
-#check LinearMap.image_convexHull
+/-- Exercise 3.34, with both projections expressed by existential witnesses. -/
+theorem first_coordinate_projection_convexHull {n p : ℕ}
+    (S : Set ((Fin n → ℝ) × (Fin p → ℝ))) :
+    {x | ∃ y, (x,y) ∈ convexHull ℝ S} = convexHull ℝ {x | ∃ y, (x,y) ∈ S} := by
+  let f := LinearMap.fst ℝ (Fin n → ℝ) (Fin p → ℝ)
+  have proj (T : Set ((Fin n → ℝ) × (Fin p → ℝ))) :
+      {x | ∃ y, (x,y) ∈ T} = f '' T := by
+    ext x
+    exact ⟨fun ⟨y,h⟩ => ⟨(x,y),h,rfl⟩,fun ⟨⟨a,b⟩,h,hx⟩ => by
+      change a = x at hx
+      exact ⟨b,hx ▸ h⟩⟩
+  rw [proj,proj,LinearMap.image_convexHull]

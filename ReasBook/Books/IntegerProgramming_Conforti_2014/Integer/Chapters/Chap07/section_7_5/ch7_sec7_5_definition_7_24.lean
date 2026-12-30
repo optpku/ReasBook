@@ -67,3 +67,32 @@ theorem mem_iff
 end WellDescribedPolyhedron
 
 end Definition724
+
+/-- Definition 7.24 at family level. The index can be the actual input
+string. Its length and the dimension may vary. The same polynomial must
+control every member, before any input or row is selected. -/
+def IsWellDescribedFamily {ι : Type*} (length dim : ι → ℕ)
+    (P : ∀ i, Set (Fin (dim i) → ℝ)) : Prop :=
+  ∃ π : Polynomial ℕ, ∀ i, ∃ h : WellDescribedPolyhedron (P i) (length i),
+    h.encoding_bound_polynomial = π
+
+/-- Equivalence with the row formulation, with no bound on the number
+of rows. This also exposes the order of the family quantifiers. -/
+theorem isWellDescribedFamily_iff {ι : Type*} (length dim : ι → ℕ)
+    (P : ∀ i, Set (Fin (dim i) → ℝ)) :
+    IsWellDescribedFamily length dim P ↔
+    ∃ π : Polynomial ℕ, ∀ i, dim i ≤ length i ∧
+      ∃ m : ℕ, ∃ A : Matrix (Fin m) (Fin (dim i)) ℚ, ∃ b : Fin m → ℚ,
+        P i = rational_matrix_polyhedron A b ∧
+        (∀ j k, EncodingSize.rational (A j k) ≤ π.eval (length i)) ∧
+        ∀ j, EncodingSize.rational (b j) ≤ π.eval (length i) := by
+  constructor
+  · rintro ⟨π,h⟩
+    refine ⟨π,fun i => ?_⟩
+    obtain ⟨p,rfl⟩ := h i
+    exact ⟨p.dimension_le_input_length,p.rows,p.matrix,p.rhs,p.eq_polyhedron,
+      p.matrix_entry_encoding_bound,p.rhs_entry_encoding_bound⟩
+  · rintro ⟨π,h⟩
+    refine ⟨π,fun i => ?_⟩
+    obtain ⟨hd,m,A,b,e,hA,hb⟩ := h i
+    exact ⟨⟨hd,m,A,b,e,π,hA,hb⟩,rfl⟩

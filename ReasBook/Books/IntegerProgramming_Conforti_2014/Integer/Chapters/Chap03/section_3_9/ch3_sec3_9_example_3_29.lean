@@ -1197,3 +1197,84 @@ theorem permutahedron_subset_sum_face_finrank_direction_affineSpan
   -- intersection, rather than rebuilding a polyhedral representation of `permutahedron n`.
   rw [hdir_eq]
   exact hD_dim
+
+namespace Example329
+variable {n : ℕ} (K : Finset (Fin n))
+
+/-- For arbitrary K (including both endpoints), equality on a permutation
+means exactly that its entries on K are the numbers 1 through |K|. -/
+theorem tight_iff (σ : Equiv.Perm (Fin n)) :
+    ∑ i ∈ K, (ascending_vector n ∘ σ) i = (Nat.choose (K.card + 1) 2 : ℝ) ↔
+      ∀ i, i ∈ K ↔ (σ i).val < K.card := by
+  have hk : K.card ≤ n := by simpa using K.card_le_univ
+  refine ⟨fun he => ?_,sum_on_block_ordered_permutation_eq_choose K hk σ⟩
+  obtain ⟨τ,hτ⟩ := exists_block_order_permutation K
+  have hfirst (a : Fin n) : a ∈ K.image τ ↔ a.val < K.card := by
+    rw [← τ.apply_symm_apply a, ← hτ, Finset.mem_image]
+    simp only [τ.injective.eq_iff, exists_eq_right]
+  have hc : (K.image τ).card = (K.image σ).card := by
+    rw [Finset.card_image_of_injective _ τ.injective,Finset.card_image_of_injective _ σ.injective]
+  suffices hs : K.image σ = K.image τ by
+    intro i
+    rw [← hfirst, ← hs, Finset.mem_image]
+    simp only [σ.injective.eq_iff, exists_eq_right]
+  by_contra hn
+  have h₁ : ¬ K.image σ ⊆ K.image τ :=
+    fun h => hn (Finset.eq_of_subset_of_card_le h hc.le)
+  have h₂ : ¬ K.image τ ⊆ K.image σ :=
+    fun h => hn (Finset.eq_of_subset_of_card_le h hc.ge).symm
+  obtain ⟨a,ha,ha'⟩ := Finset.not_subset.mp h₁
+  obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp ha
+  obtain ⟨b,hb,hb'⟩ := Finset.not_subset.mp h₂
+  let j := σ.symm b
+  have hj : j ∉ K := fun h => hb' (Finset.mem_image.mpr ⟨j,h,σ.apply_symm_apply b⟩)
+  have hlt : (σ j).val < (σ i).val := by
+    rw [show σ j = b from σ.apply_symm_apply b]
+    exact lt_of_lt_of_le ((hfirst b).mp hb) (le_of_not_gt (mt (hfirst _).mpr ha'))
+  let x := ascending_vector n ∘ σ
+  have hx : x ∈ permutahedron_vertices n := mem_permutahedron_vertices_iff.mpr ⟨σ,rfl⟩
+  have hvalid := permutahedron_subset_sum_inequality_valid n K
+    (swap_vertex_mem_permutahedron_of_mem_vertices (i := i) (j := j) hx)
+  change (Nat.choose (K.card + 1) 2 : ℝ) ≤ ∑ l ∈ K, (x ∘ Equiv.swap i j) l at hvalid
+  have hd := dotProduct_comp_swap_sub_eq (subsetSumIndicator K) x i j
+  rw [dot_subsetSumIndicator_eq_sum,dot_subsetSumIndicator_eq_sum] at hd
+  have hji : x j < x i := by
+    simp only [x,Function.comp_apply,ascending_vector]
+    exact add_lt_add_left (by exact_mod_cast hlt) _
+  change ∑ l ∈ K, x l = _ at he
+  simp [subsetSumIndicator,hi,hj] at hd
+  simp only [Function.comp_apply] at hvalid
+  linarith only [hvalid,hd,hji,he]
+
+noncomputable abbrev tightFace :=
+  face_set (permutahedron n) (-subsetSumIndicator K) (-(Nat.choose (K.card + 1) 2 : ℝ))
+
+theorem boundary (h : K = ∅ ∨ K = Finset.univ) : tightFace K = permutahedron n := by
+  ext x
+  rw [tightFace,mem_permutahedron_subset_sum_face_iff]
+  refine and_iff_left_of_imp fun hx => ?_
+  rcases h with rfl|rfl
+  · simp
+  · simpa using permutahedron_subset_constant_sum_hyperplane n hx
+
+theorem facet_iff : is_facet (permutahedron n) (tightFace K) ↔ K.Nonempty ∧ K.card < n := by
+  refine ⟨fun h => ?_, fun ⟨h,k⟩ => permutahedron_subset_sum_face_is_facet n K h k⟩
+  have hne := h.isProper.2.2.ne
+  constructor
+  · by_contra he
+    exact hne (boundary K (.inl (Finset.not_nonempty_iff_eq_empty.mp he)))
+  · by_contra! hcard
+    exact hne (boundary K (.inr (Finset.eq_of_subset_of_card_le (Finset.subset_univ K)
+      (by simpa using hcard))))
+
+theorem defining_iff :
+    facet_defining_inequality (permutahedron n) (-subsetSumIndicator K)
+      (-(Nat.choose (K.card + 1) 2 : ℝ)) ↔ K.Nonempty ∧ K.card < n :=
+  ⟨fun h => (facet_iff K).mp h.facet,fun ⟨h,k⟩ =>
+    permutahedron_subset_sum_facet_defining_inequality n K h k⟩
+
+theorem boundary_not_facet (h : K = ∅ ∨ K = Finset.univ) :
+    ¬ is_facet (permutahedron n) (tightFace K) :=
+  fun hf => hf.isProper.2.2.ne (boundary K h)
+
+end Example329

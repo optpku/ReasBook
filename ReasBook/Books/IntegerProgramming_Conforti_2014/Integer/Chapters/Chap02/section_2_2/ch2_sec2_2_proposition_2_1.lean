@@ -7,6 +7,7 @@ Attribution scope: project formalization contributors, confirmed by the submitte
 
 module
 
+public import Mathlib
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
@@ -192,5 +193,42 @@ theorem zero_one_knapsack_set_eq_cover_inequality_closure
         _ ≤ cover_inequality_rhs C := hClosure C hCmin
     rw [cover_inequality_rhs_eq] at hCardLeRhs
     exact (not_le_of_gt (sub_lt_self (C.card : ℝ) zero_lt_one)) hCardLeRhs
+
+/-- Real weights, with no rationalization or common denominator.
+Minimality is in the inclusion order on finite subsets. -/
+theorem proposition_2_1_real {ι : Type*} [Fintype ι]
+    (w : ι → ℝ) (b : ℝ) (hw : ∀ i, 0 ≤ w i) :
+    zero_one_knapsack_set w b =
+      {x | (∀ i, x i = 0 ∨ x i = 1) ∧
+        ∀ C : Finset ι, Minimal (fun S : Finset ι => b < S.sum w) C →
+          C.sum x ≤ cover_inequality_rhs C} := by
+  classical
+  ext x
+  rw [mem_zero_one_knapsack_set_iff,Set.mem_setOf_eq]
+  apply and_congr_right
+  intro hx
+  let J := Finset.univ.filter (fun i => x i = 1)
+  have e : ∑ i, w i * x i = J.sum w := by
+    unfold J
+    rw [Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro i _
+    rcases hx i with h|h <;> simp [h]
+  rw [e]
+  constructor
+  · intro cap C m
+    apply coverSum_le_rhs_of_binary_zero hx
+    by_contra! h
+    have sub : C ⊆ J := by
+      intro i hi
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(hx i).resolve_left (h i hi)⟩
+    exact m.1.not_ge ((Finset.sum_le_sum_of_subset_of_nonneg sub (fun i _ _ => hw i)).trans cap)
+  · intro covers
+    by_contra! h
+    obtain ⟨C,sub,m⟩ := Finite.exists_le_minimal (p := fun S : Finset ι => b < S.sum w) h
+    have hit : ∀ i ∈ C, x i = 1 := fun _ hi => (Finset.mem_filter.mp (sub hi)).2
+    have bad := covers C m
+    rw [sum_eq_card_of_eq_one_on hit,cover_inequality_rhs_eq] at bad
+    linarith
 
 end ZeroOneKnapsack

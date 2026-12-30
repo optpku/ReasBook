@@ -263,3 +263,26 @@ theorem exists_integral_direction_ne_zero_realizing_lattice_width
   exact ⟨d, d.2, hd⟩
 
 end Exercise97
+
+/-- Printed Exercise 9.7 quantifies over all integer vectors, including zero.
+This literal statement is distinct from the nonzero-direction theorem above. -/
+theorem exists_integral_direction_realizing_all_widths_inf {n : ℕ}
+    (K : ConvexBody (Fin n → ℝ)) :
+    ∃ d : Fin n → ℤ, directional_width K d =
+      ⨅ e : Fin n → ℤ, directional_width K e := by
+  have hz : integral_direction_linear_form (0 : Fin n → ℤ) '' (K : Set (Fin n → ℝ)) =
+      ({0} : Set ℝ) := by
+    ext t
+    constructor
+    · rintro ⟨x, _, rfl⟩
+      simp [integral_direction_linear_form, dotProduct]
+    · intro ht
+      obtain ⟨x, hx⟩ := K.nonempty
+      rw [Set.mem_singleton_iff] at ht
+      exact ⟨x, hx, by simp [integral_direction_linear_form, dotProduct, ht]⟩
+  have hw : directional_width K (0 : Fin n → ℤ) = 0 := by simp [directional_width, hz]
+  refine ⟨0, le_antisymm ?_ ?_⟩
+  · rw [hw]
+    exact le_ciInf (directionalWidth_nonneg K)
+  · exact ciInf_le (show BddBelow (Set.range (fun d : Fin n → ℤ ↦ directional_width K d)) from
+      ⟨0, by rintro _ ⟨d, rfl⟩; exact directionalWidth_nonneg K d⟩) 0

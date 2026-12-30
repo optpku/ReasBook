@@ -157,7 +157,8 @@ lemma mem_iteratePureIntegerChvatalClosure_of_le
   -- Normalize the iterate once and then drop the later suffix by monotonicity of the chain.
   have hxIter :
       x ∈ (pure_integer_chvatal_closure^[k]) ((pure_integer_chvatal_closure^[s]) Q) := by
-    simpa [Function.iterate_add_apply, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hx
+    rw [Nat.add_comm s k, Function.iterate_add_apply] at hx
+    exact hx
   exact iteratePureIntegerChvatalClosure_subset ((pure_integer_chvatal_closure^[s]) Q) k hxIter
 
 /-- Helper for Theorem 5.18: if `aff(P)` has no integer point, then the pure-integer hull is
@@ -167,7 +168,7 @@ lemma pureIntegerHull_eq_empty_of_noAffineIntegerPoint
     (h_no_affine_integer :
       ¬ ((affineSpan ℝ P : Set (Fin n → ℝ)) ∩ integerVectors n).Nonempty) :
     pure_integer_hull P = ∅ := by
-  refine Set.eq_empty_iff_forall_not_mem.mpr ?_
+  refine Set.eq_empty_of_forall_notMem ?_
   intro x hx
   have hPoints_nonempty : (pure_integer_points P).Nonempty :=
     (pureIntegerHull_nonempty_iff_pureIntegerPoints_nonempty P).1 ⟨x, hx⟩

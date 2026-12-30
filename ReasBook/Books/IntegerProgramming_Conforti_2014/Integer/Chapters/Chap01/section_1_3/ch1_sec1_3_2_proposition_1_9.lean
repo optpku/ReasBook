@@ -31,7 +31,7 @@ theorem nonsingular_rational_linear_system_solution_encoding_size_bound :
     refine ⟨fun i ↦ (x i : ℝ), ?_⟩
     ext i
     exact (RingHom.map_mulVec (Rat.castHom ℝ) A x i).symm.trans (by simp [hx])
-  obtain ⟨y, hy, hy_bound⟩ := hp n n A b h_real_solution
+  obtain ⟨y, hy, hy_bound⟩ := hp n n A b (Nat.eq_zero_or_pos n) h_real_solution
   have h_injective : Function.Injective (fun y ↦ A *ᵥ y) := by
     simpa using
       (Matrix.mulVec_injective_iff_isUnit.mpr (A.isUnit_iff_isUnit_det.mpr hA))

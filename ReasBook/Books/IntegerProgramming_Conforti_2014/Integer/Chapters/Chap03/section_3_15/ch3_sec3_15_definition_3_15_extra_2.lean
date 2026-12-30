@@ -255,6 +255,18 @@ lemma eq_zero_of_mem_projection_cone_of_neg_mem
   ext i
   exact le_antisymm (neg_nonneg.mp (hnegv_nonneg i)) (hv_nonneg i)
 
+/-- Pointedness is automatic. A line through zero would require both signs
+of its direction to lie in the nonnegative orthant. -/
+theorem polyhedron_projection_cone_pointed {m p : ℕ} (B : Matrix (Fin m) (Fin p) ℝ) :
+    is_pointed (polyhedron_projection_cone B) := by
+  rw [is_pointed_iff_eq_zero_of_mem_linealitySpace]
+  intro r hr
+  rw [mem_linealitySpace_iff] at hr
+  have hz : (0 : Fin m → ℝ) ∈ polyhedron_projection_cone B := ⟨le_rfl, by simp⟩
+  apply eq_zero_of_mem_projection_cone_of_neg_mem (B := B)
+  · simpa using hr hz (1 : ℝ)
+  · simpa using hr hz (-1 : ℝ)
+
 /-- Helper for Definition 3.15-extra-2: the projection cone is closed under nonnegative scalar
 multiplication. -/
 lemma smul_mem_polyhedron_projection_cone
@@ -409,12 +421,10 @@ lemma nonextreme_generator_mem_delete
     have hproper :
         ProperConicCombinationOfDistinctConeRays
           (polyhedron_projection_cone B) (rays i) := by
-      have hnotnot :
-          ¬ ¬ ProperConicCombinationOfDistinctConeRays
-            (polyhedron_projection_cone B) (rays i) := by
-        simpa [isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
-          hgi_mem hgi_zero] using hi_not_extreme
-      exact not_not.mp hnotnot
+      obtain ⟨K, _, hK⟩ := polyhedron_projection_cone_is_polyhedral B
+      exact not_not.mp fun h ↦ hi_not_extreme
+        ((isExtremeRayOfCone_iff_not_proper_conic_combination_of_distinct_rays
+          ⟨K, hK⟩ hgi_mem hgi_zero).mpr h)
     rcases hproper with
       ⟨r₁, r₂, hr₁_mem, hr₂_mem, hr₁_ne_zero, hr₂_ne_zero, hray_distinct,
         μ₁, μ₂, hμ₁_pos, hμ₂_pos, hray_eq⟩

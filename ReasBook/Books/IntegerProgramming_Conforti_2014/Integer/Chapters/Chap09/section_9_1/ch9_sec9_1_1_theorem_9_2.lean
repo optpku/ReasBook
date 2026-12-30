@@ -79,8 +79,6 @@ lemma basisFun_det_euclideanBasisOfMatrix_eq_det
   -- The determinant of the concrete Euclidean column family is the matrix determinant.
   rw [hcols, Module.Basis.det_apply]
   congr 1
-  ext i j
-  simp [Matrix.col_apply, Basis.toMatrix_apply]
 
 /-- Helper for Theorem 9.2: the diagonal Gram-Schmidt inner product is the squared norm of the
 current Gram-Schmidt vector. -/
@@ -172,6 +170,7 @@ lemma abs_basisFun_det_eq_prod_gramSchmidtBasis_norm
     (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.orientation
   have hdim : Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Fintype.card (Fin n) := by
     simp
+  letI : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = n) := ⟨by simp⟩
   let ob : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
     gramSchmidtOrthonormalBasis hdim b
   have hdet : ob.toBasis.det b = ∏ i, ⟪ob i, b i⟫_ℝ := by
@@ -216,25 +215,18 @@ lemma reducedBasis_adjacent_gramSchmidt_sq_ge_half
   let jNext : Fin n := ⟨j.1 + 1, Nat.succ_lt_of_lt_pred j.2⟩
   have hjlt : jCurrent < jNext := by
     simp [jCurrent, jNext]
-  have hstep :
-      ‖gramSchmidtBasis b jCurrent‖ ≤
-        ‖gramSchmidtBasis b jNext +
-          (gram_schmidt_coefficient b jNext jCurrent) • gramSchmidtBasis b jCurrent‖ := by
-    -- Unpack the reduced-basis Step 2 inequality at the adjacent pair.
-    simpa [jCurrent, jNext] using hb.condition_ii j
   have hsq :
-      ‖gramSchmidtBasis b jCurrent‖ ^ 2 ≤
-        ‖gramSchmidtBasis b jNext +
+      3 * ‖gramSchmidtBasis b jCurrent‖ ^ 2 ≤
+        4 * ‖gramSchmidtBasis b jNext +
           (gram_schmidt_coefficient b jNext jCurrent) • gramSchmidtBasis b jCurrent‖ ^ 2 := by
-    -- Squaring preserves the inequality because both norms are nonnegative.
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hstep
+    simpa [jCurrent, jNext] using hb.condition_ii j
   have hmu :
       |gram_schmidt_coefficient b jNext jCurrent| ≤ (1 : ℝ) / 2 := by
     -- The reduced-basis size-reduction inequality bounds the Gram-Schmidt coefficient.
     exact hb.condition_i hjlt
   have hmu_sq :
       (gram_schmidt_coefficient b jNext jCurrent) ^ 2 ≤ (1 : ℝ) / 4 := by
-    nlinarith
+    nlinarith [sq_le_sq.mpr (show |gram_schmidt_coefficient b jNext jCurrent| ≤ |(1 : ℝ) / 2| by simpa using hmu)]
   have horth :
       ⟪gramSchmidtBasis b jNext,
         (gram_schmidt_coefficient b jNext jCurrent) • gramSchmidtBasis b jCurrent⟫_ℝ = 0 := by
