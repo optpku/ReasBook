@@ -1,5 +1,5 @@
 /-
-Authors: Chenyi Li, Zichen Wang, Wanli Ma
+Authors: Chenyi Li, Zichen Wang, Wanli Ma, Yin Liu
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
@@ -42,7 +42,7 @@ lean_lib «TR_LALM_theory» where
 /-- BFGS minimum-Q-order formalization imported from the contributor repository. -/
 lean_lib «BFGSMinimumQOrder_Implementation» where
   srcDir := "Papers/BFGSMinimumQOrder_Liu_2026"
-  roots := #[`BFGSMinimumQOrder, `Book, `ReasLib, `DFPWolfe, `Paper]
+  roots := #[`BFGSMinimumQOrder, `Book, `ReasLib, `Paper]
 
 /-- Public ReasBook aggregate used by both release builds and Documentation. -/
 lean_lib «BFGSMinimumQOrder_Liu_2026» where

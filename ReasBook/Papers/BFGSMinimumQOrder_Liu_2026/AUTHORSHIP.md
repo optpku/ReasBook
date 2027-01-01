@@ -1,36 +1,26 @@
-# Code authorship and provenance
+# Lean code authorship
 
-Code authorship is distinct from the paper's bibliographic authors.
+Yin Liu ([@Yin-LIU](https://github.com/Yin-LIU)) is responsible for the new Lean code
+and adaptations for the smooth and fixed-sextic constructions. Quokka supplied
+the identity matrix notation. AI tools also assisted with proof development
+and verification.
 
-The BFGS project contributor is Chenyi Li, as recorded in the project
-[README](README.md). Its imported DFP development comes from
-[`imathwy/DFP_wolfe_local` at `e308927f5b7930bdd002f0c0e42b9d112ad821cb`](https://github.com/imathwy/DFP_wolfe_local/tree/e308927f5b7930bdd002f0c0e42b9d112ad821cb).
-The [upstream README](https://github.com/imathwy/DFP_wolfe_local/blob/e308927f5b7930bdd002f0c0e42b9d112ad821cb/README.md)
-explicitly credits Zichen Wang as its formalization author.
+| Files | Attribution basis |
+| ---: | --- |
+| 42 | Yin Liu, including the integration of [identity notation](ReasLib/LinearAlgebra/Matrix/IdentityMatrixNotation.lean). |
+| 4 | Adaptations by Yin Liu of earlier BFGS sources. The original notices name Chenyi Li, Benqi Liu and Zaiwen Wen. |
+| 4 | Chenyi Li and Yin Liu, for the manuscript index, paper root and two public entry points. |
+| 1 | Zichen Wang and Yin Liu, for the supporting library index. |
+| 4 | Chenyi Li, retained BFGS modules. |
+| 2 | Zichen Wang and Chenyi Li, for the line search and rotation modules. |
+| 29 | Zichen Wang, supporting analysis and topology modules. |
 
-The 869 Lean files inside this project directory are classified by their paths
-and complete bodies, after excluding only the opening ordinary file header:
+The counts cover the project directory and the [sibling entry point](../BFGSMinimumQOrder_Liu_2026.lean).
+The four adapted modules are [Corollary 12](Book/Corollary_12.lean),
+[coordinate embedding](ReasLib/Optimization/BFGS/Embedding.lean),
+[smooth interpolation](ReasLib/Optimization/BFGS/Interpolation.lean) and
+[two-dimensional realization](ReasLib/Optimization/BFGS/TwoDimensional.lean).
 
-| Source category | Files | Header attribution |
-| --- | ---: | --- |
-| Body identical to the pinned upstream file | 819 | Zichen Wang; pinned upstream README and file URL |
-| Upstream file adapted locally | 4 | Zichen Wang plus Chenyi Li; upstream source and explicitly project-level local contributor credit |
-| No corresponding file in the pinned upstream tree | 46 | Confirmed BFGS project contributor roster, cited to the project README |
-
-The adapted paths are:
-
-- `ReasLib/Analysis/Calculus/LocalInvariantGraph/ExplicitContraction/MetricScalarTopSectionAdapter.lean`
-- `ReasLib/Analysis/Calculus/LocalInvariantGraph/ExplicitContraction/MetricTopSectionCertificateAdapter.lean`
-- `ReasLib/Geometry/Euclidean/Plane/Rotation.lean`
-- `ReasLib/Optimization/LineSearch.lean`
-
-The local credit is a maintainer-confirmed project-level fallback, not an
-assertion that a separate per-file modification-author record was available.
-The 46 BFGS-only files include new infrastructure and wrapper modules as well
-as the paper-facing development. Their absence from this particular upstream
-snapshot does not establish that no other provenance exists.
-
-This attribution repair changes only file-header comments. It does not change
-any mathematical declaration or proof, or claim a new full Lean build. The
-third-party license remains recorded in [the notices](THIRD_PARTY_NOTICES.md)
-and `LICENSES/DFP_wolfe_local-APACHE-2.0.txt`.
+The [previous attribution record](https://github.com/optpku/ReasBook/blob/8b8ff89e87f3c9dce536277023413c029f8aedb8/ReasBook/Papers/BFGSMinimumQOrder_Liu_2026/AUTHORSHIP.md)
+documents the confirmed BFGS contributor and the file comparison with the
+DFP project. Retained files keep those credits and source references.
