@@ -1,43 +1,40 @@
-# Formalization map
+# From manuscript to Lean
 
-This index connects the manuscript *The Minimum Q-Order of BFGS with Exact Line
-Search Is One* to the stable Lean modules. The `Book/` files are concise
-paper-facing interfaces; the substantive reusable proofs live under
-`ReasLib/`.
+The entry point [Book.lean](../Book.lean) follows the numbering in the paper.
+Names in the table are relative to `BFGS` unless a different namespace is given.
+Some short files in `Book/` check the interfaces of proofs in `ReasLib/`.
+The links below go to the definitions and proofs themselves.
 
-| Manuscript item | Paper-facing module | Main implementation |
+| Manuscript | Lean declarations | What to check |
 | --- | --- | --- |
-| Q-order definitions | `Book.Definition_2_1` | `ReasLib.Analysis.Convergence.QOrder` |
-| Exact-line-search quasi-Newton algorithm | `Book.Algorithm_2_1` | `Book.Algorithm_2_1_QuasiNewton` |
-| Exact-line-search convergence bridge | `Book.Proposition_2_2` | `ReasLib.Optimization.LineSearchConvergence` |
-| Identity-initialized BFGS realization | `Book.Lemma_2_3` | `ReasLib.Optimization.BFGS.PlanarRealization` |
-| BFGS trajectory interface | `Book.Lemma_2_3_Trajectory` | `ReasLib.Optimization.BFGS.Trajectory` |
-| Planar gradient recurrence | `Book.Lemma_3_1` | `ReasLib.Optimization.BFGS.PlanarGradient.Recurrence` |
-| Alternating-scale construction | `Book.Lemma_3_2` | `ReasLib.Optimization.BFGS.PlanarGradient.AlternatingScale.Construction` |
-| Separation and step estimates | `Book.Derivation_3_1`, `Book.Derivation_3_2` | `ReasLib.Optimization.BFGS.PlanarGradient.SeparationBounds`, `ReasLib.Optimization.BFGS.PlanarGradient.AlternatingScale.StepBounds` |
-| Q-superlinear, order-one behavior | `Book.Remark_3_3` | `ReasLib.Optimization.BFGS.PlanarGradient.AlternatingScale.Convergence` |
-| Smooth localized interpolation | `Book.Lemma_4_1` | `ReasLib.Optimization.BFGS.PlanarGradient.AlternatingScale.Interpolation` |
-| Quadratic-tail and Hessian control | `Book.Lemma_4_2`, `Book.Lemma_4_2_Hessian` | `ReasLib.Analysis.QuadraticTail`, `ReasLib.Analysis.Hessian` |
-| Scaling and localization | `Book.Lemma_4_3` | `ReasLib.Optimization.BFGS.Scaling` |
-| Main minimum-Q-order theorem | `Book.Theorem_1_1` | `ReasLib.Optimization.BFGS.MinimumQOrder` |
-| Convex Broyden extension | `Book.Corollary_5_1` | `ReasLib.Optimization.BFGS.MinimumQOrder.ConvexBroyden` |
+| Definition 1 | [`QConvergence`](../ReasLib/Analysis/Convergence/QOrder.lean) | Error, Q-superlinear convergence, power bounds and the supremum defining Q-order. |
+| Algorithm 1 | [`BFGS.IsTrajectory`](../ReasLib/Optimization/BFGS/Trajectory.lean), [`BFGS.update`](../ReasLib/Optimization/QuasiNewton.lean) | The examples take the identity as the initial matrix. The runs never terminate. |
+| Lemma 1 | [`initialStep`, `realization`](../ReasLib/Optimization/BFGS/Realization.lean) | Strict convexity gives the first step's sign. The geometric conditions yield matrices and step sizes. |
+| Lemma 2 | [`ProjectionRun`](../ReasLib/Optimization/BFGS/ProjectionRun.lean) | The projection recurrence, orthogonality, nonzero gradients and exact norm identities. |
+| Lemma 3 | [`ScalarData`](../ReasLib/Optimization/BFGS/ScalarTest.lean) | The scalar argument uses gradient norms. Lemma 2 supplies the recurrence for successive ratios. |
+| Lemma 4 | [`lemma4`](../Book/Lemma_4.lean), [`Levels.rates`](../ReasLib/Optimization/BFGS/LevelRates.lean) | Decreasing levels, separation, flatness and the two rate properties. |
+| Lemma 5 | [`cutoff_spec`, `smooth_interpolation`](../ReasLib/Optimization/BFGS/Interpolation.lean) | The construction fixes one admissible cutoff. It proves the gradient identities, all derivatives at zero and a global Hessian bound. |
+| Theorem 6 | [`smooth_construction`, `theorem6`](../Book/Theorem_6.lean) | The dimension, starting radius, Hessian tolerance and modulus are arbitrary within the stated bounds. |
+| Corollary 7 | [`corollary7_exists`](../Book/Corollary_7.lean) | Apply Theorem 6 with the logarithmic modulus. |
+| Lemma 8 | [`Sextic.lemma8`](../Book/Lemma_8.lean) | Two analytic branches on a common box, the limiting formulas and Lipschitz estimates. |
+| Lemma 9 | [`Sextic.lemma9`](../Book/Lemma_9.lean) | Every strictly increasing schedule with sufficiently late first index works with a common error constant. |
+| Theorem 10 | [`sextic_construction`, `theorem10`](../Book/Theorem_10.lean) | One strongly convex polynomial, two vanishing ratios and both divergence limits on the same subsequence. |
+| Corollary 11 | [`corollary11_exists`](../Book/Corollary_11.lean) | Q-order one for the fixed sextic with an arbitrarily small initial distance. |
+| Corollary 12 | [`Ext.corollary12`, `Ext.smooth_extension`, `Ext.sextic_extension`](../Book/Corollary_12.lean) | Existence and uniqueness of the common sequence of iterates for each construction. |
 
-## Principal declarations
+## Hypotheses and scope
 
-- `BFGS.IsOrderOneExample` packages the objective, trajectory, localization,
-  Hessian, nontermination, and rate properties of the constructed example.
-- `BFGS.exists_orderOneExample` proves existence in every finite dimension
-  `n ≥ 2`, for every positive perturbation tolerance and localization radius.
-- `BFGS.IsTrajectory.one_le_order` supplies the universal lower bound.
-- `BFGS.IsOrderOneExample.existsBroydenTrajectory` and
-  `BFGS.IsOrderOneExample.broydenPoints_eq` implement Dixon-type trajectory
-  equivalence for the convex Broyden class.
-- `BFGS.IsOrderOneExample.broydenOrder_eq_one` exports the rate conclusion for
-  every equally initialized convex Broyden trajectory.
-
-## Public roots
-
-- Import `BFGSMinimumQOrder` for the complete BFGS paper formalization.
-- Import `Book` for all paper-facing modules.
-- Import a specific `ReasLib` module when developing reusable infrastructure.
-- Import `DFPWolfe` for the independently packaged DFP Wolfe counterexample.
+* The modulus is positive on the positive ray and tends to zero from the right.
+  No monotonicity is assumed. Unbounded limit superior means exceeding every
+  real threshold infinitely often.
+* The cutoff equals one up to radius $1/2$ and vanishes from radius $3/4$ onward.
+  The bumps use scale $E_k/4$. Theorem 6 gives one uniform Hessian bound strictly
+  below the input tolerance.
+* The [fixed sextic](../Book/Sextic.lean) has two variables. The proof uses the
+  [branch fixed point](../ReasLib/Optimization/BFGS/BranchFixedPoint.lean) and
+  [subsequence choice](../ReasLib/Optimization/BFGS/Schedule.lean).
+* The [extension rules](../ReasLib/Optimization/BFGS/Extensions.lean) allow any
+  convex Broyden parameter sequence in $[0,1]$. L-BFGS uses a positive scalar
+  seed at each iteration and reads the last $m\geq 1$ pairs in chronological order.
+* The unnumbered discussions of uncountably many starting points and of embedding
+  the sextic in higher dimensions are outside the formalized claims.
